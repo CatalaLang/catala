@@ -16,7 +16,7 @@
 
 type file = string
 type raw_file = file
-type backend_lang = [ `En | `Fr | `Pl ]
+type backend_lang = Languages.code
 
 type lint =
   | EmptyDefinition
@@ -135,5 +135,5 @@ let enforce_options
 
 let input_src_file = function FileName f | Contents (_, f) | Stdin f -> f
 let raw_file f = f
-let has_localised_stdlib = function `En | `Fr -> true | _ -> false
+let has_localised_stdlib = function English.T | French.T -> true | _ -> false
 let lint_setting settings l = List.assoc_opt l (List.rev settings)
