@@ -1,0 +1,645 @@
+```catala-metadata
+declaration scope I:
+  input d content optional of integer
+  internal sub content integer
+  output s content integer
+
+scope I:
+  definition sub equals match d with pattern
+  -- Absent : 0
+  -- Present content x : x
+  definition s equals sub + 5
+declaration scope S:
+  input i content integer
+  internal ii content integer
+  internal ic content I
+  output sr content integer
+
+scope S:
+  definition ic equals output of I with { --d: Absent }
+  definition ii equals 10
+  definition sr equals i + ii + ic.s
+
+declaration scope T:
+  output res scope S
+
+scope T:
+  definition res.i equals 4
+  #[trace.check = (res.S.ic.I.s = 6)]
+  #[trace.check = (res.S.ii = 11)]
+  #[trace.check = (res.S.unknown = 0.0)]
+  assertion true
+```
+
+```catala
+declaration enumeration Color:
+  -- Red
+  -- Green content integer
+  -- Blue content (integer, date)
+
+declaration structure Point:
+  data x content integer
+  data y content decimal
+
+declaration scope Values:
+  input n content integer
+  output c_red content Color
+  output c_green content Color
+  output c_blue content Color
+  output dt content date
+  output du_year content duration
+  output du_month content duration
+  output du_day content duration
+  output du_neg content duration
+  output m content money
+  output m_neg content money
+  output dec content decimal
+  output pct content decimal
+  output b content boolean
+  output p content Point
+  output l content list of integer
+  output l_empty content list of integer
+  output period content (date, date)
+  output o_present content optional of integer
+  output o_absent content optional of integer
+
+scope Values:
+  definition c_red equals Red
+  definition c_green equals Green content (n + 1)
+  definition c_blue equals Blue content (n, |2024-01-15|)
+  definition dt equals |2024-02-29| + 1 day
+  definition du_year equals 2 year
+  definition du_month equals 3 month
+  definition du_day equals |2024-03-01| - |2024-02-01|
+  definition du_neg equals - 5 day
+  definition m equals $12.50 * 2.0
+  definition m_neg equals $0 - $3.20
+  definition dec equals 1.5
+  definition pct equals 25%
+  definition b equals n > 3
+  definition p equals Point { -- x: n -- y: 2.5 }
+  definition l equals [n; n + 1; n + 2]
+  definition l_empty equals []
+  definition period equals (|2024-01-01|, |2024-12-31|)
+  definition o_present equals Present content n
+  definition o_absent equals Absent
+
+declaration scope TestValues:
+  output v scope Values
+
+scope TestValues:
+  definition v.n equals 4
+  #[trace.check = (v.Values.c_red = Green content 0)]
+  #[trace.check = (v.Values.c_green = Green content 6)]
+  #[trace.check = (v.Values.c_blue = Blue content (4, |2024-01-16|))]
+  #[trace.check = (v.Values.c_blue = Green content 3)]
+  #[trace.check = (v.Values.dt = |2024-02-29|)]
+  #[trace.check = (v.Values.du_year = 3 year)]
+  #[trace.check = (v.Values.du_month = 4 month)]
+  #[trace.check = (v.Values.du_day = 29 month)]
+  #[trace.check = (v.Values.du_neg = 5 day)]
+  #[trace.check = (v.Values.m = $25.01)]
+  #[trace.check = (v.Values.m_neg = $3.20)]
+  #[trace.check = (v.Values.dec = 1.6)]
+  #[trace.check = (v.Values.pct = 25.0)]
+  #[trace.check = (v.Values.b = false)]
+  #[trace.check = (v.Values.p = Point { -- x: 4 -- y: 2.6 })]
+  #[trace.check = (v.Values.l = [4; 5])]
+  #[trace.check = (v.Values.l_empty = [1])]
+  #[trace.check = (v.Values.period = (|2024-01-01|, |2024-12-30|))]
+  #[trace.check = (v.Values.o_present = 5)]
+  #[trace.check = (v.Values.o_absent = 3)]
+  assertion true
+
+declaration scope State:
+  input n content integer
+  output st content integer
+    state first
+    state second
+    state third
+  output after content integer
+
+scope State:
+  definition st state first equals n
+  definition st state second equals st * 10
+  definition st state third equals st + 2
+  definition after equals st + 1
+
+declaration scope TestState:
+  output s scope State
+
+scope TestState:
+  definition s.n equals 4
+  #[trace.check = (s.State.st/first = 5)]
+  #[trace.check = (s.State.st/second = 41)]
+  #[trace.check = (s.State.st/third = 43)]
+  #[trace.check = (s.State.st/fourth = 42)]
+  #[trace.check = (s.State.after = 44)]
+  assertion true
+```
+
+```catala-test-cli
+$ catala interpret -s T
+┌─[RESULT]─ T ─
+│ res = S {
+│         -- sr: 19
+│       }
+└─
+┌─[ERROR]─ 1/3 ─
+│
+│  Trace check failed: expected res.S.unknown = 0.0,
+│  got: Missing
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:30.36-39:
+│    │
+│ 30 │   #[trace.check = (res.S.unknown = 0.0)]
+│    │                                    ‾‾‾
+│
+│ res.S.unknown not found in the trace of scope:
+├─➤ tests/trace/bad/trace_assertion.catala_en:23.19-20:
+│    │
+│ 23 │ declaration scope T:
+│    │                   ‾
+└─
+┌─[ERROR]─ 2/3 ─
+│
+│  Trace check failed: expected res.S.ii = 11,
+│  got: 10
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:29.31-33:
+│    │
+│ 29 │   #[trace.check = (res.S.ii = 11)]
+│    │                               ‾‾
+│
+│ Value of res.S.ii computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:14.12-14:
+│    │
+│ 14 │   internal ii content integer
+│    │            ‾‾
+└─
+┌─[ERROR]─ 3/3 ─
+│
+│  Trace check failed: expected res.S.ic.I.s = 6,
+│  got: 5
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:28.35-36:
+│    │
+│ 28 │   #[trace.check = (res.S.ic.I.s = 6)]
+│    │                                   ‾
+│
+│ Value of res.S.ic.I.s computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:5.10-11:
+│   │
+│ 5 │   output s content integer
+│   │          ‾
+└─
+#return code 123#
+```
+
+```catala-test-cli
+$ catala interpret -s TestValues
+┌─[RESULT]─ TestValues ─
+│ v =
+│   Values {
+│     -- c_red: Red
+│     -- c_green: Green content 5
+│     -- c_blue: Blue content (4, |2024-01-15|)
+│     -- dt: |2024-03-01|
+│     -- du_year: [2 years]
+│     -- du_month: [3 months]
+│     -- du_day: [29 days]
+│     -- du_neg: [-5 days]
+│     -- m: $25.00
+│     -- m_neg: -$3.20
+│     -- dec: 1.5
+│     -- pct: 0.25
+│     -- b: true
+│     -- p: Point {
+│       -- x: 4
+│       -- y: 2.5
+│     }
+│     -- l: [
+│       4;
+│       5;
+│       6;
+│     ]
+│     -- l_empty: []
+│     -- period: (|2024-01-01|, |2024-12-31|)
+│     -- o_present: Present content 4
+│     -- o_absent: Absent
+│   }
+└─
+┌─[ERROR]─ 1/19 ─
+│
+│  Trace check failed: expected v.Values.period =
+│  (|2024-01-01|, |2024-12-30|),
+│  got: (|2024-01-01|, |2024-12-31|)
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:109.38-66:
+│     │
+│ 109 │   #[trace.check = (v.Values.period = (|2024-01-01|, |2024-12-30|))]
+│     │                                      ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+│
+│ Value of v.Values.period computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:62.10-16:
+│    │
+│ 62 │   output period content (date, date)
+│    │          ‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 2/19 ─
+│
+│  Trace check failed: expected v.Values.pct = 25.0,
+│  got: 0.25
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:104.35-39:
+│     │
+│ 104 │   #[trace.check = (v.Values.pct = 25.0)]
+│     │                                   ‾‾‾‾
+│
+│ Value of v.Values.pct computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:57.10-13:
+│    │
+│ 57 │   output pct content decimal
+│    │          ‾‾‾
+└─
+┌─[ERROR]─ 3/19 ─
+│
+│  Trace check failed: expected v.Values.p = Point {
+│                                              -- x: 4
+│                                              -- y: 2.6
+│                                            },
+│  got: Point {
+│         -- x: 4
+│         -- y: 2.5
+│       }
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:106.33-60:
+│     │
+│ 106 │   #[trace.check = (v.Values.p = Point { -- x: 4 -- y: 2.6 })]
+│     │                                 ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+│
+│ Value of v.Values.p computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:59.10-11:
+│    │
+│ 59 │   output p content Point
+│    │          ‾
+└─
+┌─[ERROR]─ 4/19 ─
+│
+│  Trace check failed: expected v.Values.o_present = 5,
+│  got: Present content 4
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:110.41-42:
+│     │
+│ 110 │   #[trace.check = (v.Values.o_present = 5)]
+│     │                                         ‾
+│
+│ Value of v.Values.o_present computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:63.10-19:
+│    │
+│ 63 │   output o_present content optional of integer
+│    │          ‾‾‾‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 5/19 ─
+│
+│  Trace check failed: expected v.Values.o_absent = 3,
+│  got: Absent
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:111.40-41:
+│     │
+│ 111 │   #[trace.check = (v.Values.o_absent = 3)]
+│     │                                        ‾
+│
+│ Value of v.Values.o_absent computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:64.10-18:
+│    │
+│ 64 │   output o_absent content optional of integer
+│    │          ‾‾‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 6/19 ─
+│
+│  Trace check failed: expected v.Values.m_neg = $3.20,
+│  got: -$3.20
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:102.37-42:
+│     │
+│ 102 │   #[trace.check = (v.Values.m_neg = $3.20)]
+│     │                                     ‾‾‾‾‾
+│
+│ Value of v.Values.m_neg computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:55.10-15:
+│    │
+│ 55 │   output m_neg content money
+│    │          ‾‾‾‾‾
+└─
+┌─[ERROR]─ 7/19 ─
+│
+│  Trace check failed: expected v.Values.m = $25.01,
+│  got: $25.00
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:101.33-39:
+│     │
+│ 101 │   #[trace.check = (v.Values.m = $25.01)]
+│     │                                 ‾‾‾‾‾‾
+│
+│ Value of v.Values.m computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:54.10-11:
+│    │
+│ 54 │   output m content money
+│    │          ‾
+└─
+┌─[ERROR]─ 8/19 ─
+│
+│  Trace check failed: expected v.Values.l_empty = [
+│                                                    1;
+│                                                  ],
+│  got: []
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:108.39-42:
+│     │
+│ 108 │   #[trace.check = (v.Values.l_empty = [1])]
+│     │                                       ‾‾‾
+│
+│ Value of v.Values.l_empty computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:61.10-17:
+│    │
+│ 61 │   output l_empty content list of integer
+│    │          ‾‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 9/19 ─
+│
+│  Trace check failed: expected v.Values.l = [
+│                                              4;
+│                                              5;
+│                                            ],
+│  got: [
+│         4;
+│         5;
+│         6;
+│       ]
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:107.33-39:
+│     │
+│ 107 │   #[trace.check = (v.Values.l = [4; 5])]
+│     │                                 ‾‾‾‾‾‾
+│
+│ Value of v.Values.l computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:60.10-11:
+│    │
+│ 60 │   output l content list of integer
+│    │          ‾
+└─
+┌─[ERROR]─ 10/19 ─
+│
+│  Trace check failed: expected v.Values.du_year = [3 years],
+│  got: [2 years]
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:97.39-45:
+│    │
+│ 97 │   #[trace.check = (v.Values.du_year = 3 year)]
+│    │                                       ‾‾‾‾‾‾
+│
+│ Value of v.Values.du_year computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:50.10-17:
+│    │
+│ 50 │   output du_year content duration
+│    │          ‾‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 11/19 ─
+│
+│  Trace check failed: expected v.Values.du_neg = [5 days],
+│  got: [-5 days]
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:100.38-43:
+│     │
+│ 100 │   #[trace.check = (v.Values.du_neg = 5 day)]
+│     │                                      ‾‾‾‾‾
+│
+│ Value of v.Values.du_neg computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:53.10-16:
+│    │
+│ 53 │   output du_neg content duration
+│    │          ‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 12/19 ─
+│
+│  Trace check failed: expected v.Values.du_month = [4 months],
+│  got: [3 months]
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:98.40-47:
+│    │
+│ 98 │   #[trace.check = (v.Values.du_month = 4 month)]
+│    │                                        ‾‾‾‾‾‾‾
+│
+│ Value of v.Values.du_month computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:51.10-18:
+│    │
+│ 51 │   output du_month content duration
+│    │          ‾‾‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 13/19 ─
+│
+│  Trace check failed: expected v.Values.du_day = [29 months],
+│  got: [29 days]
+│  [ambiguous comparison between durations in different units (e.g. months vs. days)]
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:99.38-46:
+│    │
+│ 99 │   #[trace.check = (v.Values.du_day = 29 month)]
+│    │                                      ‾‾‾‾‾‾‾‾
+│
+│ Value of v.Values.du_day computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:52.10-16:
+│    │
+│ 52 │   output du_day content duration
+│    │          ‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 14/19 ─
+│
+│  Trace check failed: expected v.Values.dt = |2024-02-29|,
+│  got: |2024-03-01|
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:96.34-46:
+│    │
+│ 96 │   #[trace.check = (v.Values.dt = |2024-02-29|)]
+│    │                                  ‾‾‾‾‾‾‾‾‾‾‾‾
+│
+│ Value of v.Values.dt computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:49.10-12:
+│    │
+│ 49 │   output dt content date
+│    │          ‾‾
+└─
+┌─[ERROR]─ 15/19 ─
+│
+│  Trace check failed: expected v.Values.dec = 1.6,
+│  got: 1.5
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:103.35-38:
+│     │
+│ 103 │   #[trace.check = (v.Values.dec = 1.6)]
+│     │                                   ‾‾‾
+│
+│ Value of v.Values.dec computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:56.10-13:
+│    │
+│ 56 │   output dec content decimal
+│    │          ‾‾‾
+└─
+┌─[ERROR]─ 16/19 ─
+│
+│  Trace check failed: expected v.Values.c_red = Green content 0,
+│  got: Red
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:92.37-52:
+│    │
+│ 92 │   #[trace.check = (v.Values.c_red = Green content 0)]
+│    │                                     ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+│
+│ Value of v.Values.c_red computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:46.10-15:
+│    │
+│ 46 │   output c_red content Color
+│    │          ‾‾‾‾‾
+└─
+┌─[ERROR]─ 17/19 ─
+│
+│  Trace check failed: expected v.Values.c_green = Green content 6,
+│  got: Green content 5
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:93.39-54:
+│    │
+│ 93 │   #[trace.check = (v.Values.c_green = Green content 6)]
+│    │                                       ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+│
+│ Value of v.Values.c_green computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:47.10-17:
+│    │
+│ 47 │   output c_green content Color
+│    │          ‾‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 18/19 ─
+│
+│  Trace check failed: expected v.Values.c_blue = Green content 3,
+│  got: Blue content (4, |2024-01-15|)
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:95.38-53:
+│    │
+│ 95 │   #[trace.check = (v.Values.c_blue = Green content 3)]
+│    │                                      ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+│
+│ Value of v.Values.c_blue computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:48.10-16:
+│    │
+│ 48 │   output c_blue content Color
+│    │          ‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 19/19 ─
+│
+│  Trace check failed: expected v.Values.b = false,
+│  got: true
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:105.33-38:
+│     │
+│ 105 │   #[trace.check = (v.Values.b = false)]
+│     │                                 ‾‾‾‾‾
+│
+│ Value of v.Values.b computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:58.10-11:
+│    │
+│ 58 │   output b content boolean
+│    │          ‾
+└─
+#return code 123#
+```
+
+```catala-test-cli
+$ catala interpret -s TestState
+┌─[RESULT]─ TestState ─
+│ s = State {
+│       -- st: 42
+│       -- after: 43
+│     }
+└─
+┌─[ERROR]─ 1/5 ─
+│
+│  Trace check failed: expected s.State.st/third = 43,
+│  got: 42
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:135.39-41:
+│     │
+│ 135 │   #[trace.check = (s.State.st/third = 43)]
+│     │                                       ‾‾
+│
+│ Value of s.State.st#third computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:116.10-12:
+│     │
+│ 116 │   output st content integer
+│     │          ‾‾
+└─
+┌─[ERROR]─ 2/5 ─
+│
+│  Trace check failed: expected s.State.st/second = 41,
+│  got: 40
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:134.40-42:
+│     │
+│ 134 │   #[trace.check = (s.State.st/second = 41)]
+│     │                                        ‾‾
+│
+│ Value of s.State.st#second computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:116.10-12:
+│     │
+│ 116 │   output st content integer
+│     │          ‾‾
+└─
+┌─[ERROR]─ 3/5 ─
+│
+│  Trace check failed: expected s.State.st/fourth = 42,
+│  got: Missing
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:136.40-42:
+│     │
+│ 136 │   #[trace.check = (s.State.st/fourth = 42)]
+│     │                                        ‾‾
+│
+│ s.State.st#fourth not found in the trace of scope:
+├─➤ tests/trace/bad/trace_assertion.catala_en:128.19-28:
+│     │
+│ 128 │ declaration scope TestState:
+│     │                   ‾‾‾‾‾‾‾‾‾
+└─
+┌─[ERROR]─ 4/5 ─
+│
+│  Trace check failed: expected s.State.st/first = 5,
+│  got: 4
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:133.39-40:
+│     │
+│ 133 │   #[trace.check = (s.State.st/first = 5)]
+│     │                                       ‾
+│
+│ Value of s.State.st#first computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:116.10-12:
+│     │
+│ 116 │   output st content integer
+│     │          ‾‾
+└─
+┌─[ERROR]─ 5/5 ─
+│
+│  Trace check failed: expected s.State.after = 44,
+│  got: 43
+│
+├─➤ tests/trace/bad/trace_assertion.catala_en:137.36-38:
+│     │
+│ 137 │   #[trace.check = (s.State.after = 44)]
+│     │                                    ‾‾
+│
+│ Value of s.State.after computed here:
+├─➤ tests/trace/bad/trace_assertion.catala_en:120.10-15:
+│     │
+│ 120 │   output after content integer
+│     │          ‾‾‾‾‾
+└─
+#return code 123#
+```
