@@ -470,6 +470,7 @@ type Pos.attr +=
         (** A piece of a docstring as written, before it is checked and
             translated into [Doc]. Both syntaxes have the same meaning. *)
   | DebugPrint of { label : string option }
+  | TraceAssert of string * Catala_runtime.Value.t option
   | Test
   | Doc of string * Pos.t
         (** A piece of a docstring: one per [##] line, or one per [#[doc]]
