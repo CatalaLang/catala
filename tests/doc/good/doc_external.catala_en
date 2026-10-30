@@ -1,0 +1,34 @@
+# Documentation of external types
+
+> Module Doc_external
+
+```catala-metadata
+## A type whose implementation is provided outside of Catala.
+declaration type Opaque: external
+```
+
+```catala-test-cli
+$ catala doc --no-wrap -o -
+<div class="page">
+<nav>
+<a class="module" href="#top">Doc_external</a>
+<h3>Types</h3>
+<ul>
+<li><a href="#type-Opaque">Opaque</a></li>
+</ul>
+</nav>
+<main>
+<header id="top">
+<h1>Doc_external</h1>
+<p class="meta">Catala module</p>
+</header>
+<section class="item" id="type-Opaque">
+<h3><a href="#type-Opaque">Opaque</a></h3>
+<div class="doc"><p>A type whose implementation is provided outside of Catala.</p></div>
+<div class="decl">
+<div class="line"><span class="kw">declaration</span> <span class="kw">type</span> <span class="name">Opaque</span>: <span class="kw">external</span></div>
+</div>
+</section>
+</main>
+</div>
+```
