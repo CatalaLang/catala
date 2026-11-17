@@ -11,3 +11,4 @@ in behavior visible for the end-users of the tooling.
 
 * [#1174](https://github.com/CatalaLang/catala/pull/1174) Adds the C functions 
 `catala_deep_copy` and `catala_deep_free` in the runtime.
+* [#1176](https://github.com/CatalaLang/catala/pull/1176) Or-patterns
