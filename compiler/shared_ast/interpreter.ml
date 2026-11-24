@@ -811,14 +811,9 @@ let rec evaluate_expr : type d r.
     let args = List.map (evaluate_expr ctx lang) args in
     match Mark.remove e1 with
     | EAbs { binder; _ } ->
-      if Bindlib.mbinder_arity binder = List.length args then
-        evaluate_expr ctx lang
-          (Bindlib.msubst binder (Array.of_list (List.map Mark.remove args)))
-      else
-        Message.error ~internal:true ~pos
-          "Bad function call, expected %d arguments, got %d"
-          (Bindlib.mbinder_arity binder)
-          (List.length args)
+      (* !FIXME! this makes the evaluation quadratic, since `subst_binder` is
+         now linear. Passing down an env is needed *)
+      evaluate_expr ctx lang (Expr.subst_binder binder (Array.of_list args))
     | ECustom { obj; targs; tret } ->
       (* Applies the arguments one by one to the curried form *)
       let o =

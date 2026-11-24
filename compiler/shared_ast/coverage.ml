@@ -138,7 +138,7 @@ let reachable_positions p =
         match Mark.remove e with
         | Definitions.EAbs { binder; _ } ->
           (* skip lambdas *)
-          let _vars, e' = Bindlib.unmbind binder in
+          let _vars, e' = Expr.unbind_nosubst binder in
           loop e' map
         | _ ->
           let pos = Expr.pos e in

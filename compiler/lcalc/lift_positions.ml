@@ -34,7 +34,7 @@ let rec add_op_pos_expr ~(op_needs_pos : 'a Operator.t -> naked_typ -> bool) =
 let add_op_pos_program
     ~(op_needs_pos : 'a Operator.t -> naked_typ -> bool)
     (prg : 'm Ast.program) =
-  Program.map_exprs prg ~varf:Fun.id ~f:(add_op_pos_expr ~op_needs_pos)
+  Program.map_exprs prg ~f:(add_op_pos_expr ~op_needs_pos)
 
 let process_program
     ~(op_needs_pos : lcalc Operator.t -> naked_typ -> bool)
@@ -69,8 +69,8 @@ let process_program
     in
     let pos_table_name = TopdefName.fresh [] ("loc", Pos.void) in
     let pos_table_topdef =
-      Topdef (pos_table_name, pos_table_ty, Public, pos_table_expr)
-      |> Bindlib.box (* the def uses no variables *)
+      { e =Topdef (pos_table_name, pos_table_ty, Public, pos_table_expr);
+        free_vars = Var.Set.empty }
     in
     let pos_indexes =
       Seq.zip (Pos.Set.to_seq positions) (Seq.ints 0) |> Pos.Map.of_seq
@@ -86,13 +86,13 @@ let process_program
       | e -> Expr.map ~f:rewrite_pos_expr ~op:Fun.id e
     in
     let code_items =
-      Scope.map_exprs program.code_items ~varf:Fun.id ~f:rewrite_pos_expr
+      Scope.map_exprs program.code_items ~f:rewrite_pos_expr
     in
-    let code_items = BoundList.cons pos_table_var pos_table_topdef code_items in
-    Expr.Box.assert_closed code_items;
+    let code_items = Scope.CodeItemList.cons pos_table_var pos_table_topdef code_items in
+    Expr.assert_closed code_items;
     {
       program with
-      code_items = Bindlib.unbox code_items;
+      code_items = code_items.e;
       decl_ctx =
         {
           program.decl_ctx with

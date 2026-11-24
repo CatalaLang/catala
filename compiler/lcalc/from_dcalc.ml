@@ -91,7 +91,7 @@ let rec translate_default
                (* Some x -> Some x *)
                ( ConstantNames.some_constr,
                  let x = Var.make "x" in
-                 Expr.make_ghost_abs [x]
+                 Expr.make_abs [x]
                    (Expr.einj ~name:ConstantNames.option_enum
                       ~cons:ConstantNames.some_constr
                       ~e:(Expr.evar x mark_alpha) mark_default)
@@ -138,7 +138,7 @@ and translate_expr (e : 'm D.expr) : 'm A.expr boxed =
         [
           ( ConstantNames.none_constr,
             let x = Var.make "_" in
-            Expr.make_ghost_abs [x]
+            Expr.make_abs [x]
               (Expr.efatalerror_pos ~error:NoValue
                  ~pos_expr:(Expr.make_pos (Expr.mark_pos m) m)
                  m)
@@ -146,9 +146,9 @@ and translate_expr (e : 'm D.expr) : 'm A.expr boxed =
               pos );
           (* | None x -> raise NoValueProvided *)
           ( ConstantNames.some_constr,
-            let var = Var.make "arg" in
+            let var = Var.make ~pos "arg" in
             Expr.make_abs
-              [var, pos]
+              [var]
               (Expr.make_tupleaccess (Expr.evar var m_pos_pair) 0 2 pos)
               [Expr.maybe_ty m_pos_pair]
               pos );
@@ -179,7 +179,7 @@ and translate_expr (e : 'm D.expr) : 'm A.expr boxed =
         (fun v ->
           let ty = Type.fresh_var pos in
           Expr.eappop
-            ~op:(Op.DebugPrint (Bindlib.name_of v), pos)
+            ~op:(Op.DebugPrint (Var.name v), pos)
             ~args:[Expr.evar v (Expr.with_ty m ty)]
             ~tys:[ty]
             (Expr.with_ty m (TLit TUnit, pos)))
@@ -204,4 +204,4 @@ and translate_expr (e : 'm D.expr) : 'm A.expr boxed =
   | _ -> .
 
 let translate_program (prg : 'm D.program) : 'm A.program =
-  Program.map_exprs prg ~typ:translate_typ ~varf:Var.translate ~f:translate_expr
+  Program.map_exprs prg ~typ:translate_typ ~f:translate_expr
