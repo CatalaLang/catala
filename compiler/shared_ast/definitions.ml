@@ -540,6 +540,24 @@ type 'a glocation =
     }
       -> < explicitScopes : yes ; .. > glocation
 
+module Var0 =
+  Var.Make
+    (struct
+      let style = Ocolor_types.Bold
+    end)
+    ()
+
+(* Temporary compat place-holder *)
+module Var = struct
+  include Var0
+
+  type nonrec 'a var = t
+  type nonrec 'a t = t
+
+  let translate v = v
+end
+(* type 'a var = 'a Var.t *)
+
 type ('a, 'm) gexpr = (('a, 'm) naked_gexpr, 'm) marked
 
 and ('a, 'm) naked_gexpr = ('a, 'a, 'm) base_gexpr
