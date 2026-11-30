@@ -370,6 +370,14 @@ let format_ctx (type_ordering : TypeIdent.t list) ~ppc ~pph (ctx : ctx) : unit =
        /* ... */@;\
        <1 -2>}@]"
       id id;
+    Format.fprintf ppc
+      "@,\
+       @[<v 2>int catala_type__%s_copy(%s**, const %s*) {@,\
+       /* ... */@;\
+       <1 -2>}@]"
+      id id id;
+    Format.fprintf ppc
+      "@,@[<v 2>void catala_type__%s_free(%s*) {@,/* ... */@;<1 -2>}@]" id id;
 
     pp ppfs "@,@,/* This should be left unchanged */";
     pp ppfs "@,const catala_type catala_type__%s(void)" (AbstractType.base tid);
@@ -407,6 +415,16 @@ let format_ctx (type_ordering : TypeIdent.t list) ~ppc ~pph (ctx : ctx) : unit =
        @[<hv 2>ty.contents.texternal.from_json =@ (void * (*)(const \
        catala_code_position *, const char *))@,\
        &catala_type__%s_from_json;@]"
+      id;
+    Format.fprintf ppc
+      "@,\
+       @[<hv 2>ty.contents.texternal.copy =@ (int (*)(void**, const void*))@,\
+       &catala_type__%s_copy;@]"
+      id;
+    Format.fprintf ppc
+      "@,\
+       @[<hv 2>ty.contents.texternal.free =@ (void (*)(void*))@,\
+       &catala_type__%s_free;@]"
       id;
     Format.fprintf ppc "@,ty.kind = EXTERNAL;@,return ty;@;<1 -2>}@]"
   in
