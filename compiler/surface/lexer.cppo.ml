@@ -421,6 +421,16 @@ let check_fence_space =
     Message.warning ~pos:(Pos.from_lpos (lexing_positions lexbuf))
       "Extra leading or trailing space"
 
+(** Matches a docstring line: the leading "##" and at most one space are
+    dropped, as well as trailing whitespace (including the end of line). Group 1
+    holds the text of the docstring. *)
+let docstring_line_re =
+  Re.(compile @@ whole_string @@ seq [
+      str "##"; opt (char ' ');
+      group (non_greedy (rep any));
+      rep space;
+    ])
+
 let rec lex_string buf lexbuf : token =
   match%sedlex lexbuf with
   | Plus (Compl (Chars "\\\"")) ->
@@ -452,12 +462,13 @@ let rec lex_code (lexbuf : lexbuf) : token =
       lex_code lexbuf
   | "#[" -> ATTR_START
   | '"' -> lex_string (Buffer.create 73) lexbuf
-  | Plus("##", Star any_but_eol, eol) ->
-      (* Docstring comment *)
-      let s = Utf8.lexeme lexbuf in
-      let re_sep = Re.(compile @@ seq [alt [bos; seq [opt (char '\r'); char '\n']];
-                                       str "##"; opt (char ' ')]) in
-      let s = String.re_split_delim re_sep s |> String.concat "\n" in
+  | "##", Star any_but_eol, eol ->
+      (* Docstring comment: one token per line, holding the text of the line
+         without the leading "##" and at most one space. Consecutive lines are
+         joined back when the docstring is read (see [Shared_ast.Doc]). *)
+      let s =
+        Re.Group.get (Re.exec docstring_line_re (Utf8.lexeme lexbuf)) 1
+      in
       L.update_acc lexbuf;
       DOCSTRING s
   | '#', eol ->
