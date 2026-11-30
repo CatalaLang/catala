@@ -3,7 +3,7 @@ open Catala_runtime
 (* Toplevel def sequence *)
 let sequence : integer -> integer -> integer array =
  fun start stop ->
-  let len = Z.sub stop start in
+  let len = Z.succ (Z.sub stop start) in
   if Z.sign len <> 1 then [||]
   else Array.init (Z.to_int len) (fun i -> Z.add start (Z.of_int i))
 
