@@ -1811,9 +1811,8 @@ void catala_free_position(CATALA_POSITION p) {
   return;
 }
 
-void catala_free_ext(const void* v, struct catala_texternal ext) {
-  /* When (if) externals have deep copy, we should use the
-     associated free. */
+void catala_free_ext(void* v, struct catala_texternal ext) {
+  ext.free(v);
   return;
 }
 
@@ -1894,7 +1893,7 @@ void catala_deep_free_internal(catala_value x) {
     break;
   }
   case EXTERNAL: {
-    catala_free_ext(x.v, x.t.contents.texternal);
+    catala_free_ext((void*)x.v, x.t.contents.texternal);
     break;
   }
   case FUNCTION:
@@ -2035,10 +2034,8 @@ int catala_copy_position(catala_code_position **ret, CATALA_POSITION p) {
   return 1;
 }
 
-int catala_copy_ext(void **ret, const struct catala_texternal* v) {
-  /* TODO: deep_copy/deep_free functions for externals.
-     For now, always failing. */
-  return 0;
+int catala_copy_ext(void **ret, const void* value, const struct catala_texternal ext) {
+  return ext.copy(ret, value);
 }
 
 int catala_deep_copy_void(void** ret, const catala_value x) {
@@ -2186,8 +2183,9 @@ int catala_deep_copy_void(void** ret, const catala_value x) {
   }
   case EXTERNAL: {
     int success;
+    struct catala_texternal ext = x.t.contents.texternal;
     if (!x.v) FAIL_COPY(ret);
-    success = catala_copy_ext((void**)ret, x.v);
+    success = catala_copy_ext((void**)ret, x.v, ext);
     if (!success) FAIL_COPY(ret);
     break;
   }

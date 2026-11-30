@@ -227,6 +227,8 @@ struct catala_texternal {
   void (*print)(struct catala_buf, const void*);
   void (*to_json)(struct catala_buf, const void*);
   void* (*from_json)(const catala_code_position*, const char *);
+  int (*copy)(void**, const void*);
+  void (*free)(void *);
 };
 
 typedef struct catala_type {
