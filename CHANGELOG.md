@@ -8,3 +8,6 @@ in behavior visible for the end-users of the tooling.
 * [#1177](https://github.com/CatalaLang/catala/pull/1177) Fixes a
   "code too large" error in Java that occurs when trying to compile a
   file that has too many tests.
+
+* [#1174](https://github.com/CatalaLang/catala/pull/1174) Adds the C functions 
+`catala_deep_copy` and `catala_deep_free` in the runtime.
