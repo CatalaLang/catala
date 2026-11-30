@@ -17,6 +17,7 @@ const CATALA_ARRAY(CATALA_INT) ListInternal__sequence
   catala_array* ret = catala_malloc(sizeof(catala_array));
   mpz_init (zlen);
   mpz_sub (zlen, end, begin);
+  mpz_add_ui (zlen, zlen, 1);
   len = mpz_sgn (zlen) > 0 ? mpz_get_ui (zlen) : 0;
   mpz_clear (zlen);
   ret->size = len;

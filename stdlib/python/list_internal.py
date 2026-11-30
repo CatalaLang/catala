@@ -3,7 +3,7 @@ from enum import Enum
 
 
 def sequence(begin:Integer, end:Integer) -> Array[Integer]:
-    return Array([begin + Integer(i) for i in range(0, end - begin)])
+    return Array([begin + Integer(i) for i in range(0, end - begin + 1)])
 
 def nth_element(lst:Array[Alpha], index:Integer) -> Option[Alpha]:
     i = int(index) - 1

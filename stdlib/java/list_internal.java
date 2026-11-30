@@ -11,7 +11,7 @@ public class List_internal {
                 = tup_arg -> {
                     CatalaInteger begin = CatalaValue.<CatalaInteger>cast(tup_arg.get(0));
                     CatalaInteger end = CatalaValue.<CatalaInteger>cast(tup_arg.get(1));
-                    int len = end.subtract(begin).asBigInteger().intValue();
+                    int len = end.subtract(begin).asBigInteger().intValue() + 1;
                     CatalaInteger[] values = new CatalaInteger[len > 0 ? len : 0];
                     for (int i = 0; i < len; i++) {
                         values[i] = begin.add(new CatalaInteger(i));
