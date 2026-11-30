@@ -110,7 +110,7 @@ steps:
 
   - name: artifacts
     image: *catala_image
-    depends_on: [doc]
+    depends_on: [doc, extra-tests]
     when:
       - event: push
         branch: ${CI_REPO_DEFAULT_BRANCH}
