@@ -158,24 +158,12 @@ let backend_name = function
 let all_backends = [`C; `Interpret; `OCaml; `Python; `Java]
 
 let backends =
-  let open Arg in
   let bklist =
     let names =
       List.map (fun bk -> backend_name bk, [bk]) all_backends
       @ ["all", all_backends]
     in
-    Conv.of_conv
-      (list (enum names))
-      ~completion:
-        (Completion.make
-        @@ fun _ctx ~token ->
-        Ok
-          (List.filter_map
-             (fun (s, _bk) ->
-               if String.starts_with ~prefix:token s then
-                 Some (Arg.Completion.string s)
-               else None)
-             names))
+    Cli.enum_list names
   in
   let arg =
     Arg.(
@@ -188,7 +176,7 @@ let backends =
              $(b,all). When set to $(b,all), all supported backends will be \
              tested.")
   in
-  Term.(const (fun l -> List.flatten (List.flatten l)) $ arg)
+  Term.(const List.flatten $ arg)
 
 let run_command =
   Arg.(
@@ -650,7 +638,6 @@ let init
   let lints =
     List.filter_map
       (function
-        | Global.All -> None
         | l ->
           let setting =
             match Global.lint_setting lints l with
