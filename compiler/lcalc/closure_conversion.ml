@@ -53,6 +53,14 @@ let translate_type ty =
 
 let translate_mark e = Mark.map_mark (Expr.map_ty translate_type) e
 
+let translate_applied_abs_mark m =
+  Expr.map_ty
+    (function
+      | TArrow (targs, tret), pos ->
+        TArrow (List.map translate_type targs, translate_type tret), pos
+      | ty -> translate_type ty)
+    m
+
 let join_vars : ('a, 'x) Var.Map.t -> ('a, 'x) Var.Map.t -> ('a, 'x) Var.Map.t =
  fun m1 m2 -> Var.Map.union (fun _ a _ -> Some a) m1 m2
 
@@ -219,7 +227,9 @@ let rec transform_closures_expr : type m.
             let new_binder = Expr.bind vars new_body in
             ( join_vars free_vars new_free_vars,
               EnumConstructor.Map.add cons
-                (Expr.eabs new_binder pos tys (Mark.get e1))
+                (Expr.eabs new_binder pos
+                   (List.map translate_type tys)
+                   (translate_applied_abs_mark (Mark.get e1)))
                 new_cases )
           | _ -> assert false)
         cases
@@ -241,9 +251,10 @@ let rec transform_closures_expr : type m.
           join_vars free_vars new_free_vars, new_arg :: new_args)
         args (free_vars, [])
     in
+    let tys = List.map translate_type tys in
     ( free_vars,
       Expr.eapp
-        ~f:(Expr.eabs new_binder pos (List.map translate_type tys) e1_pos)
+        ~f:(Expr.eabs new_binder pos tys (translate_applied_abs_mark e1_pos))
         ~args:new_args ~tys m )
   | EAbs { binder; pos = _; tys } ->
     (* Converting the closure. *)

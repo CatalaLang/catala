@@ -1,0 +1,67 @@
+# Match cases sharing a body
+
+## Or-patterns and wildcards with a non-trivial body
+
+```catala-metadata
+declaration enumeration E:
+  -- A content integer
+  -- B content integer
+  -- C content (integer, decimal)
+  -- D content (decimal, integer)
+  -- F
+  -- G
+
+#[test]
+declaration scope S:
+  internal values content list of E
+  output or_case content list of decimal
+  output shared_wildcard content list of decimal
+  output lazy_wildcard content decimal
+```
+
+```catala
+scope S:
+  definition values equals
+    [A content 1; B content 2; C content (3, 0.5); D content (1.5, 4); F; G]
+
+  definition or_case equals
+    map each v among values to
+      match v with pattern
+      -- C content (x, y) or D content (y, x): decimal of x * 10.0 + y
+      -- A content x or B content x: decimal of x * 2.0
+      -- anything: 0.0
+
+  definition shared_wildcard equals
+    map each v among values to
+      match v with pattern
+      -- A content x: decimal of x
+      -- anything: decimal of number of values * 1.5
+
+  definition lazy_wildcard equals
+    match A content 1 with pattern
+    -- A content x: decimal of x
+    -- anything: 1 / 0
+```
+
+```catala-test-cli
+$ catala test-scope S
+┌─[RESULT]─ S ─
+│ or_case = [
+│             2.0;
+│             4.0;
+│             30.5;
+│             41.5;
+│             0.0;
+│             0.0;
+│           ]
+│ shared_wildcard = [
+│                     1.0;
+│                     9.0;
+│                     9.0;
+│                     9.0;
+│                     9.0;
+│                     9.0;
+│                   ]
+│ lazy_wildcard = 1.0
+└─
+```

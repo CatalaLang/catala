@@ -653,21 +653,28 @@ let nary_binder_to_tuple_function arg_ty pos binder argname pos_binder =
     [List.fold_left Pos.join Pos.void pos_binder]
     [arg_ty] m
 
+let pattern_binding_types
+    (ctxt : Name_resolution.context)
+    (e_uid : EnumName.t)
+    (c_uid : EnumConstructor.t)
+    (binding : S.lident Mark.pos list) : typ option list =
+  let cell_type =
+    EnumConstructor.Map.find c_uid
+      (fst (EnumName.Map.find e_uid ctxt.Name_resolution.enums))
+  in
+  match binding, cell_type with
+  | [_], _ -> [Some cell_type]
+  | _, (TTuple tl, _) when List.length tl = List.length binding ->
+    List.map Option.some tl
+  | _ -> List.map (fun _ -> None) binding
+
 let check_or_pattern_bindings
     (ctxt : Name_resolution.context)
     (e_uid : EnumName.t)
     (alternatives : (EnumConstructor.t * S.lident Mark.pos list * Pos.t) list) :
     unit =
-  let constructors = fst (EnumName.Map.find e_uid ctxt.Name_resolution.enums) in
   let binding_types c_uid binding =
-    let cell_type = EnumConstructor.Map.find c_uid constructors in
-    let types =
-      match binding, cell_type with
-      | [_], _ -> [Some cell_type]
-      | _, (TTuple tl, _) when List.length tl = List.length binding ->
-        List.map Option.some tl
-      | _ -> List.map (fun _ -> None) binding
-    in
+    let types = pattern_binding_types ctxt e_uid c_uid binding in
     List.fold_left2
       (fun acc (name, pos) ty ->
         (match Ident.Map.find_opt name acc with
@@ -1160,11 +1167,15 @@ let rec translate_expr
           (Mark.remove enum) (Mark.remove constructor)))
   | MatchWith (e1, (cases, _cases_pos)) ->
     let e1 = Expr.etag BranchingCondition @@ rec_helper e1 in
-    let cases_d, e_uid =
+    let cases_d, e_uid, shared_bodies =
       disambiguate_match_and_build_expression scope inside_definition_of ctxt
         local_vars ~no_wildcard_warning cases
     in
-    Expr.ematch ~e:e1 ~name:e_uid ~cases:cases_d emark
+    List.fold_right
+      (fun (f, f_pos, f_def) e ->
+        Expr.make_let_in (f, f_pos) (Type.any f_pos) f_def e pos)
+      shared_bodies
+      (Expr.ematch ~e:e1 ~name:e_uid ~cases:cases_d emark)
   | TestMatchCase (e1, (patterns, pat_pos)) ->
     (match List.concat_map (fun p -> snd (Mark.remove p)) patterns with
     | [] -> ()
@@ -1279,7 +1290,22 @@ and disambiguate_match_and_build_expression
     (local_vars : Ast.expr Var.t Ident.Map.t)
     ?(no_wildcard_warning = false)
     (cases : S.match_case Mark.pos list) :
-    Ast.expr boxed EnumConstructor.Map.t * EnumName.t =
+    Ast.expr boxed EnumConstructor.Map.t
+    * EnumName.t
+    * (Ast.expr Var.t * Pos.t * Ast.expr boxed) list =
+  let rec is_trivial_body (e : S.expression) =
+    match Mark.remove e with
+    | S.Literal _ | S.Ident _ | S.EnumInject (_, None) | S.Builtin Impossible ->
+      true
+    | S.Paren e -> is_trivial_body e
+    | _ -> false
+  in
+  let share_body name params tys args case_body =
+    let pos = Expr.pos case_body in
+    let f = Var.make name in
+    let f_def = Expr.make_abs params case_body tys pos in
+    Expr.make_app (Expr.evar f (Untyped { pos })) args tys pos, (f, pos, f_def)
+  in
   let create_var local_vars = function
     | None -> local_vars, Var.make "_"
     | Some param ->
@@ -1320,7 +1346,9 @@ and disambiguate_match_and_build_expression
       (* It's allowed to match the tuple into a single variable (TTuple but arity = 1). We will let the type-checker report the error in case of mismatch *)
       Expr.eabs e_binder pos_binder [t] (Mark.get case_body)
   in
-  let bind_match_cases (cases_d, e_uid, curr_index) (case, case_pos) =
+  let bind_match_cases
+      (cases_d, e_uid, curr_index, shared_bodies)
+      (case, case_pos) =
     match case with
     | S.MatchCase case ->
       let rec resolve_alternatives ?e_uid ?names alternatives patterns =
@@ -1377,6 +1405,39 @@ and disambiguate_match_and_build_expression
         translate_expr scope inside_definition_of ctxt local_vars
           case.S.match_case_expr
       in
+      let case_body, shared_bodies =
+        match alternatives with
+        | (c_uid0, _, _) :: _ :: _
+          when not (is_trivial_body case.S.match_case_expr) ->
+          let pos = Expr.pos case_body in
+          let params, tys, args =
+            match names with
+            | [] ->
+              ( [Var.make "_", Pos.void],
+                [TLit TUnit, pos],
+                [Expr.elit LUnit (Untyped { pos })] )
+            | names ->
+              List.fold_right2
+                (fun (name, var_pos) ty (params, tys, args) ->
+                  let v = Ident.Map.find name vars in
+                  let ty =
+                    match ty with
+                    | Some ty when not (Type.is_universal ty) -> ty
+                    | _ -> Type.fresh_var var_pos
+                  in
+                  ( (v, var_pos) :: params,
+                    ty :: tys,
+                    Expr.evar v (Untyped { pos = var_pos }) :: args ))
+                names
+                (pattern_binding_types ctxt e_uid c_uid0 names)
+                ([], [], [])
+          in
+          let case_body, shared =
+            share_body "_or_case" params tys args case_body
+          in
+          case_body, shared :: shared_bodies
+        | _ -> case_body, shared_bodies
+      in
       let cases_d =
         List.fold_left
           (fun cases_d (c_uid, binding, pat_pos) ->
@@ -1399,7 +1460,7 @@ and disambiguate_match_and_build_expression
             EnumConstructor.Map.add c_uid (case_expr, pat_pos) cases_d)
           cases_d alternatives
       in
-      cases_d, Some e_uid, curr_index + 1
+      cases_d, Some e_uid, curr_index + 1, shared_bodies
     | S.WildCard match_case_expr -> (
       let nb_cases = List.length cases in
       let raise_wildcard_not_last_case_err () =
@@ -1440,25 +1501,43 @@ and disambiguate_match_and_build_expression
         (* The current used strategy is to replace the wildcard branch:
                match foo with
                | Case1 x -> x
-               | _ -> 1
+               | _ -> e
            with:
-               let wildcard_payload = 1 in
+               let _wildcard = fun () -> e in
                match foo with
                | Case1 x -> x
-               | Case2 -> wildcard_payload
+               | Case2 -> _wildcard ()
                 ...
-               | CaseN -> wildcard_payload *)
-        (* Creates the wildcard payload *)
+               | CaseN -> _wildcard ()
+           The body is thunked so that it is only evaluated in the missing
+           cases. Trivial bodies, or a wildcard covering a single case, are
+           copied instead. *)
         let local_vars, payload_var = create_var local_vars None in
         let case_body =
           translate_expr scope inside_definition_of ctxt local_vars
             match_case_expr
         in
+        let case_body, shared_bodies =
+          if
+            EnumConstructor.Map.cardinal missing_constructors < 2
+            || is_trivial_body match_case_expr
+          then case_body, shared_bodies
+          else
+            let pos = Expr.pos case_body in
+            let case_body, shared =
+              share_body "_wildcard"
+                [Var.make "_", Pos.void]
+                [TLit TUnit, pos]
+                [Expr.elit LUnit (Untyped { pos })]
+                case_body
+            in
+            case_body, shared :: shared_bodies
+        in
         let e_binder = Expr.bind [| payload_var |] case_body in
         let pos_binder = [Pos.void] in
         (* For each missing cases, binds the wildcard payload. *)
         EnumConstructor.Map.fold
-          (fun c_uid _ (cases_d, e_uid_opt, curr_index) ->
+          (fun c_uid _ (cases_d, e_uid_opt, curr_index, shared_bodies) ->
             let case_body =
               Expr.etag
                 (Branching (Some (EnumConstructor.to_string c_uid)))
@@ -1469,14 +1548,19 @@ and disambiguate_match_and_build_expression
             in
             ( EnumConstructor.Map.add c_uid (case_expr, case_pos) cases_d,
               e_uid_opt,
-              curr_index + 1 ))
+              curr_index + 1,
+              shared_bodies ))
           missing_constructors
-          (cases_d, Some e_uid, curr_index))
+          (cases_d, Some e_uid, curr_index, shared_bodies))
   in
-  let naked_expr, e_name, _ =
-    List.fold_left bind_match_cases (EnumConstructor.Map.empty, None, 0) cases
+  let naked_expr, e_name, _, shared_bodies =
+    List.fold_left bind_match_cases
+      (EnumConstructor.Map.empty, None, 0, [])
+      cases
   in
-  EnumConstructor.Map.map fst naked_expr, Option.get e_name
+  ( EnumConstructor.Map.map fst naked_expr,
+    Option.get e_name,
+    List.rev shared_bodies )
 [@@ocamlformat "wrap-comments=false"]
 
 (** {1 Translating scope definitions} *)

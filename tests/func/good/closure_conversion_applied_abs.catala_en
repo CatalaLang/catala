@@ -1,0 +1,81 @@
+## Closure conversion of let-bindings and match arms receiving functions
+
+```catala
+#[test]
+declaration scope S:
+  internal f content integer depends on y content integer
+  internal b content boolean
+  output via_tuple content integer
+  output via_option content integer
+
+scope S:
+  definition f of y equals y + 1
+  definition b equals true
+
+  definition via_tuple equals
+    let p equals (f, 2) in
+    p.1 of p.2
+
+  definition via_option equals
+    match (if b then Present content f else Absent) with pattern
+    -- Present content g: g of 1
+    -- Absent: 0
+```
+
+```catala-test-cli
+$ catala test-scope S
+┌─[RESULT]─ S ─
+│ via_tuple = 3
+│ via_option = 2
+└─
+```
+
+```catala-test-cli
+$ catala Lcalc --closure-conversion -s S
+let scope S (s_in: S_in): S =
+  let set f : ((closure_env, integer) → integer, closure_env) =
+    let f__1 : (closure_env, integer) → integer = closure_f in
+    (f__1, to_closure_env ())
+  in
+  let set b : optional of (bool, code_location) =
+    Present (true, <closure_conversion_applied_abs:13.23-27>)
+  in
+  let set via_tuple : integer =
+    match
+      Present
+        (let p : (((closure_env, integer) → integer, closure_env), integer) =
+           (f, 2)
+         in
+         let code_and_env : ((closure_env, integer) → integer, closure_env) =
+           p.0
+         in
+         code_and_env.0 code_and_env.1 p.1,
+         <closure_conversion_applied_abs:16.5-17.15>)
+    with
+    | Absent → error NoValue
+    | Present arg → arg.0
+  in
+  let set via_option : integer =
+    match
+      Present
+        (match
+           if match b with
+              | Absent → error NoValue
+              | Present arg → arg.0 then
+             Present f
+           else Absent
+         with
+         | Absent → 0
+         | Present g →
+           let code_and_env : ((closure_env, integer) → integer, closure_env)
+               =
+             g
+           in
+           code_and_env.0 code_and_env.1 1,
+         <closure_conversion_applied_abs:20.5-22.17>)
+    with
+    | Absent → error NoValue
+    | Present arg → arg.0
+  in
+  return { S via_tuple = via_tuple; via_option = via_option; }
+```

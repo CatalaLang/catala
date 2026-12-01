@@ -1,0 +1,67 @@
+# Cas de filtrage partageant leur corps
+
+## Motifs alternatifs et cas attrape-tout avec un corps non trivial
+
+```catala-metadata
+déclaration énumération E:
+  -- A contenu entier
+  -- B contenu entier
+  -- C contenu (entier, décimal)
+  -- D contenu (décimal, entier)
+  -- F
+  -- G
+
+#[test]
+déclaration champ d'application S:
+  interne valeurs contenu liste de E
+  résultat motif_alternatif contenu liste de décimal
+  résultat attrape_tout_partagé contenu liste de décimal
+  résultat attrape_tout_paresseux contenu décimal
+```
+
+```catala
+champ d'application S:
+  définition valeurs égal à
+    [A contenu 1; B contenu 2; C contenu (3, 0,5); D contenu (1,5, 4); F; G]
+
+  définition motif_alternatif égal à
+    transforme chaque v parmi valeurs en
+      selon v sous forme
+      -- C contenu (x, y) ou D contenu (y, x): décimal de x * 10,0 + y
+      -- A contenu x ou B contenu x: décimal de x * 2,0
+      -- n'importe quel: 0,0
+
+  définition attrape_tout_partagé égal à
+    transforme chaque v parmi valeurs en
+      selon v sous forme
+      -- A contenu x: décimal de x
+      -- n'importe quel: décimal de nombre de valeurs * 1,5
+
+  définition attrape_tout_paresseux égal à
+    selon A contenu 1 sous forme
+    -- A contenu x: décimal de x
+    -- n'importe quel: 1 / 0
+```
+
+```catala-test-cli
+$ catala test-scope S
+┌─[RESULT]─ S ─
+│ motif_alternatif = [
+│                      2,0;
+│                      4,0;
+│                      30,5;
+│                      41,5;
+│                      0,0;
+│                      0,0;
+│                    ]
+│ attrape_tout_partagé = [
+│                          1,0;
+│                          9,0;
+│                          9,0;
+│                          9,0;
+│                          9,0;
+│                          9,0;
+│                        ]
+│ attrape_tout_paresseux = 1,0
+└─
+```
