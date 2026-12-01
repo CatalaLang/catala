@@ -138,6 +138,11 @@ let python_keywords =
     (* todo: reserved names should also include built-in types and everything
        exposed by the runtime. *)
     "Code";
+    (* Class variables set on generated structs (see [CatalaStruct] in the
+       runtime): a struct field with the same name would conflict with them in
+       [__slots__] *)
+    "name";
+    "fields";
   ]
 
 let op_needs_pos (type a) (op : a Op.t) ty =
