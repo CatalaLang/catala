@@ -59,7 +59,7 @@ let scope A (A_in: A_in): A =
 ```catala-test-cli
 $ catala Concolic -s A
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 9 tests:
+│ Executed 9 tests in 64 steps:
 │                               Inputs │ Outputs
 │ ──────────────────────────────── Test #1 ────
 │ résidence_in = Guadeloupe            │ o = 1
@@ -110,7 +110,7 @@ let scope A (A_in: A_in): A =
 ```catala-test-cli
 $ catala Concolic --conc-optim=linearize-match -s A
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 2 tests:
+│ Executed 2 tests in 5 steps:
 │                    Inputs │ Outputs
 │ ───────────────────── Test #1 ────
 │ résidence_in = Guadeloupe │ o = 1
@@ -122,7 +122,7 @@ $ catala Concolic --conc-optim=linearize-match -s A
 ```catala-test-cli
 $ catala Concolic -O --conc-optim=linearize-match -s A
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 2 tests:
+│ Executed 2 tests in 3 steps:
 │                    Inputs │ Outputs
 │ ───────────────────── Test #1 ────
 │ résidence_in = Guadeloupe │ o = 1

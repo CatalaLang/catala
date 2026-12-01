@@ -27,26 +27,8 @@ let scope A (A_in: A_in): A =
 
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:
-│    ↯Conflict↯ at except_conflict:7.12-13
-│      This consequence has a valid justification:
-│      ─➤ tests/concolic/good/except_conflict.catala_en:11.67-68:
-│         │
-│      11 │     exception definition o under condition x=1 consequence equals 1
-│         │                                                                   ‾
-│      Article
-│      This consequence has a valid justification:
-│      ─➤ tests/concolic/good/except_conflict.catala_en:12.67-68:
-│         │
-│      12 │     exception definition o under condition y=2 consequence equals 2
-│         │                                                                   ‾
-│      Article
-│
-└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 4 tests:
+│ Executed 4 tests in 7 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ─────────────────────────────────────────────────────────────────────────
 │ x_in = 0   │ o = 0

@@ -24,20 +24,8 @@ which is unsatisfiable.
 
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:
-│    ↯DivisionByZero↯ at div_error_before_conflict:12.44-47
-│      Null denominator:
-│      ─➤ tests/concolic/good/div_error_before_conflict.catala_en:12.46-47:
-│         │
-│      12 │     exception definition o under condition x/y = 0.5 consequence equals 2
-│         │                                              ‾
-│      Article
-│
-└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 3 tests:
+│ Executed 3 tests in 8 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ───────────────────────────────────────────────────────────────────────────────
 │ x_in = 0   │ ↯DivisionByZero↯ at div_error_before_conflict:12.44-47

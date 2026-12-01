@@ -11,18 +11,8 @@ scope A:
 
 ```catala-test-cli
 $ catala Concolic -O -s A
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:↯AssertionFailed↯ at one_mutation:7.5-20
-│
-└─
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:↯AssertionFailed↯ at one_mutation:7.5-20
-│
-└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 3 tests:
+│ Executed 3 tests in 5 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ───────────────────────────────────────
 │ x_in = 0   │ ↯AssertionFailed↯ at one_mutation:7.5-20
@@ -38,29 +28,8 @@ $ catala Concolic -O -s A --conc-optim=mutation-one-conflict --seed=12345
 ┌─[RESULT]─
 │ [mutation] seed 12345
 └─
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:↯AssertionFailed↯ at one_mutation:7.5-20
-│
-└─
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:
-│    ↯Conflict↯ at one_mutation:4.12-13
-│      This consequence has a valid justification:
-│      ─➤ tests/concolic/bad/one_mutation.catala_en:9.70-71:
-│        │
-│      9 │     exception definition o under condition x = 11 consequence equals 1
-│        │                                                                      ‾
-│      This consequence has a valid justification:
-│      ─➤ tests/concolic/bad/one_mutation.catala_en:9.70-71:
-│        │
-│      9 │     exception definition o under condition x = 11 consequence equals 1
-│        │                                                                      ‾
-│
-└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 3 tests:
+│ Executed 3 tests in 6 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ───────────────────────────────────────────────────────────────────────────
 │ x_in = 0   │ ↯AssertionFailed↯ at one_mutation:7.5-20

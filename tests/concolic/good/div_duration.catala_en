@@ -13,20 +13,8 @@ scope A:
 
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:
-│    ↯DivisionByZero↯ at div_duration:11.42-45
-│      Null denominator:
-│      ─➤ tests/concolic/good/div_duration.catala_en:11.44-45:
-│         │
-│      11 │   exception definition o under condition x/y = 0.5 consequence equals 1
-│         │                                            ‾
-│      Article
-│
-└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 3 tests:
+│ Executed 3 tests in 6 steps:
 │           Inputs │ Outputs
 │ ──────────── Test #1 ─────────────────────────────────────────────────────────────────────────────
 │ x_in = [10 days] │ o = 0

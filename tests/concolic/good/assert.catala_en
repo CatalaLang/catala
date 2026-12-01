@@ -21,13 +21,8 @@ let scope A (A_in: A_in): A =
 
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:↯AssertionFailed↯ at assert:9.3-14
-│
-└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 2 tests:
+│ Executed 2 tests in 3 steps:
 │       Inputs │ Outputs
 │ ──────── Test #1 ─────────────────────────────────
 │ b_in = true  │ o = 0

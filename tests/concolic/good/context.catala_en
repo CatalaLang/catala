@@ -19,7 +19,7 @@ value, output `3` is found twice: once when `x = λ(). 30` and once when `x =
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 4 tests:
+│ Executed 4 tests in 11 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ─────
 │ x_in = 0   │ x = 0

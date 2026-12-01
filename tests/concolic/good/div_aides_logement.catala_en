@@ -36,7 +36,7 @@ $ catala Interpret -s A
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 1 tests:
+│ Executed 1 tests in 8 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ───────
 │ {}         │ o = 0.86

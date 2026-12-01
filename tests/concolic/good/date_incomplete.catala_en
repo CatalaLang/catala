@@ -36,8 +36,13 @@ $ catala Concolic -s A
 │  a date). The current path will be dropped.
 │
 └─
+┌─[WARNING]─
+│
+│  Please note that the concolic execution may be incomplete: it could systematically explore the whole program.
+│
+└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 6 tests:
+│ Executed 6 tests in 18 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ──────
 │ x_in = 0   │ o = 0

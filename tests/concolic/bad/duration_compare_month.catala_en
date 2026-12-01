@@ -25,7 +25,7 @@ The concolic interpreter finishes without finding any crash...
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 2 tests:
+│ Executed 2 tests in 6 steps:
 │           Inputs │ Outputs
 │ ──────────── Test #1 ─────
 │ d_in = [10 days] │ o = 0

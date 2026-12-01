@@ -139,7 +139,7 @@ Note that there are a few too many warnings for now.
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s B
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 3 tests:
+│ Executed 3 tests in 18 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ────
 │ x_in = 0   │ o = 2

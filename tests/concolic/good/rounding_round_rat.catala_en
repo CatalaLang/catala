@@ -25,7 +25,7 @@ scope A:
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 6 tests:
+│ Executed 6 tests in 19 steps:
 │      Inputs │ Outputs
 │ ─────── Test #1 ─────
 │ x_in = 0.0  │ o = 2

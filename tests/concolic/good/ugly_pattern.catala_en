@@ -106,24 +106,8 @@ let scope A (A_in: A_in): A =
 
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:
-│    ↯Conflict↯ at ugly_pattern:15.12-13
-│      This consequence has a valid justification:
-│      ─➤ tests/concolic/good/ugly_pattern.catala_en:24.24-25:
-│         │
-│      24 │     consequence equals 1
-│         │                        ‾
-│      This consequence has a valid justification:
-│      ─➤ tests/concolic/good/ugly_pattern.catala_en:30.24-25:
-│         │
-│      30 │     consequence equals 2
-│         │                        ‾
-│
-└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 9 tests:
+│ Executed 9 tests in 163 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ────────────────────────────────────────────────────────
 │ e_in = E1  │ ↯Conflict↯ at ugly_pattern:15.12-13
@@ -158,24 +142,8 @@ $ catala Concolic --conc-optim=incremental -s A
 
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s A --optimize --conc-optim=linearize-match
-┌─[WARNING]─
-│
-│  Output of scope after evaluation:
-│    ↯Conflict↯ at ugly_pattern:15.12-13
-│      This consequence has a valid justification:
-│      ─➤ tests/concolic/good/ugly_pattern.catala_en:24.24-25:
-│         │
-│      24 │     consequence equals 1
-│         │                        ‾
-│      This consequence has a valid justification:
-│      ─➤ tests/concolic/good/ugly_pattern.catala_en:30.24-25:
-│         │
-│      30 │     consequence equals 2
-│         │                        ‾
-│
-└─
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 4 tests:
+│ Executed 4 tests in 6 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ────────────────────────────────────────────────────────
 │ e_in = E1  │ ↯Conflict↯ at ugly_pattern:15.12-13

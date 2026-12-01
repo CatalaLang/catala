@@ -52,7 +52,7 @@ let scope B (B_in: B_in): B =
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s B
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 6 tests:
+│ Executed 6 tests in 23 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ────
 │ i_in = 0   │ o = 1
@@ -78,7 +78,7 @@ $ catala Concolic --conc-optim=incremental -s B
 ```catala-test-cli
 $ catala Concolic --conc-optim=incremental -s B
 ┌─[RESULT]─ Concolic execution ─
-│ Executed 6 tests:
+│ Executed 6 tests in 23 steps:
 │     Inputs │ Outputs
 │ ────── Test #1 ────
 │ i_in = 0   │ o = 1
