@@ -182,8 +182,7 @@ déclaration champ d'application Chp1:
   entrée résultat var5 contenu ...
   contexte var6 contenu ...
   contexte résultat var7 contenu ...
-  résultat sub2
-    champ d'application Chp0
+  résultat s champ d'application C
 ```, [Qualificateurs d'entrée-sortie],
 ```catala-fr-code
 déclaration const contenu décimal
