@@ -1,0 +1,26 @@
+## Test
+
+Both conditions hold for `x = 0.1000000000002`: the bounds differ beyond the
+12th significant digit and must not be confused.
+
+```catala
+declaration scope A:
+  input x content decimal
+  output y content integer
+
+scope A:
+  label base definition y equals 0
+
+  exception base
+  definition y under condition x > 0.1000000000001 consequence equals 1
+
+  exception base
+  definition y under condition x < 0.1000000000004 consequence equals 2
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[RESULT]─
+│ No errors found during the proof mode run.
+└─
+```

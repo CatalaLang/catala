@@ -1,0 +1,28 @@
+## Test
+
+Integer literals beyond the range of OCaml's native integers.
+
+```catala
+declaration scope A:
+  input n content integer
+  output y content integer
+
+scope A:
+  label base definition y equals 0
+
+  exception base
+  definition y under condition n > 10000000000000000000 consequence equals 1
+
+  exception base
+  definition y under condition n < -10000000000000000000 consequence equals 2
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[ERROR]─
+│
+│  Unexpected error: Z.Overflow
+│
+└─
+#return code 125#
+```
