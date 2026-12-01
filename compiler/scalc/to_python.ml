@@ -135,8 +135,106 @@ let python_keywords =
     "while";
     "with";
     "yield";
-    (* todo: reserved names should also include built-in types and everything
-       exposed by the runtime. *)
+    (* Names used by the generated code outside of the runtime: Python
+       built-ins, the header imports and the test entry point *)
+    "print";
+    "stderr";
+    "argparse";
+    "parser";
+    "args";
+    (* Everything brought in scope by [from catala_runtime import *], i.e. the
+       public names of [runtimes/python/src/catala/catala_runtime.py]. Keep in
+       sync with the runtime. *)
+    "Alpha";
+    "Any";
+    "Array";
+    "Assertion";
+    "AssertionFailed";
+    "Beta";
+    "Bool";
+    "BranchingCondition";
+    "Callable";
+    "CatalaEnum";
+    "CatalaError";
+    "CatalaStruct";
+    "CatalaTuple";
+    "ClassVar";
+    "Conflict";
+    "Date";
+    "DateError";
+    "Decimal";
+    "DivisionByZero";
+    "Duration";
+    "Empty";
+    "Enum";
+    "ErrorTrace";
+    "ExceptionTrace";
+    "Fraction";
+    "FunCall";
+    "Function";
+    "Gamma";
+    "Generic";
+    "IfBranching";
+    "Impossible";
+    "Input";
+    "Integer";
+    "Iterable";
+    "Lang";
+    "List";
+    "ListEmpty";
+    "LocalTupDef";
+    "LocalVarDef";
+    "MatchBranching";
+    "Money";
+    "NewType";
+    "NoValue";
+    "NotSameLength";
+    "Option";
+    "ScopeCall";
+    "ScopeVarDef";
+    "SourcePosition";
+    "StrEnum";
+    "TraceContext";
+    "TraceKind";
+    "TraceNode";
+    "TraceVarDef";
+    "Tuple";
+    "TypeVar";
+    "UncomparableValues";
+    "Union";
+    "Unit";
+    "Value";
+    "annotations";
+    "auto";
+    "begin_trace";
+    "bigsep";
+    "catala_set_lang";
+    "catala_set_max_decimals";
+    "compare";
+    "copy";
+    "dates";
+    "dead_value";
+    "decsep";
+    "end_trace";
+    "error_trace";
+    "false";
+    "functools";
+    "handle_exceptions";
+    "json";
+    "lang";
+    "math";
+    "max_decimals";
+    "no_input";
+    "nonmember";
+    "overload";
+    "override";
+    "reduce";
+    "reset_trace";
+    "retrieve_trace";
+    "round";
+    "trace_context";
+    "trace_to_json";
+    "true";
     "Code";
     (* Class variables set on generated structs (see [CatalaStruct] in the
        runtime): a struct field with the same name would conflict with them in
@@ -163,12 +261,9 @@ let op_needs_pos (type a) (op : a Op.t) ty =
   | _ -> false
 
 let renaming =
-  Renaming.program ()
-    ~reserved:python_keywords
-      (* TODO: add catala runtime built-ins as reserved as well ? *)
-    ~skip_constant_binders:false ~constant_binder_name:None
-    ~namespaced_fields:true ~namespaced_constrs:true ~prefix_module:false
-    ~modnames_conflict:false ~f_var:String.to_snake_case
+  Renaming.program () ~reserved:python_keywords ~skip_constant_binders:false
+    ~constant_binder_name:None ~namespaced_fields:true ~namespaced_constrs:true
+    ~prefix_module:false ~modnames_conflict:false ~f_var:String.to_snake_case
     ~f_struct:String.to_camel_case ~f_enum:String.to_camel_case
 
 let format_qualified
