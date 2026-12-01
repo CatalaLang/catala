@@ -1,0 +1,22 @@
+> Module Abstract_not_external
+
+```catala-metadata
+declaration type Abstract: external
+
+declaration scope S:
+  context output foo content list of Abstract
+```
+
+```catala-test-cli
+$ catala typecheck
+┌─[ERROR]─
+│
+│  External types can only be declared in modules marked as "external" (> Module <Name> external).
+│
+├─➤ tests/typing/bad/abstract_not_external.catala_en:4.18-26:
+│   │
+│ 4 │ declaration type Abstract: external
+│   │                  ‾‾‾‾‾‾‾‾
+└─
+#return code 123#
+```

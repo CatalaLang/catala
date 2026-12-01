@@ -1,9 +1,8 @@
+> Using Dictionnary_ext
 
 ```catala-metadata
-declaration type Abstract: external
-
 declaration scope S:
-  context output foo content list of Abstract
+  context output foo content list of Dictionnary_ext.Dictionnary
   output bar content integer
 
 scope S:
