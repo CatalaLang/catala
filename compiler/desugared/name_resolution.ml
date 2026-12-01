@@ -1287,6 +1287,10 @@ let process_name_item
   | AbstractTypeDecl tname ->
     let name, pos = tname in
     let pos = translate_pos AbstractTypeDecl pos in
+    if not is_external then
+      Message.delayed_error () ~kind:Parsing ~pos
+        "External types can only be declared in modules marked as \
+         \"@{<cyan>external@}\" (@{<cyan>> Module <Name> external@}).";
     Option.iter
       (fun use ->
         if typedef_path use = [] then
