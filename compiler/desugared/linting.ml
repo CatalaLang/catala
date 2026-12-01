@@ -249,7 +249,7 @@ module Reachability =
       let analyze _ x = x
     end)
 
-let detect_dead_code (p : program) deps : unit =
+let detect_dead_code deps (p : program) : unit =
   (* Dead code detection for scope variables based on an intra-scope dependency
      analysis. *)
   ScopeName.Map.iter
@@ -328,7 +328,7 @@ module DependencyPath = Graph.Path.Check (Dependency.ScopeDependencies)
 
 (** A variable state that doesn't depend on the previous state discards it,
     which is probably a mistake. *)
-let detect_states_ignoring_previous (p : program) deps : unit =
+let detect_states_ignoring_previous deps (p : program) : unit =
   ScopeName.Map.iter
     (fun scope_name scope ->
       let scope_dependencies = ScopeName.Map.find scope_name deps in
@@ -379,10 +379,20 @@ let lint_program (p : program) : unit =
     ScopeName.Map.map Dependency.build_scope_dependencies
       p.program_root.module_scopes
   in
-  detect_empty_definitions p;
-  detect_dead_code p deps;
-  detect_unused_struct_fields p;
-  detect_unused_enum_constructors p;
-  detect_identical_rules p;
-  detect_unused_local_variables p;
-  detect_states_ignoring_previous p deps
+  (* All available lints, with whether they are enabled by default *)
+  let lints : (Global.lint * bool * (program -> unit)) list =
+    [
+      EmptyDefinition, true, detect_empty_definitions;
+      IdenticalRules, true, detect_identical_rules;
+      StateIgnoresPrevious, true, detect_states_ignoring_previous deps;
+      UnusedEnumConstructor, true, detect_unused_enum_constructors;
+      UnusedLocalVariable, true, detect_unused_local_variables;
+      UnusedStructField, true, detect_unused_struct_fields;
+      UnusedVariable, true, detect_dead_code deps;
+    ]
+  in
+  List.iter
+    (fun (l, default, lint) ->
+      let setting = Global.lint_setting Global.options.lints l in
+      if Option.value ~default setting then lint p)
+    lints
