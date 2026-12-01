@@ -143,6 +143,11 @@ let python_keywords =
        [__slots__] *)
     "name";
     "fields";
+    (* Methods inherited by generated structs from [CatalaStruct] and [Value]
+       in the runtime: a struct field with the same name would shadow them *)
+    "compare";
+    "to_json";
+    "from_json";
   ]
 
 let op_needs_pos (type a) (op : a Op.t) ty =
