@@ -19,10 +19,7 @@ scope A:
 
 ```catala-test-cli
 $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
-┌─[ERROR]─
-│
-│  Unexpected error: Z.Overflow
-│
+┌─[RESULT]─
+│ No errors found during the proof mode run.
 └─
-#return code 125#
 ```

@@ -20,15 +20,7 @@ scope A:
 
 ```catala-test-cli
 $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
-┌─[WARNING]─
-│
-│  [A.y] At least two exceptions overlap for this variable:
-─➤ tests-extra/proof/good/rationals_precision.catala_en:9.10-11:
-  │
-9 │   output y content integer
-  │          ‾
-Test
-Counterexample generation is disabled so none was generated.
-│
+┌─[RESULT]─
+│ No errors found during the proof mode run.
 └─
 ```
