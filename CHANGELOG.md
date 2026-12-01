@@ -14,3 +14,11 @@ in behavior visible for the end-users of the tooling.
 * [#1175](https://github.com/CatalaLang/catala/pull/1175) Lints can be toggled
   with `--enable-lint`/`--disable-lint` (`catala` and `clerk`) or
   `enable_lints`/`disable_lints` in `clerk.toml`.
+* [#1194](https://github.com/CatalaLang/catala/pull/1194) Python
+  backend: identifiers clashing with names used by the generated code or
+  the runtime (e.g. a struct field `name`, a structure `Array`) are now
+  renamed instead of producing broken Python code.
+* [#1194](https://github.com/CatalaLang/catala/pull/1194) Python
+  runtime: `from catala_runtime import *` no longer re-exports modules and
+  helpers the runtime imports for itself (`json`, `math`, `copy`, `List`,
+  `Callable`...); external Python modules must import them explicitly.
