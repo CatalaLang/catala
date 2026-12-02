@@ -175,6 +175,12 @@ let get_pos pos_fname pos_lnum col =
   let pos_bol = -1 in
   { Lexing.pos_fname; pos_lnum; pos_bol; pos_cnum = pos_bol + col }
 
+(* 'clerk runtest' does not parse the catala global flags itself, so the option
+   is looked up in the flags forwarded to the interpreter, as [trace_file_of_opts]
+   does for the trace destination. *)
+let no_fail_on_assert_of_opts catala_opts =
+  List.mem "--no-fail-on-assert" catala_opts
+
 let run_catala_test_scopes
     ~code_coverage
     test_flags
@@ -350,7 +356,7 @@ let run_catala_test_scopes
       :: scopes_results
     else scopes_results
   in
-  List.rev scopes_results
+  scopes_results
 
 (** Directly runs the test (not using ninja, this will be called by ninja rules
     through the "clerk runtest" command) *)
@@ -517,11 +523,15 @@ let run_tests
         filename
     else []
   in
+  (* Mismatching asserted trace variables are treated like failed assertions:
+     under --no-fail-on-assert they are reported but do not fail the test *)
+  let fail_on_assert = not (no_fail_on_assert_of_opts catala_opts) in
   let successful_test_scopes, failed_test_scopes, coverage =
     List.fold_left
       (fun (nsucc, nfail, code_coverage) t ->
         let x, y =
-          if t.Clerk_report.s_success then nsucc + 1, nfail
+          if t.Clerk_report.s_success || not fail_on_assert then
+            nsucc + 1, nfail
           else nsucc, nfail + 1
         in
         let code_coverage =
