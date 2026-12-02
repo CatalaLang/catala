@@ -172,9 +172,14 @@ public final class CatalaDecimal extends CatalaValue<CatalaDecimal> {
     public String toString() {
         BigInteger n = this.value.getNumerator();
         BigInteger d = this.value.getDenominator();
+        StringBuilder s = new StringBuilder();
+        if (n.signum() * d.signum() < 0) {
+            s.append('-');
+        }
+        n = n.abs();
+        d = d.abs();
         BigInteger[] res = n.divideAndRemainder(d);
         BigInteger q = res[0], r = res[1];
-        StringBuilder s = new StringBuilder();
         s.append((new CatalaInteger(q)).toString());
         if (CatalaGlobals.lang == CatalaGlobals.Language.FR) {
             s.append(",");
@@ -188,7 +193,6 @@ public final class CatalaDecimal extends CatalaValue<CatalaDecimal> {
             bigsep = ",";
         }
 
-        r = r.abs();
         for (int i = 0; i < CatalaGlobals.max_decimals; i++) {
             res = r.multiply(BigInteger.TEN).divideAndRemainder(d);
             q = res[0];

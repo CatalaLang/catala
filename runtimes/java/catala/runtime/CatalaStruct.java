@@ -96,54 +96,45 @@ public class CatalaStruct extends CatalaValue<CatalaStruct> {
     @Override
     public String toJSONString() {
         Field[] fields = this.getClass().getDeclaredFields();
-        if (fields.length == 0) {
-            return "{ }";
-        }
-        StringBuilder b = new StringBuilder();
-        b.append('{');
-        if (fields.length > 1) {
-            b.append('\n');
-        } else {
-            b.append(' ');
-        }
         StringBuilder subb = new StringBuilder();
-        for (int i = 0; i < fields.length; i++) {
-            Field f = fields[i];
-
+        int written = 0;
+        for (Field f : fields) {
             f.setAccessible(true);
             Class<?> c = f.getType();
-            subb.append('"').append(f.getName()).append("\": ");
+            String value;
             if (c.isAssignableFrom(CatalaFunction.class)) {
-                subb.append("\"<function>\"");
+                value = "\"<function>\"";
             } else {
                 try {
                     CatalaValue<?> v = (CatalaValue<?>) (f.get(this));
                     if (c.isAssignableFrom(CatalaOption.class)) {
-                        CatalaOption<?> o = (CatalaOption) f.get(this);
+                        CatalaOption<?> o = (CatalaOption) v;
                         if (o.isNone()) {
                             // Print nothing if the field is an unset optional
                             continue;
-                        } else {
-                            subb.append(o.get().toJSONString());
                         }
+                        value = o.get().toJSONString();
                     } else {
-                        subb.append(v.toJSONString());
+                        value = v.toJSONString();
                     }
                 } catch (IllegalAccessException | IllegalArgumentException | ClassCastException e) {
                     throw CatalaError.error(CatalaError.Error.GenericError, "failed to introspect value of field " + f.getName());
                 }
             }
-            if (i < fields.length - 1) {
+            if (written > 0) {
                 subb.append(",\n");
             }
+            subb.append('"').append(f.getName()).append("\": ").append(value);
+            written++;
         }
-        if (fields.length > 1) {
-            // indent adds a newline for no intelligible reason: we do not add a new one.
-            b.append(subb.toString().indent(2)).append("}");
+        if (written == 0) {
+            return "{ }";
+        } else if (written == 1) {
+            return "{ " + subb + " }";
         } else {
-            b.append(subb.toString()).append(" }");
+            // indent adds a newline for no intelligible reason: we do not add a new one.
+            return "{\n" + subb.toString().indent(2) + "}";
         }
-        return b.toString();
 
     }
 }
