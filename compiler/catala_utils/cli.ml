@@ -32,7 +32,6 @@ let trace_format_opt = ["human", (Human : format_enum); "json", JSON]
 let output_format_opt = ["human", (Human : format_enum); "json", JSON]
 
 let lint_name = function
-  | All -> "all"
   | EmptyDefinition -> "empty-definition"
   | IdenticalRules -> "identical-rules"
   | StateIgnoresPrevious -> "state-ignores-previous"
@@ -43,7 +42,6 @@ let lint_name = function
 
 let all_lints =
   [
-    All;
     EmptyDefinition;
     IdenticalRules;
     StateIgnoresPrevious;
@@ -54,12 +52,20 @@ let all_lints =
   ]
 
 let lint_args lints =
-  List.map
-    (fun (l, b) ->
-      Format.sprintf "--%s-lint=%s"
-        (if b then "enable" else "disable")
-        (lint_name l))
-    lints
+  let enable, disable = List.partition snd lints in
+  (if enable <> [] then
+     [
+       "--enable-lint="
+       ^ String.concat "," (List.map (fun (l, _) -> lint_name l) enable);
+     ]
+   else [])
+  @
+  if disable <> [] then
+    [
+      "--disable-lint="
+      ^ String.concat "," (List.map (fun (l, _) -> lint_name l) disable);
+    ]
+  else []
 
 open Cmdliner
 
@@ -67,13 +73,61 @@ open Cmdliner
 
 let when_opt = Arg.enum ["auto", Auto; "always", Always; "never", Never]
 
-let lint_opt =
-  Arg.enum ~docv:"LINT" (List.map (fun l -> lint_name l, l) all_lints)
-
 let raw_file =
   Arg.conv ~docv:"FILE"
     ( (fun f -> Result.map raw_file (Arg.conv_parser Arg.string f)),
       fun ppf f -> Format.pp_print_string ppf (f :> string) )
+
+let enum_list =
+ fun ?(sep = ',') ?docv cases ->
+  let open Arg in
+  let completion =
+    Completion.make
+    @@ fun _ctx ~token ->
+    let pfx, token =
+      match List.rev (String.split_on_char sep token) with
+      | [] -> [], ""
+      | token :: rest ->
+        List.filter (fun s -> List.mem_assoc s cases) rest, token
+    in
+    let selected =
+      List.concat_map
+        (fun s -> Option.value ~default:[] (List.assoc_opt s cases))
+        pfx
+    in
+    let names =
+      List.filter_map
+        (fun (s, xs) ->
+          if
+            List.for_all (fun x -> List.mem x selected) xs
+            || List.exists (fun sel -> List.mem sel xs) selected
+          then None
+          else Some s)
+        cases
+    in
+    let rcat words = String.concat (String.make 1 sep) (List.rev words) in
+    if names = [] then Ok [Completion.string (rcat pfx)]
+    else
+      match List.filter (String.starts_with ~prefix:token) names with
+      | [s]
+        when List.exists
+               (fun n ->
+                 List.exists
+                   (fun x -> not (List.mem x (List.assoc s cases)))
+                   (List.assoc n cases))
+               names ->
+        Ok (List.map Completion.string [rcat (s :: pfx); rcat ("" :: s :: pfx)])
+      | cs -> Ok (List.map (fun s -> Completion.string (rcat (s :: pfx))) cs)
+  in
+  let base_conv = list ~sep (enum ?docv cases) in
+  Conv.make ()
+    ~parser:(fun s -> Result.map List.flatten (Conv.parser base_conv s))
+    ~pp:(fun ppf x -> Conv.pp base_conv ppf [x])
+    ~docv:(Conv.docv base_conv) ~completion
+
+let lint_opt =
+  enum_list ~docv:"LINT"
+    (("all", all_lints) :: List.map (fun l -> lint_name l, [l]) all_lints)
 
 (* Some helpers for catala sources *)
 
@@ -278,8 +332,8 @@ module Flags = struct
       let names flag ~doc = value & opt_all lint_opt [] & info [flag] ~doc in
       (* Disabling comes last, so that it takes precedence *)
       let make enable disable =
-        List.map (fun l -> l, true) enable
-        @ List.map (fun l -> l, false) disable
+        List.concat_map (List.map (fun l -> l, true)) enable
+        @ List.concat_map (List.map (fun l -> l, false)) disable
       in
       let alts = Arg.doc_alts (List.map lint_name all_lints) in
       Term.(
