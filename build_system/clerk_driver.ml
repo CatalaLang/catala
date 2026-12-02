@@ -861,6 +861,9 @@ let run_targets
     scope_input
     (test_targets, info) =
   let build_dir = config.Cli.file.global.build_dir in
+  let trace_checks =
+    Option.value ~default:false config.Cli.file.global.trace_checks
+  in
   let show_progress = (not Global.options.debug) && Unix.isatty Unix.stdout in
   let progress_pfx =
     if test then "Running backend tests..." else "Running compiled targets..."
@@ -938,6 +941,7 @@ let run_targets
           | None -> []
           | Some input -> [Printf.sprintf "--input=%s" input])
         @ (if whole_program then ["--whole-program"] else [])
+        @ (if trace_checks then ["--trace-checks"] else [])
         @ (match trace with
           | None -> []
           | Some `Stdout -> ["--trace"]
@@ -1000,11 +1004,11 @@ let raw_cmd : int Cmd.t =
             else f)
           targets
       in
-      Clerk_rules.run_ninja ~code_coverage ~config ~autotest ~trace:false
+      Clerk_rules.run_ninja ~trace_checks:false ~code_coverage ~config ~autotest
         ~default:0 ~ninja_flags:(ninja_flags @ targets) (fun _ _ _ -> 0)
     else (
       Format.eprintf "Available targets:@.";
-      Clerk_rules.run_ninja ~code_coverage ~config ~autotest ~trace:false
+      Clerk_rules.run_ninja ~trace_checks:false ~code_coverage ~config ~autotest
         ~default:0
         ~ninja_flags:(ninja_flags @ ["-t"; "targets"])
         (fun _ _ _ -> 0))
@@ -1043,7 +1047,7 @@ let build_cmd : int Cmd.t =
     let enabled_backends = backends_to_config backends in
     let targets, info =
       Clerk_rules.run_ninja ~code_coverage ~config ~enabled_backends
-        ~trace:(trace <> None)
+        ~trace:(trace <> None) ~trace_checks:false
         ~default:(empty_targets, Module_graph.empty_info)
         ~ninja_flags ~autotest ~clean_up_env:false
       @@ fun nin_ppf items info ->
@@ -1136,7 +1140,8 @@ let run_cmd =
     let exec_targets, _items, info =
       Clerk_rules.run_ninja ~code_coverage:false ~config ~enabled_backends
         ~default:([], [], Module_graph.empty_info)
-        ~trace:(trace <> None) ~ninja_flags ~autotest:false ~clean_up_env:false
+        ~trace:(trace <> None) ~trace_checks:false ~ninja_flags ~autotest:false
+        ~clean_up_env:false
       @@ fun nin_ppf items info ->
       let targets =
         if target_args = [] then default_targets ~config info items
@@ -1311,10 +1316,14 @@ let test_cmd =
       backends_to_config (`Interpret :: backends)
       (* Autotests always require the interpret (OCaml) objects *)
     in
+    let trace_checks = config.Clerk_cli.file.global.trace_checks = Some true in
     let exec_targets, _items, info, test_targets =
       Clerk_rules.run_ninja ~code_coverage ~config ~keep_going:false
-        ~enabled_backends ~ninja_flags ~clean_up_env:true ~autotest ~tests:true
-        ~trace:false
+        ~enabled_backends ~ninja_flags ~clean_up_env:true ~autotest
+        ~tests:true
+          (* Compiles the modules with trace instrumentation, for the
+           #[trace.check] attributes to look into them *)
+        ~trace_checks
         ~default:([], [], Module_graph.empty_info, [])
       @@ fun nin_ppf items info ->
       (* TODO: keep_going:true, to be able to still show a test report.
@@ -1503,8 +1512,9 @@ let run_ninja_start ~config ~ninja_flags ~enabled_backends cont =
       ]
       enabled_backends
   in
-  Clerk_rules.run_ninja ~skip_project_scan:true ~code_coverage:false ~default:0
-    ~config ~enabled_backends:(List.map Clerk_backend.id enabled_backends)
+  Clerk_rules.run_ninja ~trace_checks:false ~skip_project_scan:true
+    ~code_coverage:false ~default:0 ~config
+    ~enabled_backends:(List.map Clerk_backend.id enabled_backends)
     ~autotest:false ~ninja_flags (fun nin_ppf _ _ ->
       Nj.format_def nin_ppf (Nj.default default);
       cont ())
@@ -1512,8 +1522,7 @@ let run_ninja_start ~config ~ninja_flags ~enabled_backends cont =
 let start_cmd =
   let run config (ninja_flags : string list) =
     let enabled_backends = target_backends config.Cli.file.targets in
-    run_ninja_start ~config ~ninja_flags ~enabled_backends ~trace:false
-      (fun () -> 0)
+    run_ninja_start ~config ~ninja_flags ~enabled_backends (fun () -> 0)
   in
   let doc =
     "This command prepares the local build environment of the project with \
@@ -1549,9 +1558,12 @@ let ci_cmd =
     setup_report_format ~fix_path:config.Cli.fix_path verbosity diff_command
       code_coverage;
     let enabled_backends = backends_to_config backends in
+    let trace_checks = config.Cli.file.global.trace_checks = Some true in
     let targets, exec_targets, _items, info, test_targets =
       Clerk_rules.run_ninja ~code_coverage ~config ~enabled_backends
-        ~ninja_flags ~clean_up_env:true ~autotest:true ~tests:true ~trace:false
+        ~ninja_flags ~clean_up_env:true ~autotest:true
+        ~tests:true (* As in [test_cmd] *)
+        ~trace_checks
         ~default:(empty_targets, [], [], Module_graph.empty_info, [])
       @@ fun nin_ppf items info ->
       let targets_build, targets_test =
