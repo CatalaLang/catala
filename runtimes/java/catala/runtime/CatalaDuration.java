@@ -108,7 +108,7 @@ public final class CatalaDuration extends CatalaValue<CatalaDuration> {
 
     private static boolean appendDuration(StringBuilder b, String frlbl, String enlbl,
             int value, boolean always, boolean hasPred) {
-        if (value > 0 || always) {
+        if (value != 0 || always) {
             if (hasPred) {
                 b.append(", ");
             }
@@ -117,7 +117,7 @@ public final class CatalaDuration extends CatalaValue<CatalaDuration> {
             } else {
                 b.append(value).append(" ").append(enlbl);
             }
-            if (value > 1) {
+            if (Math.abs(value) > 1) {
                 b.append("s");
             }
             return true;
@@ -149,18 +149,18 @@ public final class CatalaDuration extends CatalaValue<CatalaDuration> {
         StringBuilder b = new StringBuilder();
         b.append("{ ");
         boolean pred = false;
-        if (this.period.years > 0) {
+        if (this.period.years != 0) {
             b.append("\"years\":").append(this.period.years);
             pred = true;
         }
-        if (this.period.months > 0) {
+        if (this.period.months != 0) {
             if (pred) {
                 b.append(", ");
             }
             pred = true;
             b.append("\"months\":").append(this.period.months);
         }
-        if (this.period.days > 0) {
+        if (this.period.days != 0) {
             if (pred) {
                 b.append(", ");
             }
