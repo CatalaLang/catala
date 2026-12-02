@@ -38,6 +38,8 @@ type 'm rule =
       typ : typ;
       io : Desugared.Ast.io;
       e : 'm expr;
+      rule_params : Pos.t list RuleName.Map.t;
+          (** Parameter positions of each rule with parameters *)
     }
   | Assertion of { e : 'm expr; pos : Pos.t }
 
