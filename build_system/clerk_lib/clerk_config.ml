@@ -43,6 +43,7 @@ type global = {
   lints : (Global.lint * bool) list;
   default_targets : string list;
   include_sources : bool;
+  trace_checks : bool option;
 }
 
 type target = {
@@ -109,6 +110,7 @@ let default_global =
     build_dir = "_build";
     target_dir = "_targets";
     include_sources = true;
+    trace_checks = None;
   }
 
 let default_config =
@@ -140,6 +142,7 @@ let project_encoding () =
            build_dir;
            target_dir;
            include_sources;
+           trace_checks;
          } ->
       let enabled, disabled =
         List.partition_map (fun (l, b) -> if b then Left l else Right l) lints
@@ -155,7 +158,8 @@ let project_encoding () =
         proj_empty_list default_targets,
         build_dir,
         target_dir,
-        include_sources ))
+        include_sources,
+        trace_checks ))
     (fun ( project_name,
            include_dirs,
            exclude_dirs,
@@ -166,7 +170,8 @@ let project_encoding () =
            default_targets,
            build_dir,
            target_dir,
-           include_sources )
+           include_sources,
+           trace_checks )
        ->
       let set b l = List.map (fun l -> l, b) (inj_empty_list l) in
       {
@@ -184,8 +189,9 @@ let project_encoding () =
         build_dir;
         target_dir;
         include_sources;
+        trace_checks;
       })
-  @@ obj11
+  @@ obj12
        (opt_field ~name:"name" @@ string)
        (opt_field ~name:"include_dirs" @@ list string)
        (opt_field ~name:"exclude_dirs" @@ list string)
@@ -198,6 +204,9 @@ let project_encoding () =
        (dft_field ~name:"target_dir" ~default:default_global.target_dir string)
        (dft_field ~name:"include_sources"
           ~default:default_global.include_sources bool)
+       (* Left as an option rather than defaulted: an absent key is reported as a
+          likely oversight, while an explicit "false" is a deliberate choice. *)
+       (opt_field ~name:"trace_checks" @@ bool)
 
 let target_encoding () =
   let open Clerk_toml_encoding in
