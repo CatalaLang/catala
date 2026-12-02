@@ -40,11 +40,26 @@ val evaluate_expr :
 (** Evaluates an expression according to the semantics of the default calculus.
 *)
 
+val evaluate_expr_with_trace :
+  decl_ctx ->
+  Global.backend_lang ->
+  ScopeName.t ->
+  (('a, 'b, _) interpr_kind, 'm) gexpr ->
+  (('a, 'b, yes) interpr_kind, 'm) gexpr * Catala_runtime.trace
+(** Like {!evaluate_expr}, but evaluates the expression as the given scope,
+    whose [#[trace.check]] attributes are checked against the collected trace.
+    The trace itself is not dumped. Each failure is also reported as an
+    [AssertFailure] error, which can be absorbed with
+    {!Catala_utils.Message.register_lsp_error_absorber}. Trace events are only
+    collected, hence assertions only checked, when [Global.options.trace] is set
+    and [Global.options.trace_checks] is [true]. *)
+
 val interpret_program_dcalc :
   ?input:Yojson.Safe.t ->
   (dcalc, 'm) gexpr program ->
   ScopeName.t ->
   (Uid.MarkedString.info * ((yes, no, yes) interpr_kind, 'm) gexpr) list
+  * Catala_runtime.trace
 (** Interprets a program. This function expects an expression typed as a
     function whose argument are all thunked. The function is executed by
     providing for each argument a thunked empty default. Returns a list of all
@@ -55,6 +70,7 @@ val interpret_program_dcalc_with_coverage :
   (dcalc, 'm) gexpr program ->
   ScopeName.t ->
   (Uid.MarkedString.info * ((yes, no, yes) interpr_kind, 'm) gexpr) list
+  * Catala_runtime.trace
   * Coverage.coverage_map
 (** Same as interpret_program_dcalc but also computes and returns the coverage
     map of the given program. If [stdlib] is provided, all positions that refers
