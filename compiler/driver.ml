@@ -296,11 +296,13 @@ module Commands = struct
         (Global.input_src_file Global.(options.input_src))
 
   let disable_trace options =
-    if options.Global.trace <> None then (
-      Message.warning "%a" Format.pp_print_text
-        "Trace printing is not compatible with the C backend or closure \
-         conversion at the moment and has been disabled.";
-      Global.enforce_options ~trace:None ())
+    if Global.trace_enabled () then (
+      if options.Global.trace <> None then
+        (* Only display this warning if the user wants to print the trace *)
+        Message.warning "%a" Format.pp_print_text
+          "Trace printing is not compatible with the C backend or closure \
+           conversion at the moment and has been disabled.";
+      Global.enforce_options ~trace:None ~trace_checks:false ())
     else options
 
   let get_scope_uid (ctx : decl_ctx) (scope : string) : ScopeName.t =

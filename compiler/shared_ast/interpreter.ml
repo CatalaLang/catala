@@ -660,7 +660,7 @@ let rec handle_assert : type d r.
     (match Mark.remove partially_evaluated_pred with
     | ELit (LBool false) ->
       if Global.options.no_fail_on_assert then Message.warning ~pos "%t." msg
-      else if Global.options.trace <> None then
+      else if Global.trace_enabled () then
         let bt = Printexc.get_raw_backtrace () in
         let msg = Format.asprintf "%t" msg in
         (* We raise a runtime error so that the trace builder catches
@@ -671,7 +671,7 @@ let rec handle_assert : type d r.
       else Message.delayed_error ~kind:AssertFailure () ~pos "%t." msg
     | _ ->
       (if Global.options.no_fail_on_assert then Message.warning
-       else if Global.options.trace <> None then
+       else if Global.trace_enabled () then
          let bt = Printexc.get_raw_backtrace () in
          let msg = Format.asprintf "%t" msg in
          (* We raise a runtime error so that the trace builder catches
@@ -846,7 +846,7 @@ let rec evaluate_expr : type d r.
           if Global.options.debug then Format.fprintf ppf ":@ %a" Expr.format e
           else ())
         e1)
-  | EAppOp { op = Tag t, _; args = [e]; _ } when Global.options.trace <> None ->
+  | EAppOp { op = Tag t, _; args = [e]; _ } when Global.trace_enabled () ->
     let pos = Expr.pos e in
     let kind = tag_to_runtime t in
     Runtime.with_trace ~embed:(Expr.embed_value ctx) kind
@@ -1024,7 +1024,7 @@ let evaluate_expr_trace : type d r.
   Fun.protect
     (fun () ->
       let f () = evaluate_expr ?on_expr ctx lang e in
-      if (not disable_trace) && Global.options.trace <> None then
+      if (not disable_trace) && Global.trace_enabled () then
         let scope_pos = Expr.pos_to_runtime (snd (ScopeName.get_info s)) in
         (* [ScopeCall] tags are defined at call-sites, we must add an
         artificial one here. *)
@@ -1038,7 +1038,9 @@ let evaluate_expr_trace : type d r.
       else f (), [])
     ~finally:(fun () ->
       match Global.options.trace with
-      | None -> ()
+      | None ->
+        (* Trace events may still have been collected for trace assertions *)
+        if Global.trace_enabled () then Runtime.reset_trace ()
       | Some _ when disable_trace ->
         (* Nothing is dumped, but trace events were still collected in the
            global state *)
