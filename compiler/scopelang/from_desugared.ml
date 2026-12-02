@@ -696,7 +696,8 @@ let translate_rule
               typ = var_typ;
               io = scope_def.D.scope_def_io;
               e = Expr.unbox expr_def;
-              rule_params = rule_params var_def;
+              rule_params =
+                ScopeVar.Map.singleton scope_var.v (rule_params var_def);
             };
         ])
     | Some subscope ->
@@ -750,12 +751,12 @@ let translate_rule
                   ~is_cond ~is_subscope_var:true
               in
               ScopeVar.Map.add var_within_origin_scope.v
-                (def_var, pos, typ, expr_def)
+                (def_var, pos, typ, expr_def, rule_params def)
                 acc)
           scope.scope_defs ScopeVar.Map.empty
       in
       let subscope_param_map =
-        ScopeVar.Map.map (fun (_, p, _, expr) -> p, expr) subscope_params
+        ScopeVar.Map.map (fun (_, p, _, expr, _) -> p, expr) subscope_params
       in
       let subscope_expr =
         Expr.escopecall ~scope:subscope ~args:subscope_param_map
@@ -780,17 +781,7 @@ let translate_rule
             io = scope_def.D.scope_def_io;
             e = Expr.unbox_closed subscope_expr;
             rule_params =
-              D.ScopeDef.Map.fold
-                (fun def_key sd acc ->
-                  match def_key with
-                  | (v, _), D.ScopeDef.SubScopeInput _ when ScopeVar.equal var v
-                    ->
-                    RuleName.Map.union
-                      (fun _ p _ -> Some p)
-                      (rule_params sd.D.scope_def_rules)
-                      acc
-                  | _ -> acc)
-                scope.scope_defs RuleName.Map.empty;
+              ScopeVar.Map.map (fun (_, _, _, _, rp) -> rp) subscope_params;
           }
       in
       [subscope_def])
