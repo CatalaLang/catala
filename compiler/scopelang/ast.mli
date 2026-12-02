@@ -38,6 +38,10 @@ type 'm rule =
       typ : typ;
       io : Desugared.Ast.io;
       e : 'm expr;
+      rule_params : Pos.t list RuleName.Map.t ScopeVar.Map.t;
+          (** Parameter positions of each rule with parameters, per defined
+              variable: [var] itself, or the sub-scope's inputs (as in the
+              [EScopeCall] args) *)
     }
   | Assertion of { e : 'm expr; pos : Pos.t }
 

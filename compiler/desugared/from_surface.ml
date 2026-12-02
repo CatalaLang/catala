@@ -1462,11 +1462,11 @@ let process_rule_parameters
     arglist_eq_check pos_decl pos_def (List.map fst pdecl) pdefs;
     let local_vars, params =
       List.fold_left_map
-        (fun local_vars ((lbl, pos), ty) ->
+        (fun local_vars (((lbl, _), ty), (_, pos)) ->
           let v = Var.make lbl in
           let local_vars = Ident.Map.add lbl v local_vars in
           local_vars, ((v, pos), ty))
-        Ident.Map.empty pdecl
+        Ident.Map.empty (List.combine pdecl pdefs)
     in
     local_vars, Some (params, pos_def)
 

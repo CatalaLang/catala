@@ -592,8 +592,7 @@ let translate_def
     in
     let params =
       Option.map
-        (fun (ps, _) ->
-          (List.map (fun (lbl, _) -> Var.make (Mark.remove lbl))) ps)
+        (fun (ps, _) -> List.map (fun (lbl, _) -> Mark.map Var.make lbl) ps)
         params
     in
     let def_pos = D.ScopeDef.get_position def_info in
@@ -606,7 +605,11 @@ let translate_def
         Some (ScopeVar.to_string v)
       | _, D.ScopeDef.Var _ -> None
     in
-    let ctx, body = rule_tree_to_expr ?assigned_var ctx def_pos params tree in
+    let ctx, body =
+      rule_tree_to_expr ?assigned_var ctx def_pos
+        (Option.map (List.map Mark.remove) params)
+        tree
+    in
     let default =
       if allow_empty scope_def || (is_subscope_var && is_reentrant) then body
       else Expr.make_erroronempty body
@@ -625,10 +628,21 @@ let translate_def
          dealing with a context variable which is reentrant (either in the
          caller or callee). In this case the ErrorOnEmpty will be added later in
          the scopelang->dcalc translation. *)
-      Expr.make_ghost_abs
-        (new_params |> List.map (fun x -> Var.Map.find x ctx.var_mapping))
+      Expr.make_abs
+        (List.map
+           (Mark.map (fun x -> Var.Map.find x ctx.var_mapping))
+           new_params)
         default tys def_pos
     | _ -> assert false
+
+(** Parameter positions of each rule with parameters *)
+let rule_params (rules : D.rule RuleName.Map.t) : Pos.t list RuleName.Map.t =
+  RuleName.Map.filter_map
+    (fun _ r ->
+      Option.map
+        (fun (ps, _) -> List.map (fun ((_, pos), _) -> pos) ps)
+        r.D.rule_parameter)
+    rules
 
 let translate_rule
     ctx
@@ -682,6 +696,8 @@ let translate_rule
               typ = var_typ;
               io = scope_def.D.scope_def_io;
               e = Expr.unbox expr_def;
+              rule_params =
+                ScopeVar.Map.singleton scope_var.v (rule_params var_def);
             };
         ])
     | Some subscope ->
@@ -735,12 +751,12 @@ let translate_rule
                   ~is_cond ~is_subscope_var:true
               in
               ScopeVar.Map.add var_within_origin_scope.v
-                (def_var, pos, typ, expr_def)
+                (def_var, pos, typ, expr_def, rule_params def)
                 acc)
           scope.scope_defs ScopeVar.Map.empty
       in
       let subscope_param_map =
-        ScopeVar.Map.map (fun (_, p, _, expr) -> p, expr) subscope_params
+        ScopeVar.Map.map (fun (_, p, _, expr, _) -> p, expr) subscope_params
       in
       let subscope_expr =
         Expr.escopecall ~scope:subscope ~args:subscope_param_map
@@ -764,6 +780,8 @@ let translate_rule
                 Mark.get (ScopeVar.get_info var) );
             io = scope_def.D.scope_def_io;
             e = Expr.unbox_closed subscope_expr;
+            rule_params =
+              ScopeVar.Map.map (fun (_, _, _, _, rp) -> rp) subscope_params;
           }
       in
       [subscope_def])
