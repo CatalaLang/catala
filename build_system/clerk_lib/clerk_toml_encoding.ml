@@ -125,6 +125,9 @@ let obj10 f10 f9 f8 f7 f6 f5 f4 f3 f2 f1 =
 let obj11 f11 f10 f9 f8 f7 f6 f5 f4 f3 f2 f1 =
   merge_objs (obj3 f11 f10 f9) (obj8 f8 f7 f6 f5 f4 f3 f2 f1)
 
+let obj12 f12 f11 f10 f9 f8 f7 f6 f5 f4 f3 f2 f1 =
+  merge_objs (obj4 f12 f11 f10 f9) (obj8 f8 f7 f6 f5 f4 f3 f2 f1)
+
 let binding_list f = List (Obj (Free f))
 
 let merge_tables l r =
@@ -222,6 +225,14 @@ let conv11 ty =
       k, j, i, h, g, f, e, d, c, b, a)
     ty
 
+let conv12 ty =
+  conv
+    (fun (l, k, j, i, h, g, f, e, d, c, b, a) ->
+      ((l, k), (j, i)), (((h, g), (f, e)), ((d, c), (b, a))))
+    (fun (((l, k), (j, i)), (((h, g), (f, e)), ((d, c), (b, a)))) ->
+      l, k, j, i, h, g, f, e, d, c, b, a)
+    ty
+
 let obj3 f3 f2 f1 = conv3 (obj3 f3 f2 f1)
 let obj4 f4 f3 f2 f1 = conv4 (obj4 f4 f3 f2 f1)
 let obj5 f5 f4 f3 f2 f1 = conv5 (obj5 f5 f4 f3 f2 f1)
@@ -235,6 +246,9 @@ let obj10 f10 f9 f8 f7 f6 f5 f4 f3 f2 f1 =
 
 let obj11 f11 f10 f9 f8 f7 f6 f5 f4 f3 f2 f1 =
   conv11 (obj11 f11 f10 f9 f8 f7 f6 f5 f4 f3 f2 f1)
+
+let obj12 f12 f11 f10 f9 f8 f7 f6 f5 f4 f3 f2 f1 =
+  conv12 (obj12 f12 f11 f10 f9 f8 f7 f6 f5 f4 f3 f2 f1)
 
 let convt proj inj descr = ConvT { proj; inj; descr }
 

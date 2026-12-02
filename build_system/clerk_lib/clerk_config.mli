@@ -35,6 +35,12 @@ type global = {
   lints : (Global.lint * bool) list;
   default_targets : string list;
   include_sources : bool;
+  trace_checks : bool option;
+      (** Compare the values of the [#[trace.check]] attributes against the
+          interpreter's trace. Project-wide, since it drives the trace
+          instrumentation of every compilation rule. [None] means the key is
+          absent from the configuration, which is reported when a file does
+          declare such attributes; an explicit [Some false] stays silent. *)
 }
 
 type target = {

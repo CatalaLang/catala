@@ -147,6 +147,21 @@ val obj11 :
   'k field ->
   ('a * 'b * 'c * 'd * 'e * 'f * 'g * 'h * 'i * 'j * 'k) descr
 
+val obj12 :
+  'a field ->
+  'b field ->
+  'c field ->
+  'd field ->
+  'e field ->
+  'f field ->
+  'g field ->
+  'h field ->
+  'i field ->
+  'j field ->
+  'k field ->
+  'l field ->
+  ('a * 'b * 'c * 'd * 'e * 'f * 'g * 'h * 'i * 'j * 'k * 'l) descr
+
 val merge_objs : 'a descr -> 'b descr -> ('a * 'b) descr
 
 (** Union *)
