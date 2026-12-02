@@ -802,6 +802,13 @@ module Commands = struct
       quiet
       ex_scopes
       scope_input =
+    if options.Global.trace_checks && options.Global.whole_program then
+      Message.warning "%a" Format.pp_print_text
+        "Trace checks are combined with whole-program mode: values traced \
+         inside other modules come from interpreted code instead of compiled \
+         modules, and may be represented differently (e.g. internal variables \
+         are not wrapped in 'Present'). Trace assertions may therefore give \
+         different results than in separate compilation mode.";
     let prg, _ =
       Passes.dcalc options ~includes ~stdlib ~optimize ~check_invariants
         ~autotest:false ~typed
@@ -818,19 +825,21 @@ module Commands = struct
         (fun success scope ->
           if code_coverage then
             let interp () =
-              let res, _trace, cov =
+              let res, trace, cov =
                 Interpreter.interpret_program_dcalc_with_coverage ?stdlib prg
                   scope
               in
+              Dcalc.Trace_check.check prg scope trace;
               res, Some cov
             in
             print_interpretation_results options ~quiet interp scope
               prg.decl_ctx
           else
             let interp () =
-              let res, _trace =
+              let res, trace =
                 Interpreter.interpret_program_dcalc ?input:scope_input prg scope
               in
+              Dcalc.Trace_check.check prg scope trace;
               res, None
             in
             print_interpretation_results ~quiet options interp scope
@@ -917,6 +926,14 @@ module Commands = struct
       quiet
       ex_scopes
       scope_input =
+    let options =
+      if options.Global.trace_checks then (
+        Message.warning "%a" Format.pp_print_text
+          "Trace checks are not supported when interpreting with the --lcalc \
+           option and have been disabled.";
+        Global.enforce_options ~trace_checks:false ())
+      else options
+    in
     let options =
       if closure_conversion then disable_trace options else options
     in

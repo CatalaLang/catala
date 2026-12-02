@@ -270,9 +270,11 @@ module Flags = struct
           ~env:(Cmd.Env.info "CATALA_TRACE")
           ~doc:
             "Displays a trace of the interpreter's computation or generates \
-             trace instructions in translated programs. If set as a flag, \
-             outputs trace to stdout. If $(docv) is defined, outputs the trace \
-             to a file while interpreting.\n\
+             trace instructions in translated programs. If set as a flag, the \
+             trace is collected but only output to stdout if \
+             $(b,--trace-format) is given. If $(docv) is defined, outputs the \
+             trace to a file while interpreting, in JSON if $(docv) has a \
+             $(i,.json) extension and in human-readable form otherwise.\n\
              Defining a filename does not affect code generation. Cannot use \
              .catala extension."
 
@@ -388,6 +390,17 @@ module Flags = struct
             "Instead of reporting an error on assertion failure, reports a \
              warning and carry on with the interpretation as usual."
 
+    let trace_checks =
+      let open Arg in
+      value
+      & flag
+      & info ["trace-checks"]
+          ~doc:
+            "Check the values asserted by the $(i,#[trace.check]) attributes \
+             against the execution trace, and fail if they don't match. \
+             Requires a trace file in JSON format (see $(b,--trace) and \
+             $(b,--trace-format))."
+
     let whole_program =
       value
       & flag
@@ -443,6 +456,7 @@ module Flags = struct
           directory
           stop_on_error
           no_fail_on_assert
+          trace_checks
           whole_program
           bin_dir
           gen_external
@@ -489,7 +503,7 @@ module Flags = struct
         Global.enforce_options ~language ~debug ~color ~message_format ~trace
           ~trace_format ~output_format ~plugins_dirs ~disable_warnings ~lints
           ~max_prec_digits ~path_rewrite ~stop_on_error ~no_fail_on_assert
-          ~whole_program ~bin_dir ~gen_external ~dynlink ()
+          ~trace_checks ~whole_program ~bin_dir ~gen_external ~dynlink ()
       in
       Term.(
         const make
@@ -507,6 +521,7 @@ module Flags = struct
         $ directory
         $ stop_on_error
         $ no_fail_on_assert
+        $ trace_checks
         $ whole_program
         $ bin_dir
         $ gen_external
