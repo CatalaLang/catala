@@ -818,7 +818,7 @@ module Commands = struct
         (fun success scope ->
           if code_coverage then
             let interp () =
-              let res, cov =
+              let res, _trace, cov =
                 Interpreter.interpret_program_dcalc_with_coverage ?stdlib prg
                   scope
               in
@@ -828,8 +828,10 @@ module Commands = struct
               prg.decl_ctx
           else
             let interp () =
-              ( Interpreter.interpret_program_dcalc ?input:scope_input prg scope,
-                None )
+              let res, _trace =
+                Interpreter.interpret_program_dcalc ?input:scope_input prg scope
+              in
+              res, None
             in
             print_interpretation_results ~quiet options interp scope
               prg.decl_ctx
