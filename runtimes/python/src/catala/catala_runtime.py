@@ -20,6 +20,29 @@ import copy
 import json
 import functools
 
+# Names brought in scope by 'from catala_runtime import *', which is how the
+# generated code, the stdlib and external modules use the runtime. The Python
+# backend reserves these names (see [python_keywords] in
+# compiler/scalc/to_python.ml): keep both lists in sync.
+__all__ = [
+    # Re-exported from other modules
+    'Any', 'dates', 'reduce',
+    # Defined here
+    'Alpha', 'Array', 'Assertion', 'AssertionFailed', 'Beta', 'Bool',
+    'BranchingCondition', 'CatalaEnum', 'CatalaError', 'CatalaStruct',
+    'CatalaTuple', 'Conflict', 'Date', 'DateError', 'Decimal',
+    'DivisionByZero', 'Duration', 'Empty', 'ErrorTrace', 'ExceptionTrace',
+    'FunCall', 'Function', 'Gamma', 'IfBranching', 'Impossible', 'Input',
+    'Integer', 'Lang', 'ListEmpty', 'LocalTupDef', 'LocalVarDef',
+    'MatchBranching', 'Money', 'NoValue', 'NotSameLength', 'Option',
+    'ScopeCall', 'ScopeVarDef', 'SourcePosition', 'TraceContext', 'TraceKind',
+    'TraceNode', 'TraceVarDef', 'UncomparableValues', 'Unit', 'Value',
+    'begin_trace', 'catala_set_lang', 'catala_set_max_decimals', 'compare',
+    'dead_value', 'end_trace', 'error_trace', 'false', 'handle_exceptions',
+    'no_input', 'reset_trace', 'retrieve_trace', 'round', 'trace_to_json',
+    'true',
+]
+
 Alpha = TypeVar('Alpha', bound='Value')
 Beta = TypeVar('Beta', bound='Value')
 Gamma = TypeVar('Gamma', bound='Value')
