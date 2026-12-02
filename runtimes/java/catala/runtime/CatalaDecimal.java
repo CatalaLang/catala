@@ -172,8 +172,8 @@ public final class CatalaDecimal extends CatalaValue<CatalaDecimal> {
     public String toString() {
         BigInteger n = this.value.getNumerator();
         BigInteger d = this.value.getDenominator();
-        BigInteger[] prout = n.divideAndRemainder(d);
-        BigInteger q = prout[0], r = prout[1];
+        BigInteger[] res = n.divideAndRemainder(d);
+        BigInteger q = res[0], r = res[1];
         StringBuilder s = new StringBuilder();
         s.append((new CatalaInteger(q)).toString());
         if (CatalaGlobals.lang == CatalaGlobals.Language.FR) {
@@ -190,9 +190,9 @@ public final class CatalaDecimal extends CatalaValue<CatalaDecimal> {
 
         r = r.abs();
         for (int i = 0; i < CatalaGlobals.max_decimals; i++) {
-            prout = r.multiply(BigInteger.TEN).divideAndRemainder(d);
-            q = prout[0];
-            r = prout[1];
+            res = r.multiply(BigInteger.TEN).divideAndRemainder(d);
+            q = res[0];
+            r = res[1];
             if (i != 0 && i % 3 == 0) {
                 s.append(bigsep);
             }
@@ -209,6 +209,10 @@ public final class CatalaDecimal extends CatalaValue<CatalaDecimal> {
 
     @Override
     public String toJSONString() {
-        return '"' + this.value.bigDecimalValue().toString() + '"';
+        try {
+            return "\"" + this.value.bigDecimalValue().toString() + "\"";
+        } catch (ArithmeticException e) {
+            return "\"" + this.value.getNumeratorAsInt() + "/" + this.value.getDenominatorAsInt() + "\"";
+        }
     }
 }
