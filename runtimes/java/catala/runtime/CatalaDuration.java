@@ -134,8 +134,8 @@ public final class CatalaDuration extends CatalaValue<CatalaDuration> {
         if (this.isZero()) {
             appendDuration(b, "jour", "day", 0, true, hasPred);
         } else {
-            hasPred = appendDuration(b, "an", "year", this.period.years, false, hasPred);
-            hasPred = appendDuration(b, "mois", "month", this.period.months, false, hasPred);
+            hasPred |= appendDuration(b, "an", "year", this.period.years, false, hasPred);
+            hasPred |= appendDuration(b, "mois", "month", this.period.months, false, hasPred);
             appendDuration(b, "jour", "day", this.period.days, false, hasPred);
         }
         return b.toString().trim() + ']';
