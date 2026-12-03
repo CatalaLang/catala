@@ -1852,7 +1852,7 @@ let run
     Driver.Passes.dcalc global_options ~includes ~stdlib ~optimize
       ~check_invariants:false ~autotest:false ~typed:Expr.typed
   in
-  Interpreter.load_runtime_modules prg
+  Interpreter.load_runtime_modules prg.decl_ctx
     ~hashf:(Hash.finalise ~monomorphize_types:false);
   let scope = Driver.Commands.get_scope_uid prg.decl_ctx ex_scope in
   (* let result_expr, env = interpret_program prg scope in *)

@@ -17,6 +17,8 @@
 
 open Global
 
+type interp_mode = Dcalc | Lcalc | Scalc
+
 val languages : (string * backend_lang) list
 
 val language_code : backend_lang -> string
@@ -92,7 +94,7 @@ module Flags : sig
   val extra_files : file list Term.t
   (** for the 'latex' command *)
 
-  val lcalc : bool Term.t
+  val interp_mode : interp_mode Term.t
   (** for the 'interpret' command *)
 
   val extension : string list Term.t

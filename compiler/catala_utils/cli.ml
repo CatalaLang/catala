@@ -18,6 +18,8 @@
 open Global
 module G = Global
 
+type interp_mode = Dcalc | Lcalc | Scalc
+
 (* Manipulation of types used by flags & options *)
 
 (** Associates a {!type: Global.backend_lang} with its string represtation. *)
@@ -707,13 +709,24 @@ module Flags = struct
     & Arg.info [] ~docv:"FILES" ~docs:Manpage.s_arguments
         ~doc:"Additional input files."
 
-  let lcalc =
+  let interp_mode =
     value
-    & flag
-    & info ["lcalc"]
-        ~doc:
-          "Compile all the way to lcalc before interpreting (the default is to \
-           interpret at dcalc stage). For debugging purposes."
+    & vflag Dcalc
+        [
+          ( Dcalc,
+            info ["dcalc"] ~doc:"Compile to dcalc before interpreting (default)"
+          );
+          ( Lcalc,
+            info ["lcalc"]
+              ~doc:
+                "Compile all the way to lcalc before interpreting (the default \
+                 is to interpret at dcalc stage). For debugging purposes." );
+          ( Scalc,
+            info ["scalc"]
+              ~doc:
+                "Compile all the way to scalc before interpreting (the default \
+                 is to interpret at dcalc stage). For debugging purposes." );
+        ]
 
   let extension =
     value

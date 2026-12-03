@@ -132,7 +132,6 @@ module Value : sig
     | External : (module External with type t = 'a) -> 'a ty
     | Function : 'a ty
     | Polymorphic : 'a ty
-  (* | Function : (('args -> 'ret) -> 'args -> t ) -> ('args -> 'ret) ty *)
 
   (** [Runtime.Value.t] is an embedded runtime value that comes with type
       information, allowing for introspection *)

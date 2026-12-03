@@ -577,7 +577,7 @@ let rec format_expression ctx (ppf : formatter) (e : expr) : unit =
       FuncName.format fname
       (format_currified_args ctx)
       args
-  | EApp { f = EExternal { modname; name }, _; args; _ }
+  | EApp { f = EExternal { modname; name; ty = _ }, _; args; _ }
     when String.Set.mem (Mark.remove name) ctx.external_global_funcs ->
     poly_cast ctx ppf e "@[<hv 2>%a.Globals.%s.apply@;<0 -1>(%a)@]"
       VarName.format (Mark.remove modname) (Mark.remove name)
@@ -589,7 +589,7 @@ let rec format_expression ctx (ppf : formatter) (e : expr) : unit =
       (FuncName.Map.find fname scope_func_names)
       (pp_print_list ~pp_sep:pp_comma (format_expression ctx))
       args
-  | EApp { f = EExternal { modname; name }, _; args; _ }
+  | EApp { f = EExternal { modname; name; ty = _ }, _; args; _ }
     when String.Map.mem (Mark.remove name) ctx.external_scopes ->
     let scope_name = String.Map.find (Mark.remove name) ctx.external_scopes in
     fprintf ppf "@[<hv 0>new %a.%s@;<0 -1>(%a)@]" VarName.format
@@ -625,11 +625,11 @@ let rec format_expression ctx (ppf : formatter) (e : expr) : unit =
     fprintf ppf "CatalaValue.<%a>cast@;<0 -1>(%a.get(%d))" (format_typ ctx) typ
       (format_expression_with_paren ctx)
       e1 index
-  | EExternal { modname; name }
+  | EExternal { modname; name; ty = _ }
     when String.Set.mem (Mark.remove name) ctx.external_global_vars ->
     fprintf ppf "%a.Globals.%s" VarName.format (Mark.remove modname)
       (Mark.remove name)
-  | EExternal { modname; name } ->
+  | EExternal { modname; name; ty = _ } ->
     fprintf ppf "%a.Globals.%s" VarName.format (Mark.remove modname)
       (Mark.remove name)
 

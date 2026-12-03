@@ -97,7 +97,7 @@ module Passes = struct
       if autotest then (
         Interpreter.load_runtime_modules
           ~hashf:Hash.(finalise ~monomorphize_types:false)
-          prg;
+          prg.decl_ctx;
         Dcalc.Autotest.program prg)
       else prg
     in
@@ -814,7 +814,7 @@ module Commands = struct
     in
     Interpreter.load_runtime_modules
       ~hashf:Hash.(finalise ~monomorphize_types:false)
-      prg;
+      prg.decl_ctx;
     let scopes =
       if Option.is_none scope_input then get_test_scopes_uids prg ex_scopes
       else [get_single_scope_uid prg ex_scopes]
@@ -927,7 +927,7 @@ module Commands = struct
     in
     Interpreter.load_runtime_modules
       ~hashf:(Hash.finalise ~monomorphize_types)
-      prg;
+      prg.decl_ctx;
     let scopes =
       if Option.is_none scope_input then get_test_scopes_uids prg ex_scopes
       else [get_single_scope_uid prg ex_scopes]
@@ -945,15 +945,94 @@ module Commands = struct
     in
     if not success then raise (Cli.Exit_with 123)
 
+  let interp_scalc
+      options
+      includes
+      stdlib
+      optimize
+      check_invariants
+      quiet
+      ex_scopes
+      scope_input =
+    let lcalc_prg, _, _ =
+      Passes.lcalc options ~includes ~stdlib ~optimize ~check_invariants
+        ~autotest:false ~typed:Expr.typed ~closure_conversion:false
+        ~keep_special_ops:true ~monomorphize_types:false ~split_threshold:None
+        ~renaming:None ~lift_pos:(Some Lcalc.To_ocaml.op_needs_pos)
+    in
+    let scalc_prg =
+      Scalc.From_lcalc.translate_program
+        ~config:
+          {
+            keep_special_ops = false;
+            dead_value_assignment = false;
+            no_struct_literals = false;
+            keep_module_names = false;
+            renaming_context = Renaming.(get_ctx default_config);
+            split_scope_var_defs = false;
+          }
+        lcalc_prg
+    in
+    let m = Typed { pos = Pos.void; ty = TLit TUnit, Pos.void } in
+    let ctx = scalc_prg.ctx.decl_ctx in
+    Interpreter.load_runtime_modules
+      ~hashf:Hash.(finalise ~monomorphize_types:false)
+      scalc_prg.ctx.decl_ctx;
+    let scopes =
+      if Option.is_none scope_input then
+        get_test_scopes_uids lcalc_prg ex_scopes
+      else [get_single_scope_uid lcalc_prg ex_scopes]
+    in
+    let success =
+      List.fold_left
+        (fun success scope ->
+          let interp () :
+              (string Mark.pos * (< .. >, 'a) Shared_ast__Definitions.gexpr)
+              list
+              * Coverage.coverage_map option =
+            let result, _ =
+              Scalc.Interpreter.interpret_scope ?input:scope_input scalc_prg
+                scope
+            in
+            let dcalc_expr =
+              Encoding.convert_to_dcalc ctx m
+                ( TStruct
+                    (ScopeName.Map.find scope ctx.ctx_scopes).out_struct_name,
+                  Mark.get (ScopeName.get_info scope) )
+                result
+              |> Expr.unbox
+            in
+            let scope_var_list =
+              begin match dcalc_expr with
+              | EStruct { fields; _ }, _ ->
+                List.map
+                  (fun (fld, e) -> StructField.get_info fld, e)
+                  (StructField.Map.bindings fields)
+              | _ ->
+                Message.error ~pos:(Expr.pos dcalc_expr) ~internal:true "%a"
+                  Format.pp_print_text
+                  "The interpretation of a program should always yield a \
+                   struct corresponding to the scope variables"
+              end
+            in
+            scope_var_list, None
+          in
+          print_interpretation_results ~quiet options interp scope ctx
+          && success)
+        true scopes
+    in
+    if not success then raise (Cli.Exit_with 123)
+
   let interpret_cmd =
     let f
-        lcalc
+        interp_mode
         closure_conversion
         keep_special_ops
         monomorphize_types
         no_typing
         code_coverage =
-      if not lcalc then
+      match interp_mode with
+      | Cli.Dcalc ->
         if closure_conversion || monomorphize_types then
           Message.error
             "The flags @{<bold>--closure-conversion@} and \
@@ -961,16 +1040,18 @@ module Commands = struct
              @{<bold>--lcalc@} option"
         else if no_typing then interpret_dcalc Expr.untyped code_coverage
         else interpret_dcalc Expr.typed code_coverage
-      else if code_coverage then
+      | _ when code_coverage ->
         Message.error
-          "The flag @{<bold>--code-coverage@} is not compatible with the \
-           @{<bold>--lcalc@} option"
-      else if no_typing then
-        interpret_lcalc Expr.untyped closure_conversion keep_special_ops
-          monomorphize_types
-      else
-        interpret_lcalc Expr.typed closure_conversion keep_special_ops
-          monomorphize_types
+          "The flag @{<bold>--code-coverage@} is only compatible with the \
+           @{<bold>--dcalc@} option"
+      | Lcalc ->
+        if no_typing then
+          interpret_lcalc Expr.untyped closure_conversion keep_special_ops
+            monomorphize_types
+        else
+          interpret_lcalc Expr.typed closure_conversion keep_special_ops
+            monomorphize_types
+      | Scalc -> interp_scalc
     in
     Cmd.v
       (Cmd.info "interpret" ~man:Cli.man_base
@@ -980,7 +1061,7 @@ module Commands = struct
             $(i,#[test]) if absent.")
       Term.(
         const f
-        $ Cli.Flags.lcalc
+        $ Cli.Flags.interp_mode
         $ Cli.Flags.closure_conversion
         $ Cli.Flags.monomorphize_types
         $ Cli.Flags.keep_special_ops
@@ -1416,7 +1497,7 @@ module Commands = struct
     in
     Interpreter.load_runtime_modules
       ~hashf:Hash.(finalise ~monomorphize_types:false)
-      prg;
+      prg.decl_ctx;
     let scope = get_scope_uid prg.decl_ctx ex_scope in
     try
       Message.debug "Starting interpretation...";

@@ -270,7 +270,7 @@ let run includes stdlib optimize check_invariants ex_scope options =
     Driver.Passes.dcalc options ~includes ~stdlib ~optimize ~check_invariants
       ~autotest:false ~typed:Expr.typed
   in
-  Interpreter.load_runtime_modules prg
+  Interpreter.load_runtime_modules prg.decl_ctx
     ~hashf:(Hash.finalise ~monomorphize_types:false);
   let scope = Driver.Commands.get_scope_uid prg.decl_ctx ex_scope in
   let result_expr, _env = interpret_program prg scope in

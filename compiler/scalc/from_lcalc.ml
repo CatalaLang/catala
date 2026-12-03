@@ -289,7 +289,9 @@ and translate_expr (ctxt : 'm ctxt) (expr : 'm L.expr) :
           ctxt.program_ctx.modules,
         Expr.pos expr )
     in
-    RevBlock.empty, (EExternal { modname; name }, Expr.pos expr), ctxt.ren_ctx
+    ( RevBlock.empty,
+      (EExternal { modname; name; ty = Expr.ty expr }, Expr.pos expr),
+      ctxt.ren_ctx )
   | EAbs _ | EIfThenElse _ | EMatch _ | EFatalError_pos _ ->
     spill_expr ctxt expr
   | EBad ->

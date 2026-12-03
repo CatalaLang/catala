@@ -60,7 +60,11 @@ and naked_expr =
       (** [typ] is the return type ; [poly] indicates if the function return is
           polymorphic (in which case the return value might need a cast) *)
   | EAppOp of { op : operator Mark.pos; args : expr list; tys : typ list }
-  | EExternal of { modname : VarName.t Mark.pos; name : string Mark.pos }
+  | EExternal of {
+      modname : VarName.t Mark.pos;
+      name : string Mark.pos;
+      ty : typ;
+    }
 
 type stmt =
   | SInnerFuncDef of { name : VarName.t Mark.pos; func : func }

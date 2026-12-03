@@ -408,9 +408,7 @@ module Value = struct
   and t = V : 'a ty * 'a -> t
 
   let embed t v = V (t, v)
-
-  (* let unembed (type a) (V { t; v }): a ty * a =
-   *   Obj.magic t, Obj.magic v *)
+  (* let unembed (type a) (V (t, v)) : a ty * a = Obj.magic t, Obj.magic v *)
 
   let rec equal : code_location -> t -> t -> bool =
    fun pos rv1 rv2 ->
@@ -508,12 +506,14 @@ module Value = struct
     | V (Enum en1, v1), V (Enum en2, v2) -> (
       match String.compare en1.name en2.name with
       | 0 -> (
-        let n1, _, x1 = en1.constr v1 in
-        let n2, _, x2 = en2.constr v2 in
+        let n1, _s1, x1 = en1.constr v1 in
+        let n2, _s2, x2 = en2.constr v2 in
         match Stdlib.compare n1 n2 with
         | 0 -> Option.compare (compare pos) x1 x2
         | n -> n)
-      | n -> n (* could be assert false if well-typed ? *))
+      | n ->
+        Format.eprintf "%s@." __LOC__;
+        n (* could be assert false if well-typed ? *))
     | V (External (module E1), v1), V (External (module E2), v2) -> (
       match E1.T with
       | E2.T -> E1.compare pos v1 v2

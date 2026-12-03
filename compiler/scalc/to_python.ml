@@ -529,7 +529,7 @@ let rec format_expression ctx (fmt : Format.formatter) (e : expr) : unit =
       es
   | ETupleAccess { e1; index; _ } ->
     Format.fprintf fmt "%a[%d]" (format_expression ctx) e1 index
-  | EExternal { modname; name } ->
+  | EExternal { modname; name; ty = _ } ->
     Format.fprintf fmt "%a.%s" VarName.format (Mark.remove modname)
       (Mark.remove name)
 

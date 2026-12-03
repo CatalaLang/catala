@@ -109,7 +109,7 @@ let rec format_expr
          ~pp_sep:(fun fmt () -> Format.fprintf fmt "@ ")
          format_with_parens)
       args
-  | EExternal { modname; name } ->
+  | EExternal { modname; name; ty = _ } ->
     Format.fprintf fmt "%a.%s" format_var_name (Mark.remove modname)
       (Mark.remove name)
 

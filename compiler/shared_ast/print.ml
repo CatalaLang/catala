@@ -1078,6 +1078,7 @@ module UserFacing = struct
      [Print]. *)
   let rec embed_value : type a. (a, 'm) gexpr -> Catala_runtime.Value.t =
    fun e ->
+    let ignore_v _ = V.V (Unit, ()) in
     match Mark.remove e with
     | ELit LUnit -> V.V (Unit, ())
     | ELit (LBool v) -> V.V (Bool, v)
@@ -1100,7 +1101,7 @@ module UserFacing = struct
     | EArray el -> V.V (Array embed_value, Array.of_list el)
     | ETuple [(EAbs { tys = (TClosureEnv, _) :: _; _ }, _); _] ->
       (* Closure *)
-      V.V (Function, ignore)
+      V.V (Function, ignore_v)
     | ETuple el -> V.V (Tuple (List.map embed_value), el)
     | EStruct { name; fields } ->
       V.V
@@ -1129,7 +1130,7 @@ module UserFacing = struct
                     | e -> Some (embed_value e) ));
             },
           (-1 (* this is fake *), cons, payload) )
-    | EAbs _ -> V.V (Function, ignore (* fake *))
+    | EAbs _ -> V.V (Function, ignore_v (* fake *))
     | ECustom { obj; targs = []; tret = TAbstract tid, _ } -> (
       try
         let ext =
@@ -1140,8 +1141,8 @@ module UserFacing = struct
         in
         let module E = (val ext) in
         V.V (E.rtype, Obj.obj obj)
-      with Failure _ -> V.V (Function, obj))
-    | ECustom { obj; _ } -> V.V (Function, obj)
+      with Failure _ -> V.V (Function, fun _ -> Obj.obj obj))
+    | ECustom { obj; _ } -> V.V (Function, fun _ -> Obj.obj obj)
     | _ -> raise Not_a_value
 
   let lit ppf lit : unit =

@@ -22,6 +22,9 @@ open Definitions
 
 val is_empty_error : ('a, 'm) gexpr -> bool
 
+val runtime_to_val :
+  decl_ctx -> 'm mark -> typ -> Obj.t -> (('d, 'r, yes) interpr_kind, 'm) gexpr
+
 val evaluate_operator :
   decl_ctx ->
   ((((_, _, yes) interpr_kind as 'a), 'm) gexpr -> ('a, 'm) gexpr) ->
@@ -82,7 +85,7 @@ val delcustom :
 (** Runtime check that the term contains no custom terms (raises
     [Invalid_argument] if that is the case *)
 
-val load_runtime_modules : hashf:(Hash.t -> Hash.full) -> _ program -> unit
+val load_runtime_modules : hashf:(Hash.t -> Hash.full) -> decl_ctx -> unit
 (** Dynlink the runtime modules required by the given program, in order to make
     them callable by the interpreter. This function is affected by
     [Global.options.bin_dir]. Note: in whole-program, we will only try loading

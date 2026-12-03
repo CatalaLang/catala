@@ -17,13 +17,13 @@ scope Tunit:
   definition my2 equals MonthYear.from_date of |2010-06-06|
   definition my3 equals MonthYear.from_date of |2020-12-31|
 
-  assertion
-    my1.year_number = 2000
-    and my1.month_name = Date.Month.January
-    and my2.year_number = 2010
-    and my2.month_name = Date.Month.June
-    and my3.year_number = 2020
-    and my3.month_name = Date.Month.December
+  assertion my1.year_number = 2000
+  assertion my2.year_number = 2010
+  assertion my3.year_number = 2020
+  assertion my1.month_name = Date.Month.January
+  assertion my2.month_name = Date.Month.June
+  assertion my3.month_name = Date.Month.December
+
 
   # (first|last)_day_of_month
   assertion

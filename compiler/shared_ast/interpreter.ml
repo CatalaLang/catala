@@ -545,8 +545,8 @@ and val_to_runtime : type d r.
     Array.of_list (List.map (val_to_runtime eval_expr ctx ty) es) |> Obj.repr
   | TArrow (targs, tret), _ ->
     let m = Mark.get v in
-    (* we want stg like [fun args -> val_to_runtime (eval_expr ctx (EApp (v,
-       args)))] but in curried form *)
+    (* we want something like [fun args -> val_to_runtime (eval_expr
+       ctx (EApp (v, args)))] but in curried form *)
     let rec curry acc = function
       | [] ->
         let args = List.rev acc in
@@ -1326,7 +1326,7 @@ let load_dynlibs =
   in
   fun () -> Lazy.force dynlibs
 
-let load_runtime_modules ~hashf prg =
+let load_runtime_modules ~hashf ctx =
   let load (mname, intf_id) =
     let hash = hashf intf_id.hash in
     if Hashtbl.mem loaded_modules mname then ()
@@ -1406,8 +1406,8 @@ let load_runtime_modules ~hashf prg =
                 acc (extern_only mn.deps))
           module_tree ModuleName.Map.empty
       in
-      extern_only prg.decl_ctx.ctx_modules
-    else prg.decl_ctx.ctx_modules
+      extern_only ctx.ctx_modules
+    else ctx.ctx_modules
   in
   let modules_list_topo = Program.modules_to_list modules_to_load in
   load_dynlibs ();
