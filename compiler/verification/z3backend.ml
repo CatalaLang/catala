@@ -394,14 +394,16 @@ let translate_lit (ctx : context) (l : lit) : Expr.expr =
   match l with
   | LBool b ->
     if b then Boolean.mk_true ctx.ctx_z3 else Boolean.mk_false ctx.ctx_z3
+  (* Numerals are passed to Z3 as exact strings: going through [int] overflows
+     beyond 62 bits, and going through [float] loses precision. *)
   | LInt n ->
-    Arithmetic.Integer.mk_numeral_i ctx.ctx_z3 (Runtime.integer_to_int n)
+    Arithmetic.Integer.mk_numeral_s ctx.ctx_z3 (Runtime.integer_to_string n)
   | LRat r ->
-    Arithmetic.Real.mk_numeral_s ctx.ctx_z3
-      (string_of_float (Runtime.decimal_to_float r))
+    (* [Q.to_string] prints ["num/den"] or ["num"], both accepted by Z3 *)
+    Arithmetic.Real.mk_numeral_s ctx.ctx_z3 (Q.to_string r)
   | LMoney m ->
-    let z3_m = Runtime.integer_to_int (Runtime.money_to_cents m) in
-    Arithmetic.Integer.mk_numeral_i ctx.ctx_z3 z3_m
+    Arithmetic.Integer.mk_numeral_s ctx.ctx_z3
+      (Runtime.integer_to_string (Runtime.money_to_cents m))
   | LUnit -> snd ctx.ctx_z3unit
   (* Encoding a date as an integer corresponding to the number of days since Jan
      1, 1900 *)
