@@ -882,8 +882,15 @@ let rec free_vars_marked : ('a, 'm) gexpr -> (('a, 'm) gexpr, 'm mark) Var.Map.t
       (fun e -> Var.Map.union (fun _ l _ -> Some l) (free_vars_marked e))
       e Var.Map.empty
 
-(* This function is first defined in [Print], only for dependency reasons *)
-let skip_wrappers : type a. (a, 'm) gexpr -> (a, 'm) gexpr = Print.skip_wrappers
+let rec skip_wrappers : type a. (a, 'm) gexpr -> (a, 'm) gexpr = function
+  | EAppOp { op = Tag _, _; args = [e]; tys = _ }, _ -> skip_wrappers e
+  | EApp { f = EAppOp { op = Tag _, _; args = [f]; _ }, _; args; tys }, m ->
+    skip_wrappers (EApp { f; args; tys }, m)
+  | EErrorOnEmpty e, _ -> skip_wrappers e
+  | EDefault { excepts = []; just = ELit (LBool true), _; cons = e }, _ ->
+    skip_wrappers e
+  | EPureDefault e, _ -> skip_wrappers e
+  | e -> e
 
 let remove_tags e =
   let rec f e =
@@ -896,7 +903,7 @@ let remove_tags e =
   in
   f e
 
-let format ppf e = Print.expr ~debug:false () ppf e
+let format ppf e = Print0.expr ~debug:false () ppf e
 
 let rec size : type a. (a, 't) gexpr -> int =
  fun e ->
@@ -980,7 +987,7 @@ let make_tupleaccess e index size pos =
         | TVar v, pos -> TVar v, pos
         | ty ->
           Message.error ~internal:true "Unexpected non-tuple type annotation %a"
-            Print.typ ty)
+            Print0.typ ty)
       (Mark.get e)
   in
   etupleaccess ~e ~index ~size m
@@ -1003,7 +1010,7 @@ let make_app f args tys pos =
           | _ ->
             Message.error ~internal:true
               "wrong type: found %a while expecting either an Arrow or Any"
-              Print.typ fty.ty))
+              Print0.typ fty.ty))
       (List.map Mark.get (f :: args))
   in
   eapp ~f ~args ~tys mark
@@ -1019,7 +1026,7 @@ let make_erroronempty e =
         | ty ->
           Message.error ~internal:true
             "wrong type: found %a while expecting a TDefault on@;<1 2>%a"
-            Print.typ ty format (unbox e))
+            Print0.typ ty format (unbox e))
       (Mark.get e)
   in
   eerroronempty e mark
@@ -1157,8 +1164,37 @@ let detuplify_application args tys mkapp =
         arg (mkapp args) (pos arg))
   | args, _ -> mkapp args
 
-(* Warning: there is a dumbed-down version of this function in
-   [Print.UserFacing]; don't forget to propagate updates *)
+let embed_option embed_value cons payload =
+  let lang = Catala_runtime.Print.get_lang () in
+  let constr_index =
+    if EnumConstructor.equal cons ConstantNames.none_constr then 0
+    else if EnumConstructor.equal cons ConstantNames.some_constr then 1
+    else assert false
+  in
+  let name =
+    match lang with
+    | `En -> "Optional"
+    | `Fr -> "Optionnel"
+    | `Pl -> "Opcjonalny"
+  in
+  let constr =
+    fun (index, cons, payload) ->
+    let cons =
+      if EnumConstructor.equal cons ConstantNames.none_constr then
+        match lang with `En | `Fr -> "Absent" | `Pl -> "Nieobecny"
+      else if EnumConstructor.equal cons ConstantNames.some_constr then
+        match lang with
+        | `En -> "Present"
+        | `Fr -> "Présent"
+        | `Pl -> "Obecny"
+      else assert false
+    in
+    ( index,
+      cons,
+      match payload with ELit LUnit, _ -> None | e -> Some (embed_value e) )
+  in
+  Catala_runtime.Value.V (Enum { name; constr }, (constr_index, cons, payload))
+
 let rec embed_value : type a.
     decl_ctx -> (a, 'm) gexpr -> Catala_runtime.Value.t =
  fun ctx e ->
@@ -1186,7 +1222,7 @@ let rec embed_value : type a.
         StructField.Map.bindings fields )
   | EInj { name; cons; e = payload }
     when EnumName.equal name ConstantNames.option_enum ->
-    Print.UserFacing.embed_option (embed_value ctx) cons payload
+    embed_option (embed_value ctx) cons payload
   | EInj { name; cons; e = payload } ->
     let seq_find_index f s =
       (* [Seq.find_index] in OCaml >= 5.01 only *)

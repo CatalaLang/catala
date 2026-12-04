@@ -1065,53 +1065,10 @@ let program ?(debug = false) fmt p =
 
 (* - User-facing value printer - *)
 
-(* This function is re-exported from module [Expr], but defined here where it's
-   first needed *)
-let rec skip_wrappers : type a. (a, 'm) gexpr -> (a, 'm) gexpr = function
-  | EAppOp { op = Tag _, _; args = [e]; tys = _ }, _ -> skip_wrappers e
-  | EApp { f = EAppOp { op = Tag _, _; args = [f]; _ }, _; args; tys }, m ->
-    skip_wrappers (EApp { f; args; tys }, m)
-  | EErrorOnEmpty e, _ -> skip_wrappers e
-  | EDefault { excepts = []; just = ELit (LBool true), _; cons = e }, _ ->
-    skip_wrappers e
-  | EPureDefault e, _ -> skip_wrappers e
-  | e -> e
-
 module UserFacing = struct
   module V = Catala_runtime.Value
 
   exception Not_a_value
-
-  let embed_option embed_value cons payload =
-    let lang = Catala_runtime.Print.get_lang () in
-    let constr_index =
-      if EnumConstructor.equal cons ConstantNames.none_constr then 0
-      else if EnumConstructor.equal cons ConstantNames.some_constr then 1
-      else assert false
-    in
-    let name =
-      match lang with
-      | `En -> "Optional"
-      | `Fr -> "Optionnel"
-      | `Pl -> "Opcjonalny"
-    in
-    let constr =
-     fun (index, cons, payload) ->
-      let cons =
-        if EnumConstructor.equal cons ConstantNames.none_constr then
-          match lang with `En | `Fr -> "Absent" | `Pl -> "Nieobecny"
-        else if EnumConstructor.equal cons ConstantNames.some_constr then
-          match lang with
-          | `En -> "Present"
-          | `Fr -> "Présent"
-          | `Pl -> "Obecny"
-        else assert false
-      in
-      ( index,
-        cons,
-        match payload with ELit LUnit, _ -> None | e -> Some (embed_value e) )
-    in
-    V.V (Enum { name; constr }, (constr_index, cons, payload))
 
   (* this is a dumbed-down version of [Expr.embed_value] that doesn't require a
      context but won't document indexes of variant constructors correctly ; we
@@ -1155,7 +1112,7 @@ module UserFacing = struct
           StructField.Map.bindings fields )
     | EInj { name; cons; e = payload }
       when EnumName.equal name ConstantNames.option_enum ->
-      embed_option embed_value cons payload
+      Expr.embed_option embed_value cons payload
     | EInj { name; cons; e = payload } ->
       V.V
         ( Enum
@@ -1223,7 +1180,7 @@ module UserFacing = struct
         let operator o = operator ~debug:false o
         let var = var
         let lit = lit
-        let pre_map = skip_wrappers
+        let pre_map = Expr.skip_wrappers
       end) in
       E.expr ppf e
     in
@@ -1460,3 +1417,10 @@ and trace_element =
           locs
       end;
       pp_sub_trace ppf
+
+let () =
+  Print0.register_printers (module struct
+    let expr = expr
+    let typ = typ
+    let operator = operator
+  end)

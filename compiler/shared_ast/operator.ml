@@ -475,13 +475,13 @@ let resolve_overload ((op, pos) : overloaded t Mark.pos) (operands : typ list) :
           [
             ( (fun ppf ->
                 Format.fprintf ppf
-                  "Undetermined type@ %a@ coming@ from@ expression:" Print.typ
+                  "Undetermined type@ %a@ coming@ from@ expression:" Print0.typ
                   poly_op),
               Mark.get poly_op );
           ]
         "In this application of operator %a,@ the@ type@ of@ an@ operand@ is@ \
          unknown"
-        (Print.operator ~debug:true)
+        (Print0.operator ~debug:true)
         op
     | [] ->
       Message.error ~main_pos:pos ~pos
@@ -490,15 +490,15 @@ let resolve_overload ((op, pos) : overloaded t Mark.pos) (operands : typ list) :
              (fun ty ->
                ( (fun ppf ->
                    Format.fprintf ppf "Type %a@ coming@ from@ expression:"
-                     Print.typ ty),
+                     Print0.typ ty),
                  Mark.get ty ))
              operands)
         "I don't know how to apply operator %a on types@ %a"
-        (Print.operator ~debug:true)
+        (Print0.operator ~debug:true)
         op
         (Format.pp_print_list
            ~pp_sep:(fun ppf () -> Format.fprintf ppf " and@ ")
-           Print.typ)
+           Print0.typ)
         operands)
 
 let overload_type (op : overloaded t Mark.pos) (operands : typ list) : typ =
