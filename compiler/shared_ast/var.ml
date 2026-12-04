@@ -51,29 +51,97 @@ module Make (Arg : Arg) () = struct
   let id x = x.id
   let pos x = x.pos
   let fresh ?(name = "_") ?(pos = Pos.void) () = { id = fresh_id (); name; pos }
-  let refresh x = { x with id = fresh_id () }
+  let dup x = { x with id = fresh_id () }
   let rename x name = { x with name }
+
+  let unify v1 v2 =
+    let id = fresh_id () in
+    { v1 with id }, { v2 with id }
+
+  let split_name =
+    let re =
+      Re.(
+        compile
+          (whole_string
+             (seq
+                [
+                  group (seq [non_greedy (rep any); rep (char '0')]);
+                  opt (group (rep1 digit));
+                ])))
+    in
+    fun name ->
+      let gr = Re.exec re name in
+      ( Re.Group.get gr 1,
+        match Re.Group.get_opt gr 2 with
+        | None -> 0
+        | Some nb -> int_of_string nb )
+
+  let join_name base i = if i = 0 then base else base ^ string_of_int i
 
   type var = t
 
   module Subst = struct
-    type nonrec t = t Map.t
+    type t = { subst : var Map.t; rev : var Map.t; names : int String.Map.t }
 
-    let empty = Map.empty
-    let single = Map.singleton
-    let add subst x y = if equal x y then subst else Map.add x y subst
+    let empty = { subst = Map.empty; rev = Map.empty; names = String.Map.empty }
+
+    let single x y =
+      let base, i = split_name y.name in
+      {
+        subst = Map.singleton x y;
+        rev = Map.singleton y x;
+        names = String.Map.singleton base i;
+      }
+
+    let refresh_suffix subst name =
+      let base, i = split_name name in
+      match String.Map.find_opt base subst.names with
+      | None -> base, i
+      | Some n -> base, max i (n + 1)
+
+    let add { subst; rev; names } x y =
+      if equal x y then { subst; rev; names }
+      else
+        let names =
+          let base, i = split_name y.name in
+          String.Map.update base
+            (function None -> Some i | Some j -> Some (max i j))
+            names
+        in
+        match Map.find_opt x rev with
+        | None -> { subst = Map.add x y subst; rev = Map.add y x rev; names }
+        | Some x0 ->
+          (* we already have x0->x and add x->y: replace with x0->y instead *)
+          {
+            subst = Map.add x0 y subst;
+            rev = Map.add y x0 (Map.remove x rev);
+            names;
+          }
 
     let merge subst1 subst2 =
-      Map.union
-        (fun _ _ _ ->
-          Message.error ~internal:true "Variable substitution error")
-        subst1 subst2
+      {
+        subst =
+          Map.union
+            (fun _ _ _ ->
+              Message.error ~internal:true "Variable substitution error")
+            subst1.subst subst2.subst;
+        rev = Map.union (fun _ x _ -> Some x) subst1.rev subst2.rev;
+        names =
+          String.Map.union
+            (fun _ i1 i2 -> Some (max i1 i2))
+            subst1.names subst2.names;
+      }
 
-    let apply subst x =
+    let apply { subst; _ } x =
       match Map.find_opt x subst with Some y -> y | None -> x
 
-    let check_capture subst set =
+    let check_capture { subst; _ } set =
       let keys = Map.fold (fun k _ -> Set.add k) subst Set.empty in
       assert (Set.disjoint keys set)
   end
+
+  let refresh subst x =
+    let base, i = Subst.refresh_suffix subst x.name in
+    let y = { x with id = fresh_id (); name = join_name base i } in
+    Subst.add subst x y, y
 end

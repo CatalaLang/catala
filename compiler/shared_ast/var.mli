@@ -36,8 +36,12 @@ module Make (Arg : Arg) () : sig
   val pos : t -> Pos.t
   val format : Format.formatter -> t -> unit
   val fresh : ?name:string -> ?pos:Pos.t -> unit -> t
-  val refresh : t -> t
+  val dup : t -> t
   val rename : t -> string -> t
+
+  val unify : t -> t -> t * t
+  (** Creates a fresh variable, with two instances that keep the name and
+      position of each argument *)
 
   module Set : Set.S with type elt = t
   module Map : Map.S with type key = t
@@ -54,4 +58,6 @@ module Make (Arg : Arg) () : sig
     val apply : t -> var -> var
     val check_capture : t -> Set.t -> unit
   end
+
+  val refresh : Subst.t -> var -> Subst.t * var
 end

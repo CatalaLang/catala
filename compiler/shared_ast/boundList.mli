@@ -28,7 +28,7 @@ open Definitions
 
 type ('e, 'elt, 'last) t = ('e, 'elt, 'last) bound_list =
   | Last of 'last
-  | Cons of 'elt * ('e, ('e, 'elt, 'last) t) binder
+  | Cons of 'elt * ('e, ('e, 'elt, 'last) t) Bindlib.binder
 
 val cons :
   'e Var.t ->
