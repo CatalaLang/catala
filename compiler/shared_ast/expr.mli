@@ -590,3 +590,9 @@ val embed_value : decl_ctx -> ('a, 'm) gexpr -> Catala_runtime.Value.t
 
     If the [ctx] is unspecified, the embedded value will be suitable **only for
     printing**: enum constructors will have incorrect indexing. *)
+
+val embed_option :
+  ((('a any, 'm) gexpr as 'e) -> Catala_runtime.Value.t) ->
+  EnumConstructor.t ->
+  'e ->
+  Catala_runtime.Value.t
