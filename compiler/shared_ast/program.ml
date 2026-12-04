@@ -98,7 +98,7 @@ let map_exprs ?typ ~f ~varf { code_items; decl_ctx; lang; module_name } =
         { code_items; decl_ctx; lang; module_name })
       (Scope.map_exprs ?typ ~f ~varf code_items)
   in
-  Expr.Box.assert_closed boxed_prg;
+  Expr.assert_closed boxed_prg;
   Bindlib.unbox boxed_prg
 
 let fold_left ~f ~init { code_items; _ } =

@@ -27,7 +27,7 @@ module Env = struct
     flags : flags;
     structs : typ StructField.Map.t StructName.Map.t;
     enums : typ EnumConstructor.Map.t EnumName.Map.t;
-    vars : ('e, typ) Var.Map.t;
+    vars : typ Var.Map.t;
     scope_vars : typ ScopeVar.Map.t;
     scopes : typ ScopeVar.Map.t ScopeName.Map.t;
     scopes_input : typ ScopeVar.Map.t ScopeName.Map.t;
