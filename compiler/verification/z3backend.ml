@@ -524,8 +524,12 @@ let rec translate_op :
     app Arithmetic.mk_sub
   | (Mult_int_int | Mult_rat_rat | Mult_mon_rat | Mult_dur_int), _ ->
     app Arithmetic.mk_mul
-  | (Div_int_int | Div_rat_rat | Div_mon_rat | Div_mon_mon), _ ->
-    app2 Arithmetic.mk_div
+  | (Div_rat_rat | Div_mon_rat), _ -> app2 Arithmetic.mk_div
+  | (Div_int_int | Div_mon_mon), _ ->
+    (* The result is a decimal: divide as reals, not as integers *)
+    app2 (fun z3 a b ->
+        Arithmetic.(
+          mk_div z3 (Integer.mk_int2real z3 a) (Integer.mk_int2real z3 b)))
   | Lt, _ -> app2 Arithmetic.mk_lt
   | Lte, _ -> app2 Arithmetic.mk_le
   | Gt, _ -> app2 Arithmetic.mk_gt

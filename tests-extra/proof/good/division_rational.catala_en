@@ -1,0 +1,19 @@
+## Integer and money division return a decimal
+
+```catala
+declaration scope A:
+  input i content integer
+  input m content money
+  output x content boolean
+
+scope A:
+  definition x under condition i / 2 = 0.5 and m / $2 = 0.5 consequence equals true
+  definition x under condition not (i = 1 and m = $1) consequence equals false
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[RESULT]─
+│ No errors found during the proof mode run.
+└─
+```
