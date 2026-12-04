@@ -17,7 +17,6 @@
 (** Typing for the default calculus. Because of the error terms, we perform type
     inference using the classical W algorithm with union-find unification. *)
 
-open Catala_utils
 open Definitions
 
 module Env : sig

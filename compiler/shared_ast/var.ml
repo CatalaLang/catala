@@ -65,8 +65,8 @@ module Make (Arg : Arg) () = struct
           (whole_string
              (seq
                 [
-                  group (seq [non_greedy (rep any); rep (char '0')]);
-                  opt (group (rep1 digit));
+                  group (non_greedy (rep any));
+                  opt (seq [str "__"; group (rep1 digit)]);
                 ])))
     in
     fun name ->
@@ -76,7 +76,7 @@ module Make (Arg : Arg) () = struct
         | None -> 0
         | Some nb -> int_of_string nb )
 
-  let join_name base i = if i = 0 then base else base ^ string_of_int i
+  let join_name base i = if i = 0 then base else base ^ "__" ^ string_of_int i
 
   type var = t
 

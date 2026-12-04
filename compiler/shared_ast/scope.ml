@@ -142,7 +142,7 @@ let empty_input_struct_dcalc ctx in_struct_name mark =
       (function
         | TArrow (ty_in, ty_out), pos ->
           Expr.make_abs
-            (List.map (fun _ -> Mark.ghost (Var.make "_")) ty_in)
+            (List.map (fun _ -> Mark.ghost (Var.make ~pos "_")) ty_in)
             (Bindlib.box EEmpty, Expr.with_ty mark ty_out)
             ty_in pos
         | (TDefault _, _) as ty -> Expr.eempty (Expr.with_ty mark ty)
@@ -165,7 +165,7 @@ let empty_input_struct_lcalc ctx in_struct_name mark =
         | TArrow (ty_in, ((TOption _, _) as tret)), pos ->
           (* Context args should return an option *)
           Expr.make_abs
-            (List.map (fun _ -> Mark.ghost (Var.make "_")) ty_in)
+            (List.map (fun _ -> Mark.ghost (Var.make ~pos:Pos.void "_")) ty_in)
             (Expr.einj
                ~e:(Expr.elit LUnit (Expr.with_ty mark (TLit TUnit, pos)))
                ~cons:ConstantNames.none_constr ~name:ConstantNames.option_enum
@@ -176,7 +176,9 @@ let empty_input_struct_lcalc ctx in_struct_name mark =
           Expr.make_tuple
             [
               Expr.make_abs
-                (List.map (fun _ -> Mark.ghost (Var.make "_")) ty_in)
+                (List.map
+                   (fun _ -> Mark.ghost (Var.make ~pos:Pos.void "_"))
+                   ty_in)
                 (Expr.einj
                    ~e:(Expr.elit LUnit (Expr.with_ty mark (TLit TUnit, pos)))
                    ~cons:ConstantNames.none_constr
