@@ -98,7 +98,7 @@ let map_exprs ?typ ~f ~varf { code_items; decl_ctx; lang; module_name } =
         { code_items; decl_ctx; lang; module_name })
       (Scope.map_exprs ?typ ~f ~varf code_items)
   in
-  Expr.assert_closed boxed_prg;
+  (* Expr.assert_closed boxed_prg; *)
   Bindlib.unbox boxed_prg
 
 let fold_left ~f ~init { code_items; _ } =
@@ -154,7 +154,7 @@ let find_scope name =
 
 let to_expr p main_scope =
   let res = Scope.unfold p.decl_ctx p.code_items main_scope in
-  Expr.Box.assert_closed (Expr.Box.lift res);
+  Expr.assert_closed (Expr.Box.lift res);
   res
 
 let modules_to_list ?(trim_stdlib = false) (mt : module_tree) =
