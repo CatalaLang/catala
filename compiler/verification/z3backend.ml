@@ -682,7 +682,7 @@ and translate_expr (ctx : context) (vc : typed expr) : context * Expr.expr =
 
     let ctx, z3_enum = find_or_create_enum ctx enum in
     let ctx, z3_arg = translate_expr ctx e in
-    let _ctx, z3_arms =
+    let ctx, z3_arms =
       List.fold_left_map
         (translate_match_arm z3_arg)
         ctx
