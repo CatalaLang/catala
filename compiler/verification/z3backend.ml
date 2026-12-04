@@ -522,10 +522,11 @@ let rec translate_op :
       | Sub_dur_dur ),
       _ ) ->
     app Arithmetic.mk_sub
-  | (Mult_int_int | Mult_rat_rat | Mult_mon_rat | Mult_dur_int), _ ->
+  | ( (Mult_int_int | Mult_rat_rat | Mult_mon_rat | Mult_mon_int | Mult_dur_int),
+      _ ) ->
     app Arithmetic.mk_mul
   | (Div_rat_rat | Div_mon_rat), _ -> app2 Arithmetic.mk_div
-  | (Div_int_int | Div_mon_mon), _ ->
+  | (Div_int_int | Div_mon_mon | Div_dur_dur), _ ->
     (* The result is a decimal: divide as reals, not as integers *)
     app2 (fun z3 a b ->
         Arithmetic.(
@@ -550,12 +551,16 @@ let rec translate_op :
   | Length, [e1] ->
     (* For now, an array is only its symbolic length. We simply return it *)
     translate_expr ctx e1
-  | ToRat_int, _ ->
-    Io.unsupported ~pos
-      "[Z3 encoding] application of unary operator ToRat_int not supported"
+  | (Minus_int | Minus_rat | Minus_mon | Minus_dur), _ ->
+    app1 Arithmetic.mk_unary_minus
+  | ToRat_int, _ -> app1 Arithmetic.Integer.mk_int2real
+  (* Money is a number of cents *)
   | ToRat_mon, _ ->
-    Io.unsupported ~pos
-      "[Z3 encoding] application of unary operator ToRat_mon not supported"
+    app1 (fun z3 m ->
+        Arithmetic.(
+          mk_div z3 (Integer.mk_int2real z3 m) (Real.mk_numeral_i z3 100)))
+  | ToMoney_int, _ ->
+    app1 (fun z3 i -> Arithmetic.(mk_mul z3 [i; Integer.mk_numeral_i z3 100]))
   | ToMoney_rat, _ ->
     Io.unsupported ~pos
       "[Z3 encoding] application of unary operator ToMoney_rat not supported"
