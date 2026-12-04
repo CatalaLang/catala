@@ -46,7 +46,7 @@ val eexternal :
 val bind :
   ('a, 'm) gexpr Var.t array ->
   ('a, 'm) boxed_gexpr ->
-  (('a, 'm) naked_gexpr, ('a, 'm) gexpr) Bindlib.mbinder Bindlib.box
+  (('a, 'm) naked_gexpr, ('a, 'm) gexpr) binder Bindlib.box
 
 val etuple : ('a, 'm) boxed_gexpr list -> 'm mark -> ('a any, 'm) boxed_gexpr
 

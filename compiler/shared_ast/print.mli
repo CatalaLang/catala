@@ -45,7 +45,7 @@ val tlit : Format.formatter -> typ_lit -> unit
 val location : Format.formatter -> 'a glocation -> unit
 val external_ref : Format.formatter -> external_ref Mark.pos -> unit
 val typ : Format.formatter -> typ -> unit
-val tvar : Format.formatter -> naked_typ Bindlib.var -> unit
+val tvar : Format.formatter -> naked_typ Type.var -> unit
 val lit : Format.formatter -> lit -> unit
 val operator : ?debug:bool -> Format.formatter -> 'a operator -> unit
 val tag : Format.formatter -> tag -> unit

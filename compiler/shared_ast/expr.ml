@@ -560,8 +560,8 @@ let unbind2: type a.
     let vars2, body2, subst2 = binder_elements b2 in
     let vars, subst1, subst2 =
       Seq.fold_left2 (fun (vars,subst1,subst2) v1 v2 ->
-          let v = Var0.refresh v1 in
-          (v::vars, Var0.Subst.add subst1 v1 v, Var0.Subst.add subst2 v2 v)
+          let subst1, v = Var0.refresh subst1 v1 in
+          (v::vars, subst1, Var0.Subst.add subst2 v2 v)
         )
         ([], subst1, subst2)
         (Array.to_seq vars1) (Array.to_seq vars2)

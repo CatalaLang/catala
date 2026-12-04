@@ -169,15 +169,10 @@ let get_ty_quantified env pos ty =
       ~onfreevar:(fun v -> vars := Type.Var.Set.add v !vars)
       env pos Type.Var.Set.empty Type.Var.Set.empty ty
   in
-  if Bindlib.is_closed bty then Bindlib.unbox bty
+  let vars = !vars in
+  if Type.Var.Set.is_empty vars then Bindlib.unbox bty
   else
-    let vars = Type.Var.Set.filter (fun v -> Bindlib.occur v bty) !vars in
-    if Type.Var.Set.is_empty vars then Bindlib.unbox bty
-    else
-      let bnd =
-        Bindlib.bind_mvar (Type.Var.Set.to_seq vars |> Array.of_seq) bty
-      in
-      TForAll (Bindlib.unbox bnd), Mark.get ty
+    TForAll ((Type.Var.Set.to_seq vars |> Array.of_seq), bty), Mark.get ty
 
 (** {1 Types and unification} *)
 
