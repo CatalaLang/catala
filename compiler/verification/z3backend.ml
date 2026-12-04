@@ -451,8 +451,8 @@ let _is_leap_year = Runtime.is_leap_year
 let rec translate_op :
     context -> dcalc operator Mark.pos -> 'm expr list -> context * Expr.expr =
  fun ctx (op, pos) args ->
-  let ill_formed () =
-    Io.unsupported ~pos "[Z3 encoding] Ill-formed operator application: %a"
+  let fail what =
+    Io.unsupported ~pos "[Z3 encoding] %s: @[<h>%a@]" what
       Shared_ast.Expr.format
       (Shared_ast.Expr.eappop ~op:(op, pos)
          ~args:(List.map Shared_ast.Expr.untype args)
@@ -460,6 +460,7 @@ let rec translate_op :
          (Untyped { pos })
       |> Shared_ast.Expr.unbox)
   in
+  let ill_formed () = fail "Ill-formed operator application" in
   let app f =
     let ctx, args = List.fold_left_map translate_expr ctx args in
     ctx, f ctx.ctx_z3 args
@@ -568,7 +569,7 @@ let rec translate_op :
     Io.unsupported ~pos "[Z3 encoding] Round_rat operator  not implemented yet"
   | Round_mon, _ ->
     Io.unsupported ~pos "[Z3 encoding] Round_mon operator  not implemented yet"
-  | _ -> ill_formed ()
+  | _ -> fail "Unsupported operator"
 
 (** [translate_expr] translate the expression [vc] to its corresponding Z3
     expression **)
