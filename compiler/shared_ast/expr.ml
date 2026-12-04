@@ -73,7 +73,7 @@ module Box = struct
   let lift_scope_vars = LiftScopeVars.lift_box
 end
 
-let bind vars e = Bindlib.bind_mvar vars (Box.lift e)
+let bind vars body = Bind { vars; body }
 
 let evar v mark = Mark.add mark (EVar v)
 let eexternal ~name mark = Mark.add mark (Bindlib.box (EExternal { name }))
@@ -86,16 +86,13 @@ let etupleaccess ~e ~index ~size =
 let earray args = Box.appn args @@ fun args -> EArray args
 let elit l mark = Mark.add mark (Bindlib.box (ELit l))
 
-let eabs binder pos tys mark =
-  Bindlib.box_apply (fun binder -> EAbs { binder; pos; tys }) binder, mark
+let eabs binder _pos tys mark =
+  Bindlib.box_apply (fun binder -> EAbs { binder; tys }) binder, mark
 
 let eabs_ghost binder tys mark =
   ( Bindlib.box_apply
       (fun binder ->
-        let pos =
-          List.init (Bindlib.mbinder_arity binder) (fun _ -> Pos.void)
-        in
-        EAbs { binder; pos; tys })
+        EAbs { binder; tys })
       binder,
     mark )
 
@@ -294,15 +291,42 @@ let runtime_to_pos rpos =
 
 (* - Traversal functions - *)
 
+let binder_elements (type e) (bnd: e binder): Var0.t array * e * Var0.Subst.t =
+  match bnd with
+  | Bind { vars; body } -> vars, body, Var0.Subst.empty
+  | Dirty { vars; body; subst } -> vars, body, subst
+
+let rec subst_step: type a. Var0.Subst.t -> ((a, 'm) gexpr as 'e) -> 'e =
+  fun subst e ->
+  match e with
+  | EAbs { binder; tys }, m ->
+    let vars, body, subst' = binder_elements binder in
+    let binder = Dirty { vars; body; subst = Var0.Subst.merge subst subst' } in
+    EAbs { binder; tys }, m
+  | EVar v, m -> EVar (Var0.Subst.apply subst v), m
+  | EAppOp { op; args; tys }, m ->
+    EAppOp { op; args = List.map (subst_step subst) args; tys }, m
+  | e ->
+    map ~f:(subst_step subst) e
+
+and unbind_subst: type a. ((a, 'm) gexpr as 'e) binder -> Var0.t array * 'e =
+  fun binder ->
+  let vars, body, subst = binder_elements binder in
+  let subst, vars = Array.fold_left_map Var0.refresh subst vars in
+  vars, subst_step subst body
+
 (* shallow map *)
-let map
-    (type a b)
-    ?(typ : typ -> typ = Fun.id)
-    ?op:(fop =
-        (fun _ -> invalid_arg "Expr.map"
-          : a Operator.t Mark.pos -> b Operator.t Mark.pos))
+and map: type a b .
+  ?typ : (typ -> typ) ->
+  ?op : (a Operator.t Mark.pos -> b Operator.t Mark.pos) ->
+  f:((a, 'm1) gexpr -> (b, 'm2) boxed_gexpr) ->
+  ((a, b, 'm1) base_gexpr, 'm2) marked ->
+  (b, 'm2) boxed_gexpr =
+  fun
+    ?(typ = Fun.id)
+    ?op:(fop = (fun _ -> invalid_arg "Expr.map"))
     ~(f : (a, 'm1) gexpr -> (b, 'm2) boxed_gexpr)
-    (e : ((a, b, 'm1) base_gexpr, 'm2) marked) : (b, 'm2) boxed_gexpr =
+    e ->
   let m = map_ty typ (Mark.get e) in
   match Mark.remove e with
   | ELit l -> elit l m
@@ -316,8 +340,8 @@ let map
   | EArray args -> earray (List.map f args) m
   | EVar v -> evar (Var.translate v) m
   | EExternal { name } -> eexternal ~name m
-  | EAbs { binder; pos; tys } ->
-    let vars, body = Bindlib.unmbind binder in
+  | EAbs { binder; tys } ->
+    let vars, body = unbind_subst binder in
     let body = f body in
     let binder = bind (Array.map Var.translate vars) body in
     let tys = List.map typ tys in
@@ -360,6 +384,11 @@ let map
 let rec map_top_down ~f e = map ~f:(map_top_down ~f) ~op:Fun.id (f e)
 let map_marks ~f e = map_top_down ~f:(Mark.map_mark f) e
 
+let unbind_nosubst: type a. ((a, 'm) gexpr as 'e) binder -> Var0.t array * 'e =
+  function
+  | Bind { vars; body } -> vars, body
+  | Dirty { vars; body; subst } -> vars, subst_step subst body
+
 (* Folds the given function on the direct children of the given expression. *)
 let shallow_fold
     (type a)
@@ -374,8 +403,8 @@ let shallow_fold
   | EApp { f = e; args; _ } -> acc |> f e |> lfold args
   | EAppOp { args; _ } -> acc |> lfold args
   | EArray args -> acc |> lfold args
-  | EAbs { binder; pos = _; tys = _ } ->
-    let _, body = Bindlib.unmbind binder in
+  | EAbs { binder; tys = _ } ->
+    let _, body = unbind_nosubst binder in
     acc |> f body
   | EIfThenElse { cond; etrue; efalse } -> acc |> f cond |> f etrue |> f efalse
   | ETuple args -> acc |> lfold args
@@ -430,8 +459,8 @@ let map_gather
     acc, earray args m
   | EVar v -> acc, evar (Var.translate v) m
   | EExternal { name } -> acc, eexternal ~name m
-  | EAbs { binder; pos; tys } ->
-    let vars, body = Bindlib.unmbind binder in
+  | EAbs { binder; tys } ->
+    let vars, body = unbind_subst binder in
     let acc, body = f body in
     let binder = bind (Array.map Var.translate vars) body in
     acc, eabs binder pos tys m
@@ -521,6 +550,25 @@ let map_gather
   | EBad -> acc, ebad m
 
 (* - *)
+
+let unbind2: type a.
+  ((a, 'm) gexpr as 'e) binder ->
+  ((a, 'm) gexpr as 'e) binder ->
+  Var0.t array * 'e * 'e
+  = fun b1 b2 ->
+    let vars1, body1, subst1 = binder_elements b1 in
+    let vars2, body2, subst2 = binder_elements b2 in
+    let vars, subst1, subst2 =
+      Seq.fold_left2 (fun (vars,subst1,subst2) v1 v2 ->
+          let v = Var0.refresh v1 in
+          (v::vars, Var0.Subst.add subst1 v1 v, Var0.Subst.add subst2 v2 v)
+        )
+        ([], subst1, subst2)
+        (Array.to_seq vars1) (Array.to_seq vars2)
+    in
+    (Array.of_list (List.rev vars)),
+    subst_step subst1 body1,
+    subst_step subst2 body2
 
 (** See [Bindlib.box_term] documentation for why we are doing that. *)
 let rec rebox (e : ('a any, 't) gexpr) = map ~f:rebox ~op:Fun.id e
@@ -638,9 +686,11 @@ and equal : type a. (a, 't) gexpr -> (a, 't) gexpr -> bool =
     s1 = s2 && equal e1 e2 && id1 = id2
   | EArray es1, EArray es2 -> equal_list es1 es2
   | ELit l1, ELit l2 -> equal_lit l1 l2
-  | ( EAbs { binder = b1; pos = _; tys = tys1 },
-      EAbs { binder = b2; pos = _; tys = tys2 } ) ->
-    Type.equal_list tys1 tys2 && Bindlib.eq_mbinder equal b1 b2
+  | ( EAbs { binder = b1; tys = tys1 },
+      EAbs { binder = b2; tys = tys2 } ) ->
+    Type.equal_list tys1 tys2 &&
+    let _, body1, body2 = unbind2 b1 b2 in
+    equal body1 body2
   | ( EApp { f = e1; args = args1; tys = tys1 },
       EApp { f = e2; args = args2; tys = tys2 } ) ->
     equal e1 e2 && equal_list args1 args2 && Type.equal_list tys1 tys2
@@ -730,10 +780,10 @@ let rec compare : type a. (a, _) gexpr -> (a, _) gexpr -> int =
     Bindlib.compare_vars v1 v2
   | EExternal { name = n1 }, EExternal { name = n2 } ->
     Mark.compare compare_external_ref n1 n2
-  | EAbs {binder=binder1; pos = _; tys=typs1},
-    EAbs {binder=binder2; pos = _; tys=typs2} ->
+  | EAbs {binder=binder1; tys=typs1},
+    EAbs {binder=binder2; tys=typs2} ->
     List.compare Type.compare typs1 typs2 @@< fun () ->
-    let _, e1, e2 = Bindlib.unmbind2 binder1 binder2 in
+    let _, e1, e2 = unbind2 binder1 binder2 in
     compare e1 e2
   | EIfThenElse {cond=i1; etrue=t1; efalse=e1},
     EIfThenElse {cond=i2; etrue=t2; efalse=e2} ->
@@ -837,7 +887,7 @@ let rec compare : type a. (a, _) gexpr -> (a, _) gexpr -> int =
 let rec free_vars : ('a, 't) gexpr -> Var.Set.t = function
   | EVar v, _ -> Var.Set.singleton v
   | EAbs { binder; _ }, _ ->
-    let vs, body = Bindlib.unmbind binder in
+    let vs, body = unbind_nosubst binder in
     Array.fold_right Var.Set.remove vs (free_vars body)
   | e -> shallow_fold (fun e -> Var.Set.union (free_vars e)) e Var.Set.empty
 (* Could also be done with [rebox] followed by [Bindlib.free_vars], if that
@@ -861,7 +911,7 @@ let rec free_vars_marked : ('a, 'm) gexpr -> 'm mark Var.Map.t
     = function
   | EVar v, m -> Var.Map.singleton v m
   | EAbs { binder; _ }, _ ->
-    let vs, body = Bindlib.unmbind binder in
+    let vs, body = unbind_nosubst binder in
     Array.fold_right Var.Map.remove vs (free_vars_marked body)
   | e ->
     shallow_fold
@@ -914,7 +964,7 @@ let rec size : type a. (a, 't) gexpr -> int =
     List.fold_left (fun acc arg -> acc + size arg) (1 + size f) args
   | EAppOp { args; _ } -> List.fold_left (fun acc arg -> acc + size arg) 2 args
   | EAbs { binder; _ } ->
-    let _, body = Bindlib.unmbind binder in
+    let _, body = unbind_nosubst binder in
     1 + size body
   | EIfThenElse { cond; etrue; efalse } ->
     1 + size cond + size etrue + size efalse
@@ -1031,8 +1081,8 @@ let thunk_term term =
 let empty_thunked_term mark = thunk_term (Bindlib.box EEmpty, mark)
 
 let unthunk_term_nobox = function
-  | EAbs { binder; tys = [(TLit TUnit, _)]; pos = _ }, _ ->
-    let _v, e = Bindlib.unmbind binder in
+  | EAbs { binder; tys = [(TLit TUnit, _)] }, _ ->
+    let _v, e = unbind_nosubst binder in
     e
   | _ -> invalid_arg "unthunk_term_nobox"
 
@@ -1056,10 +1106,10 @@ let rec seq_last_element = function
         {
           args = [_];
           tys = [(TLit TUnit, _)];
-          f = EAbs { binder; tys = [(TLit TUnit, _)]; pos = _ }, _;
+          f = EAbs { binder; tys = [(TLit TUnit, _)] }, _;
         },
       _ ) ->
-    let _, body = Bindlib.unmbind binder in
+    let _, body = unbind_nosubst binder in
     seq_last_element body
   | e -> e
 
@@ -1116,7 +1166,8 @@ let rec is_pure : type a. (a, 'm) gexpr -> bool =
   | EAppOp { op; args; _ } ->
     Operator.is_pure (Mark.remove op)
     && List.fold_left (fun acc e -> acc && is_pure e) true args
-  | EApp { f = EAbs { binder = _, body; _ }, _; args; _ } ->
+  | EApp { f = EAbs { binder; _ }, _; args; _ } ->
+    let _, body = unbind_nosubst binder in
     List.for_all is_pure args && is_pure body
   | EAbs _ -> true
   | EApp _ | EScopeCall _ | EAssert _ | EFatalError _ | EErrorOnEmpty _ -> false

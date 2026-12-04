@@ -16,6 +16,8 @@
 
 open Definitions
 
+type ('a, 'b) binder = ('a, 'b) Bindlib.binder
+
 type ('e, 'elt, 'last) t = ('e, 'elt, 'last) bound_list =
   | Last of 'last
   | Cons of 'elt * ('e, ('e, 'elt, 'last) t) binder

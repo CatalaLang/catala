@@ -130,7 +130,7 @@ let src_attr_name ppf = function
   | _ -> Format.pp_print_string ppf "attribute"
 
 let tvar ppf tv =
-  let name = Bindlib.name_of tv in
+  let name = TVar.name tv in
   let name =
     if name.[0] = '\'' then
       let num = String.sub name 1 (String.length name - 1) in
@@ -138,12 +138,12 @@ let tvar ppf tv =
     else name
   in
   Format.fprintf ppf "@{<bold;yellow><%s%s>@}" name
-    (if Global.options.debug then "_" ^ string_of_int (Bindlib.uid_of tv)
+    (if Global.options.debug then "_" ^ string_of_int (TVar.id tv)
      else "")
 
 let rec typ_gen :
     colors:Ocolor_types.color4 list ->
-    Bindlib.ctxt ->
+    _ ->
     Format.formatter ->
     typ ->
     unit =
@@ -205,7 +205,7 @@ let rec typ_gen :
   | TClosureEnv -> base_type fmt "closure_env"
   | TError -> base_type fmt "error"
 
-let typ ?(colors = colors) fmt ty = typ_gen ~colors Bindlib.empty_ctxt fmt ty
+let typ ?(colors = colors) fmt ty = typ_gen ~colors () fmt ty
 
 let lit (fmt : Format.formatter) (l : lit) : unit =
   match l with
@@ -597,8 +597,15 @@ module ExprGen (C : EXPR_PARAM) = struct
       | ELit l -> C.lit fmt l
       | EApp { f = EAbs _, _; _ } ->
         let rec pr bnd_ctx colors fmt = function
-          | EApp { f = EAbs { binder; pos = _; tys }, _; args; _ }, _ ->
-            let xs, body, bnd_ctx = Bindlib.unmbind_in bnd_ctx binder in
+          | EApp { f = EAbs { binder; tys }, _; args; _ }, _ ->
+            let xs, body =
+              let vars, body, subst =
+                match binder with
+                | Bind { vars; body } -> vars, body, Var0.Subst.empty
+                | Dirty { vars; body; subst } -> vars, body, subst
+              in
+              Array,fold_left_map Var0.refresh 
+ Expr.unbind_subst binder in
             let xs_tau = List.mapi (fun i tau -> xs.(i), tau) tys in
             let xs_tau_arg =
               let rec aux xs_tau args =
@@ -629,7 +636,7 @@ module ExprGen (C : EXPR_PARAM) = struct
         Format.pp_open_vbox fmt 0;
         pr bnd_ctx colors fmt e;
         Format.pp_close_box fmt ()
-      | EAbs { binder; pos = _; tys } ->
+      | EAbs { binder; tys } ->
         let xs, body, bnd_ctx = Bindlib.unmbind_in bnd_ctx binder in
         let expr = exprb bnd_ctx in
         let xs_tau =

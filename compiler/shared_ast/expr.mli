@@ -507,6 +507,10 @@ val is_pure : ('a, 'm) gexpr -> bool
 (** If [true], the expression is guaranteed not to have any side-effect
     (logging, possible failure, or debug print) *)
 
+val unbind_subst : (('a, 'm) gexpr as 'e) binder -> Var0.t array * 'e
+
+val unbind_nosubst : (('a, 'm) gexpr as 'e) binder -> Var0.t array * 'e
+
 (** {2 Low-level handling of boxed expressions} *)
 module Box : sig
   (** This module contains helper functions for Bindlib, and wrappers to use

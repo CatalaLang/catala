@@ -37,7 +37,7 @@ let rec equal_s (s1, s2 as subst) ty1 ty2 =
   | TVar tv1, TVar tv2 ->
     TVar.equal (TVar.Subst.apply s1 tv1) (TVar.Subst.apply s2 tv2)
   | TForAll (tv1, t1), TForAll (tv2, t2) ->
-    let v = TVar.refresh tv1 in
+    let v = TVar.dup tv1 in
     equal_s (TVar.Subst.add s1 tv1 v, TVar.Subst.add s2 tv2 v) t1 t2
   | TClosureEnv, TClosureEnv -> true
   | TError, TError -> true
@@ -69,7 +69,7 @@ let rec compare_s subst (ty1 : t) (ty2 : t) =
     TVar.compare (TVar.Subst.apply s1 tv1) (TVar.Subst.apply s2 tv2)
   | TForAll (tv1, t1), TForAll (tv2, t2) ->
     let s1, s2 = subst in
-    let v = TVar.refresh tv1 in
+    let v = TVar.dup tv1 in
     compare_s (TVar.Subst.add s1 tv1 v, TVar.Subst.add s2 tv2 v) t1 t2
   | TClosureEnv, TClosureEnv -> 0
   | TError, TError -> 0
@@ -176,10 +176,10 @@ let rec unifiable_s (s1, s2 as subst) (ty1 : t) (ty2 : t) =
   | (TVar tv1, _), ty2 -> not (Var.Set.mem (TVar.Subst.apply s1 tv1) (Var.Set.map (TVar.Subst.apply s2) (free_vars ty2)))
   | ty1, (TVar tv2, _) -> not (Var.Set.mem (TVar.Subst.apply s2 tv2) (Var.Set.map (TVar.Subst.apply s1) (free_vars ty1)))
   | (TForAll (tv1, ty1), _), ty2 ->
-    let v = TVar.refresh tv1 in
+    let v = TVar.dup tv1 in
     unifiable_s (TVar.Subst.add s1 tv1 v, s2) ty1 ty2
   | ty1, (TForAll (tv2, ty2), _) ->
-    let v = TVar.refresh tv2 in
+    let v = TVar.dup tv2 in
     unifiable_s (s1, TVar.Subst.add s2 tv2 v) ty1 ty2
   | (TLit l1, _), (TLit l2, _) -> equal_tlit l1 l2
   | (TTuple tys1, _), (TTuple tys2, _) -> unifiable_list_s subst tys1 tys2
