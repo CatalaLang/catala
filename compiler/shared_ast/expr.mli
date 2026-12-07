@@ -36,18 +36,14 @@ val rebox : ('a any, 'm) gexpr -> ('a, 'm) boxed_gexpr
 (** Rebuild the whole term, re-binding all variables and exposing free variables
 *)
 
-val evar : ('a, 'm) gexpr Var.t -> 'm mark -> ('a, 'm) boxed_gexpr
+val evar : var -> 'm mark -> ('a, 'm) boxed_gexpr
 
 val eexternal :
   name:external_ref Mark.pos ->
   'm mark ->
   (< explicitScopes : no ; .. >, 'm) boxed_gexpr
 
-val bind :
-  ('a, 'm) gexpr Var.t array ->
-  ('a, 'm) boxed_gexpr ->
-  (('a, 'm) naked_gexpr, ('a, 'm) gexpr) binder Bindlib.box
-
+val bind : var array -> ('a, 'm) boxed_gexpr -> ('a, 'm) gexpr binder box
 val etuple : ('a, 'm) boxed_gexpr list -> 'm mark -> ('a any, 'm) boxed_gexpr
 
 val etupleaccess :
@@ -61,17 +57,14 @@ val earray : ('a, 'm) boxed_gexpr list -> 'm mark -> ('a any, 'm) boxed_gexpr
 val elit : lit -> 'm mark -> ('a any, 'm) boxed_gexpr
 
 val eabs :
-  (('a, 'm) naked_gexpr, ('a, 'm) gexpr) Bindlib.mbinder Bindlib.box ->
+  ('a, 'm) gexpr binder box ->
   Pos.t list ->
   typ list ->
   'm mark ->
   ('a any, 'm) boxed_gexpr
 
 val eabs_ghost :
-  (('a, 'm) naked_gexpr, ('a, 'm) gexpr) Bindlib.mbinder Bindlib.box ->
-  typ list ->
-  'm mark ->
-  ('a any, 'm) boxed_gexpr
+  ('a, 'm) gexpr binder box -> typ list -> 'm mark -> ('a any, 'm) boxed_gexpr
 (** Same as [eabs] but without binders' positions *)
 
 val eapp :
@@ -367,27 +360,20 @@ val map_gather :
 
     See [Lcalc.closure_conversion] for a real-world example. *)
 
-val subst_vars : ('a, 'm) gexpr Var.Map.t -> ('a, 'm) gexpr -> ('a, 'm) gexpr
+val subst_vars :
+  ('a, 'm) gexpr boxed Var.Map.t -> ('a, 'm) gexpr -> ('a, 'm) gexpr boxed
 
 (** {2 Expression building helpers} *)
 
-val make_var : ('a, 'm) gexpr Var.t -> 'm mark -> ('a, 'm) boxed_gexpr
+val make_var : var -> 'm mark -> ('a, 'm) boxed_gexpr
 
 val make_abs :
-  ('a, 'm) gexpr Var.var Mark.pos list ->
+  var list ->
   ('a, 'm) boxed_gexpr ->
   typ list ->
   Pos.t ->
   ('a any, 'm) boxed_gexpr
 (** Warning: assumes no polymorphism, no type variables will be quantified *)
-
-val make_ghost_abs :
-  ('a, 'm) gexpr Var.var list ->
-  ('a, 'm) boxed_gexpr ->
-  typ list ->
-  Pos.t ->
-  ('a any, 'm) boxed_gexpr
-(** Same as [make_abs] without binders' positions *)
 
 val make_app :
   ('a any, 'm) boxed_gexpr ->
@@ -415,7 +401,7 @@ val unthunk_term_nobox : ('a any, 'm) gexpr -> ('a, 'm) gexpr
     raises Invalid_argument otherwise) *)
 
 val make_let_in :
-  ('a, 'm) gexpr Var.t Mark.pos ->
+  var ->
   typ ->
   ('a, 'm) boxed_gexpr ->
   ('a, 'm) boxed_gexpr ->
@@ -423,7 +409,7 @@ val make_let_in :
   ('a any, 'm) boxed_gexpr
 
 val make_multiple_let_in :
-  ('a, 'm) gexpr Var.var Mark.pos list ->
+  var list ->
   typ list ->
   ('a, 'm) boxed_gexpr list ->
   ('a, 'm) boxed_gexpr ->
@@ -507,8 +493,16 @@ val is_pure : ('a, 'm) gexpr -> bool
 (** If [true], the expression is guaranteed not to have any side-effect
     (logging, possible failure, or debug print) *)
 
-val unbind_subst : (('a, 'm) gexpr as 'e) binder -> Var0.t array * 'e
-val unbind_nosubst : (('a, 'm) gexpr as 'e) binder -> Var0.t array * 'e
+val unbind_subst : (('a, 'm) gexpr as 'e) binder -> var array * 'e
+(** Opens a binder with automatic substitution of bound variables with fresh
+    instances. The resulting expression may contain [Dirty] binders that require
+    further use of the [unbind] functions (rather than being matched on
+    directly) *)
+
+val unbind_nosubst : (('a, 'm) gexpr as 'e) binder -> var array * 'e
+(** Opens a binder without substitution (except possibly the one present in
+    pending [Dirty] binders). On clean binders, it is safe to directly match
+    with [Bind {vars; body}] instead. *)
 
 (** {2 Low-level handling of boxed expressions} *)
 module Box : sig
@@ -580,9 +574,8 @@ module Box : sig
 end
 
 val assert_closed : ('a any, 'm) gexpr Bindlib.box -> unit
-(** [assert_closed b] check there is no free variables in then [b] boxed term.
-    It raises an internal error if it not the case, printing all free variables.
-*)
+(** [assert_closed b] check there is no free variables in the term. It raises an
+    internal error if it is not the case, printing all free variables. *)
 
 val embed_value : decl_ctx -> ('a, 'm) gexpr -> Catala_runtime.Value.t
 (** Create a runtime-compatible typed value embedding from an expression that

@@ -24,7 +24,7 @@ end
 module Make (Arg : Arg) () : sig
   type t
 
-  val make : pos:Pos.t -> string -> t
+  val make : ?pos:Pos.t -> string -> t
   (** The position is expected to be the declaration or the first appearance of
       the variable *)
 

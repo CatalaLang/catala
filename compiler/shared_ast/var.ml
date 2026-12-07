@@ -46,7 +46,7 @@ module Make (Arg : Arg) () = struct
   module Set = Set.Make (M)
   module Map = Map.Make (M)
 
-  let make ~pos name = { id = fresh_id (); name; pos }
+  let make ?(pos = Pos.void) name = { id = fresh_id (); name; pos }
   let name x = x.name
   let id x = x.id
   let pos x = x.pos
