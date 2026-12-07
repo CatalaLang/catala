@@ -195,6 +195,7 @@ public final class CatalaMoney extends CatalaValue<CatalaMoney> {
 
     @Override
     public String toJSONString() {
-        return '"' + this.value.toString() + '"';
+        BigInteger[] unitsAndCents = this.value.divideAndRemainder(BigInteger.valueOf(100));
+        return String.format("\"%s%s.%02d\"", (this.value.signum() < 0 ? "-" : ""), unitsAndCents[0].abs(), unitsAndCents[1].abs());
     }
 }
