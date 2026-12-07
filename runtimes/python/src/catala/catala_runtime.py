@@ -431,7 +431,10 @@ class CatalaEnum(Value):
             )
 
     def to_json(self) -> str:
-        return "{" + json.dumps(self.code.label, ensure_ascii=False) + ":" + self.payload.to_json() + "}"
+        if isinstance(self.payload, Unit):
+            return json.dumps(self.code.label, ensure_ascii=False)
+        else:
+            return "{" + json.dumps(self.code.label, ensure_ascii=False) + ":" + self.payload.to_json() + "}"
 
 class Function[Targs, TRet](Value):
     __slots__ = ('value')
