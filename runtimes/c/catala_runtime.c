@@ -848,8 +848,9 @@ void catala_tojson (struct catala_buf buf, const catala_value x) {
     mpz_t units, cents;
     mpz_init(units), mpz_init(cents);
     mpz_tdiv_qr(units, cents, x.v, zconst_100);
+    mpz_abs(units, units);
     mpz_abs(cents, cents);
-    buf.printf("\"%Zd.%02Zd\"", units, cents);
+    buf.printf("\"%s%Zd.%02Zd\"", mpz_sgn((mpz_ptr)x.v) < 0 ? "-" : "", units, cents);
     return;
   }
   case DECIMAL: {
