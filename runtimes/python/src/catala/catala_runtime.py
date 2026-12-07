@@ -849,7 +849,7 @@ class Option[T: Value](Value):
         if self.value is None:
             return '"Absent"'
         else:
-            return ('{"Present":' + self.value.to_json() + "}")
+            return ('{"' + ("Présent" if lang == Lang.Fr else "Present") + '":' + self.value.to_json() + "}")
 
 # ============================
 # Constructors and conversions
