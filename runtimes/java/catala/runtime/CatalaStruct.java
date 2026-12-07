@@ -116,7 +116,8 @@ public class CatalaStruct extends CatalaValue<CatalaStruct> {
             if (i > 0) {
                 b.append(',');
             }
-            b.append('"').append(f.getName()).append("\":").append(value);
+            CatalaName name = f.getAnnotation(CatalaName.class);
+            b.append('"').append(name != null ? name.value() : f.getName()).append("\":").append(value);
         }
         return b.append('}').toString();
 

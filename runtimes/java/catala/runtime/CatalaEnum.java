@@ -89,7 +89,8 @@ public class CatalaEnum extends CatalaValue<CatalaEnum> {
             if (is_none) {
                 b.append('{');
             }
-            b.append('"').append(k.name()).append('"');
+            CatalaName name = k.getDeclaringClass().getField(k.name()).getAnnotation(CatalaName.class);
+            b.append('"').append(name != null ? name.value() : k.name()).append('"');
             if (v != null && !(v instanceof CatalaUnit)) {
                 b.append(':').append(v.toJSONString());
             }
