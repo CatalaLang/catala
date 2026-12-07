@@ -58,10 +58,10 @@ public final class CatalaPosition
     public String toJSONString() {
         StringBuilder b = new StringBuilder();
         java.util.function.BiConsumer<Integer, Integer> p_pos = (l, c) -> {
-            b.append("{\"line\":").append(l).append(", ")
+            b.append("{\"line\":").append(l).append(",")
                     .append("\"character\":").append(c).append("}");
         };
-        b.append("{ \"file\":\"").append(this.filename).append("\",\"start\":");
+        b.append("{\"file\":").append(jsonQuote(this.filename)).append(",\"start\":");
         p_pos.accept(this.startLine, this.startColumn);
         b.append(",\"end\":");
         p_pos.accept(this.endLine, this.endColumn);
