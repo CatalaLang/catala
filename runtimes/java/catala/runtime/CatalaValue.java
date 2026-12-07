@@ -15,6 +15,30 @@ public abstract class CatalaValue<T extends CatalaValue<?>> implements Comparabl
 
     public abstract String toJSONString();
 
+    /** Quotes a string as a JSON string literal. */
+    public static String jsonQuote(String s) {
+        StringBuilder b = new StringBuilder();
+        b.append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"' -> b.append("\\\"");
+                case '\\' -> b.append("\\\\");
+                case '\n' -> b.append("\\n");
+                case '\t' -> b.append("\\t");
+                case '\r' -> b.append("\\r");
+                default -> {
+                    if (c < 0x20) {
+                        b.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        b.append(c);
+                    }
+                }
+            }
+        }
+        return b.append('"').toString();
+    }
+
     /* static method cannot be overridden nor abstract: we must manually
        shadow them in the sub-classes */
     public static CatalaValue<?> fromJSONString(CatalaPosition p, String json) {
