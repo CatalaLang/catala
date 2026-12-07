@@ -205,14 +205,14 @@ public final class CatalaArray<T extends CatalaValue<?>> extends CatalaValue<Cat
     @Override
     public String toJSONString() {
         StringBuilder b = new StringBuilder();
-        b.append("[ ");
+        b.append('[');
         for (int i = 0; i < values.length; i++) {
             b.append(values[i].toJSONString());
             if (i < values.length - 1) {
-                b.append(", ");
+                b.append(',');
             }
         }
-        b.append(" ]");
+        b.append(']');
         return b.toString();
     }
 }

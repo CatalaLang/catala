@@ -87,14 +87,14 @@ public class CatalaEnum extends CatalaValue<CatalaEnum> {
             StringBuilder b = new StringBuilder();
             boolean is_none = v != null && !(v instanceof CatalaUnit);
             if (is_none) {
-                b.append("{ ");
+                b.append('{');
             }
             b.append('"').append(k.name()).append('"');
             if (v != null && !(v instanceof CatalaUnit)) {
-                b.append(": ").append(v.toJSONString());
+                b.append(':').append(v.toJSONString());
             }
             if (is_none) {
-                b.append(" }");
+                b.append('}');
             }
             return b.toString();
         } catch (IllegalAccessException | NoSuchFieldException e) {
