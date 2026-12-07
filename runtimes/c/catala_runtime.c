@@ -833,6 +833,23 @@ void catala_print (struct catala_buf buf, const catala_value x) {
     buf.printf("<poly>"); return;
   }
 }
+static void json_quote (struct catala_buf buf, const char* s) {
+  buf.printf("\"");
+  for (; *s; s++) {
+    switch (*s) {
+    case '"': buf.printf("\\\""); break;
+    case '\\': buf.printf("\\\\"); break;
+    case '\n': buf.printf("\\n"); break;
+    case '\t': buf.printf("\\t"); break;
+    case '\r': buf.printf("\\r"); break;
+    default:
+      if ((unsigned char)*s < 0x20) buf.printf("\\u%04x", (unsigned char)*s);
+      else buf.printf("%c", *s);
+    }
+  }
+  buf.printf("\"");
+}
+
 void catala_tojson (struct catala_buf buf, const catala_value x) {
   int i;
   switch (x.t.kind) {
@@ -865,8 +882,9 @@ void catala_tojson (struct catala_buf buf, const catala_value x) {
     return;
   case POSITION: {
     CATALA_POSITION pos = x.v;
-    buf.printf("\"%s:%d.%d-%d.%d\"",
-               pos->filename,
+    buf.printf("{\"file\":");
+    json_quote(buf, pos->filename);
+    buf.printf(",\"start\":{\"line\":%u,\"character\":%u},\"end\":{\"line\":%u,\"character\":%u}}",
                pos->start_line,
                pos->start_column,
                pos->end_line,
