@@ -80,8 +80,6 @@ public final class CatalaOption<T extends CatalaValue<?>> extends CatalaValue<Ca
 
     @Override
     public String toJSONString() {
-        // Warning: structures with optional fields should skip this function and
-        // print either nothing either directly the value skipping the enum repr
         if (this.isNone()) {
             return "\"Absent\"";
         } else {
