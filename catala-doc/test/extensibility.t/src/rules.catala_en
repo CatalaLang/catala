@@ -1,0 +1,8 @@
+> Module Rules
+> Using Types as T
+
+```catala
+declaration scope Check:
+  input p content T.Person
+  output ok content boolean
+```

@@ -1,0 +1,42 @@
+(include_subdirs unqualified)
+
+(rule
+ (target html_assets.ml)
+ (deps
+  targets/templates/page.html
+  targets/templates/style.css
+  targets/templates/site.js)
+ (action
+  (with-stdout-to
+   %{target}
+   (progn
+    (echo "let page_template = {catala_doc_asset|\n")
+    (cat targets/templates/page.html)
+    (echo "|catala_doc_asset}\n\nlet stylesheet = {catala_doc_asset|\n")
+    (cat targets/templates/style.css)
+    (echo "|catala_doc_asset}\n\nlet site_script = {catala_doc_asset|\n")
+    (cat targets/templates/site.js)
+    (echo "|catala_doc_asset}\n")))))
+
+(library
+ (name catala_doc)
+ (public_name catala.doc)
+ (modules
+  (:standard \ main))
+ (libraries
+  catala.surface
+  catala.catala_utils
+  sedlex
+  re
+  ubase
+  uucp
+  otoml
+  yojson
+  unix))
+
+(executable
+ (name main)
+ (public_name catala-doc)
+ (package catala)
+ (modules main)
+ (libraries catala_doc catala.catala_utils cmdliner re unix))

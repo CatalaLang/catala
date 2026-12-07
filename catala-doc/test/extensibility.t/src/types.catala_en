@@ -1,0 +1,6 @@
+> Module Types
+
+```catala
+declaration structure Person:
+  data age content integer
+```

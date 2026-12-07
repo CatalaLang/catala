@@ -1,0 +1,7 @@
+target = "html"
+src_dir = "src"
+out_dir = "site_out"
+export_metadata = true
+
+[i18n]
+source_file = "Origin:"

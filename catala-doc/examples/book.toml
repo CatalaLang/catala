@@ -1,0 +1,9 @@
+# Sample mdBook configuration for documentation generated with:
+#   catala-doc --target mdbook --out _build/doc
+
+[book]
+title = "Catala Documentation"
+src = "_build/doc"
+
+[build]
+build-dir = "_build/book"

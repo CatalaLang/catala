@@ -1,0 +1,12 @@
+> Module Rules
+
+*[APL]: Housing Benefit
+
+- **Housing benefit (APL)**
+
+```catala
+#[test]
+declaration scope Demo:
+  input amount content money
+  output ok content boolean
+```

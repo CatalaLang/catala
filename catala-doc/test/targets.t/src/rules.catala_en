@@ -1,0 +1,18 @@
+---
+status: Validated
+---
+> Module Rules
+> Using Types as T
+
+*[APL]: Housing Benefit
+
+See [[types|Types reference]] and [![Logo](logo.png "Site")](types).
+
+!!! tip
+    Check APL eligibility first.
+
+```catala
+declaration structure Application:
+  data applicant content T.Person
+  data history content list of T.Status
+```
