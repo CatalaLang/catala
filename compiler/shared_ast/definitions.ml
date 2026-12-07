@@ -167,8 +167,7 @@ type desugared =
   ; explicitScopes : yes
   ; defaultTerms : yes
   ; reifiedPos : no
-  ; custom : no
-  ; dirty_binders : no >
+  ; custom : no >
 (* Technically, desugared before name resolution has [syntacticNames: yes;
    resolvedNames: no], and after name resolution has the opposite; but the
    disambiguation being done by the typer, we don't encode this invariant at the
@@ -188,8 +187,7 @@ type scopelang =
   ; explicitScopes : yes
   ; defaultTerms : yes
   ; reifiedPos : no
-  ; custom : no
-  ; dirty_binders : no >
+  ; custom : no >
 
 type dcalc =
   < monomorphic : yes
@@ -202,8 +200,7 @@ type dcalc =
   ; explicitScopes : no
   ; defaultTerms : yes
   ; reifiedPos : no
-  ; custom : no
-  ; dirty_binders : no >
+  ; custom : no >
 
 type lcalc =
   < monomorphic : yes
@@ -216,8 +213,7 @@ type lcalc =
   ; explicitScopes : no
   ; defaultTerms : no
   ; reifiedPos : yes
-  ; custom : no
-  ; dirty_binders : no >
+  ; custom : no >
 
 type 'a any = < .. > as 'a
 (** ['a any] is 'a, but adds the constraint that it should be restricted to
@@ -231,8 +227,7 @@ type dcalc_lcalc_features =
   ; syntacticNames : no
   ; scopeVarStates : no
   ; scopeVarSimpl : no
-  ; explicitScopes : no
-  ; dirty_binders : no >
+  ; explicitScopes : no >
 (** Features that are common to Dcalc and Lcalc *)
 
 type ('d, 'r) dcalc_lcalc =
@@ -545,27 +540,18 @@ type 'a glocation =
     }
       -> < explicitScopes : yes ; .. > glocation
 
-module Var0 =
+module Var =
   Var.Make
     (struct
       let style = Ocolor_types.Bold
     end)
     ()
 
-(* Temporary compat place-holder *)
-module Var = struct
-  include Var0
-
-  type nonrec 'a var = t
-  type nonrec 'a t = t
-
-  let translate v = v
-end
-(* type 'a var = 'a Var.t *)
+type var = Var.t
 
 type 'e binder =
-  | Bind of { vars : Var0.t array; body : 'e }
-  | Dirty of { vars : Var0.t array; body : 'e; subst : Var0.Subst.t }
+  | Bind of { vars : var array; body : 'e }
+  | Dirty of { vars : var array; body : 'e; subst : Var.Subst.t }
       (** Appears during alpha-converting traversal: a pending substitution must
           be applied in order to open the binder *)
 
@@ -610,7 +596,7 @@ and ('a, 'b, 'm) base_gexpr =
     }
       -> ('a, < .. >, 'm) base_gexpr
   | EArray : ('a, 'm) gexpr list -> ('a, < .. >, 'm) base_gexpr
-  | EVar : ('a, 'm) naked_gexpr Bindlib.var -> ('a, _, 'm) base_gexpr
+  | EVar : var -> ('a, _, 'm) base_gexpr
   | EAbs : {
       binder : ('a, 'm) gexpr binder;
       tys : typ list;
@@ -723,13 +709,13 @@ and ('a, 'b, 'm) base_gexpr =
 (** Useful for errors and printing, for example *)
 type any_expr = AnyExpr : ('a, _) gexpr -> any_expr
 
-type ('a, 'm) boxed_gexpr = (('a, 'm) naked_gexpr Bindlib.box, 'm) marked
-(** The annotation is lifted outside of the box for expressions *)
+type 'a box = { e : 'a; free_vars : Var.Set.t }
+(** Anything with an attached set of free vars *)
+
+type ('a, 'm) boxed_gexpr = ('a, 'm) gexpr box
 
 type 'e boxed = ('a, 'm) boxed_gexpr constraint 'e = ('a, 'm) gexpr
-(** [('a, 'm) gexpr boxed] is [('a, 'm) boxed_gexpr]. The difference with
-    [('a, 'm) gexpr Bindlib.box] is that the annotations is outside of the box,
-    and can therefore be accessed without the need to resolve the box *)
+(** [('a, 'm) gexpr boxed] is [('a, 'm) boxed_gexpr]. *)
 
 (** {2 Higher-level program structure} *)
 
