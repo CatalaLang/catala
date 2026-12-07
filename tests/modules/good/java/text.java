@@ -58,7 +58,7 @@ public class Text {
 
         @Override
         public String toJSONString() {
-            return '"' + s + '"';
+            return CatalaValue.jsonQuote(s);
         }
 
         public static Text__1 fromJSONString(CatalaPosition p, String json) {
