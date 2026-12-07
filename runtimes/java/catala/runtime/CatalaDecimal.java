@@ -213,10 +213,14 @@ public final class CatalaDecimal extends CatalaValue<CatalaDecimal> {
 
     @Override
     public String toJSONString() {
-        try {
-            return "\"" + this.value.bigDecimalValue().toString() + "\"";
-        } catch (ArithmeticException e) {
-            return "\"" + this.value.getNumeratorAsInt() + "/" + this.value.getDenominatorAsInt() + "\"";
+        BigInteger n = this.value.getNumerator();
+        BigInteger d = this.value.getDenominator();
+        String sign = n.signum() * d.signum() < 0 ? "-" : "";
+        n = n.abs();
+        d = d.abs();
+        if (d.equals(BigInteger.ONE)) {
+            return "\"" + sign + n + "\"";
         }
+        return "\"" + sign + n + "/" + d + "\"";
     }
 }
