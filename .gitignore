@@ -9,6 +9,7 @@ result
 compiler/**/.merlin
 legifrance_oauth*
 *.html
+!catala-doc/src/targets/templates/*.html
 .vscode/
 .ninja_*
 node_modules/

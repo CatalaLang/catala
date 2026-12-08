@@ -17,6 +17,7 @@
 let render_title = Markdown_backend.frontmatter_title
 let render_badge = Markdown_backend.shields_badge
 let render_link = Markdown_backend.render_relative_link
+
 let render_image ~current_slug ~target_slug ~alt ~title ~is_icon =
   let base =
     Markdown_backend.render_relative_image ~current_slug ~target_slug ~alt
@@ -25,6 +26,7 @@ let render_image ~current_slug ~target_slug ~alt ~title ~is_icon =
   if is_icon then
     base ^ "{ style=\"width:1.15em;height:1.15em;vertical-align:-0.18em\" }"
   else base
+
 let render_toc () = "[TOC]"
 
 let indent_lines body =

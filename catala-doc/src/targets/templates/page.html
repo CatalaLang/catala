@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+{{styles}}
+</style>
+</head>
+<body>
+<header class="site-header">
+<button class="nav-toggle" id="catala-doc-nav-toggle" aria-label="Toggle navigation">&#9776;</button>
+{{breadcrumbs}}
+</header>
+<div class="site-layout">
+<aside class="site-sidebar" id="catala-doc-sidebar" data-root="{{rel_root}}" data-current="{{current_path}}">
+{{search}}<nav id="catala-doc-nav-tree" class="nav-tree" aria-label="Documentation navigation"></nav>
+</aside>
+<main class="site-main">
+{{main}}</main>
+</div>
+<script src="{{rel_root}}search-index.js"></script>
+<script>
+{{script}}
+</script>
+</body>
+</html>
