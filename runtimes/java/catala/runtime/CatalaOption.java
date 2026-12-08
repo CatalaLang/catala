@@ -81,9 +81,17 @@ public final class CatalaOption<T extends CatalaValue<?>> extends CatalaValue<Ca
     @Override
     public String toJSONString() {
         if (this.isNone()) {
-            return "\"Absent\"";
+            String absent = switch (CatalaGlobals.lang) {
+                case EN, FR -> "Absent";
+                case PL -> "Nieobecny";
+            };
+            return '"' + absent + '"';
         } else {
-            String present = CatalaGlobals.lang == CatalaGlobals.Language.FR ? "Pr\u00e9sent" : "Present";
+            String present = switch (CatalaGlobals.lang) {
+                case EN -> "Present";
+                case FR -> "Pr\u00e9sent";
+                case PL -> "Obecny";
+            };
             return String.format("{\"%s\":%s}", present, get().toJSONString());
         }
     }
