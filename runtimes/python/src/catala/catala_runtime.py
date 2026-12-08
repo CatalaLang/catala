@@ -178,8 +178,14 @@ class SourcePosition(Value):
                     self.end_column == other.end_column)
 
     def to_json(self) -> str:
-        return '{"file":"%s","start":{"line":%d,"character":%d},"end":{"line":%d,"character":%d}}' % (
-            self.filename, self.start_line, self.start_column, self.end_line, self.end_column
+        headings = (
+            ',"law_headings":[' +
+            ",".join(json.dumps(h, ensure_ascii=False) for h in self.law_headings) +
+            ']'
+        ) if self.law_headings else ''
+        return '{"file":%s,"start":{"line":%d,"character":%d},"end":{"line":%d,"character":%d}%s}' % (
+            json.dumps(self.filename, ensure_ascii=False), self.start_line, self.start_column, self.end_line, self.end_column,
+            headings
         )
 
 class CatalaError(Exception):
