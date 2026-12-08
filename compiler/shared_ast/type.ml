@@ -91,7 +91,7 @@ let rec compare (ty1 : t) (ty2 : t) =
 (* | TError, _ -> -1 *)
 (* | _, TError -> -1 *)
 
-let format = Print.typ
+let format = Print0.typ
 
 module Var = struct
   module Arg = struct
@@ -100,7 +100,7 @@ module Var = struct
     let equal = Bindlib.eq_vars
     let compare = Bindlib.compare_vars
     let hash = Bindlib.hash_var
-    let format = Print.tvar
+    let format ppf v = Print0.typ ppf (TVar v, Pos.void)
   end
 
   include Arg
