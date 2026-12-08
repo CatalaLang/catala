@@ -58,14 +58,9 @@ val elit : lit -> 'm mark -> ('a any, 'm) boxed_gexpr
 
 val eabs :
   ('a, 'm) gexpr binder box ->
-  Pos.t list ->
   typ list ->
   'm mark ->
   ('a any, 'm) boxed_gexpr
-
-val eabs_ghost :
-  ('a, 'm) gexpr binder box -> typ list -> 'm mark -> ('a any, 'm) boxed_gexpr
-(** Same as [eabs] but without binders' positions *)
 
 val eapp :
   f:('a, 'm) boxed_gexpr ->
@@ -493,6 +488,12 @@ val is_pure : ('a, 'm) gexpr -> bool
 (** If [true], the expression is guaranteed not to have any side-effect
     (logging, possible failure, or debug print) *)
 
+val stage_subst : Var.Subst.t -> (('a, 'm) gexpr as 'e) -> 'e
+(** Applies the given variable substitution to the expression. The substitution
+    is directly applied to variables, but staged on binders, so that a full
+    descent of the AST is not required, and this remains linear when applied
+    during a traversal. *)
+
 val unbind_subst : (('a, 'm) gexpr as 'e) binder -> var array * 'e
 (** Opens a binder with automatic substitution of bound variables with fresh
     instances. The resulting expression may contain [Dirty] binders that require
@@ -516,9 +517,8 @@ module Box : sig
       add the annotation outside of the box, and delay its injection (using
       [lift]) to when the parent term gets built. *)
 
-  val lift : ('a, 'm) boxed_gexpr -> ('a, 'm) gexpr Bindlib.box
-  (** Inject the annotation within the box, to use e.g. when a [gexpr box] is
-      required for building parent terms *)
+  val lift : ('a, 'm) boxed_gexpr -> ('a, 'm) gexpr boxed
+  (** Obsolete and present for temporary compat reasons ; this is the identity *)
 
   val app0 : ('a, 'm) naked_gexpr -> 'm mark -> ('a, 'm) boxed_gexpr
   (** The [app*] functions allow building boxed expressions using
@@ -573,7 +573,7 @@ module Box : sig
     ('a, 'm) boxed_gexpr
 end
 
-val assert_closed : ('a any, 'm) gexpr Bindlib.box -> unit
+val assert_closed : ('a any, 'm) gexpr box -> unit
 (** [assert_closed b] check there is no free variables in the term. It raises an
     internal error if it is not the case, printing all free variables. *)
 

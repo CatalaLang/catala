@@ -52,7 +52,7 @@ val map_scopes_env :
 val map_exprs :
   ?typ:(typ -> typ) ->
   f:('expr1 -> 'expr2 boxed) ->
-  varf:('expr1 Var.t -> 'expr2 Var.t) ->
+  varf:(var -> var) ->
   'expr1 program ->
   'expr2 program
 (** If [typ] is specified, definitions in [decl_ctx] are also processed *)
