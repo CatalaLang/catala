@@ -287,13 +287,22 @@ and generate_option_encoder ctx typ =
     | _ -> None
   in
   let inj_none _ = V (vtyp, None) in
+  (* The JSON names of the constructors are those of the program's language, as
+     printed by [Expr.embed_option]. The internal values above keep the English
+     names, which [convert_to_dcalc] and [convert_to_lcalc] match. *)
+  let json_absent, json_present =
+    match Runtime.Print.get_lang () with
+    | `En -> "Absent", "Present"
+    | `Fr -> "Absent", "Présent"
+    | `Pl -> "Nieobecny", "Obecny"
+  in
   union
     [
       case unit_encoding proj_none inj_none;
       case null proj_null inj_none;
-      case (make_constant "Absent") proj_none inj_none;
+      case (make_constant json_absent) proj_none inj_none;
       case
-        (obj1 (req "Present" (generate_encoder ctx typ)))
+        (obj1 (req json_present (generate_encoder ctx typ)))
         (function
           | V (Enum en, v) -> (
             match en.constr v with _, _, Some x -> Some x | _ -> None)
