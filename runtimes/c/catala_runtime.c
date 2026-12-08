@@ -1077,7 +1077,7 @@ const catala_type catala_type_optional(const catala_type ty) {
       break;
     case Catala_lang_Pl:
       ret.contents.tenum.name = "Opcjonalny";
-      ret.contents.tenum.cases[0].name = "Niobecny";
+      ret.contents.tenum.cases[0].name = "Nieobecny";
       ret.contents.tenum.cases[1].name = "Obecny";
       break;
   }
