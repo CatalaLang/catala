@@ -462,7 +462,7 @@ let rec lex_code (lexbuf : lexbuf) : token =
       lex_code lexbuf
   | "#[" -> ATTR_START
   | '"' -> lex_string (Buffer.create 73) lexbuf
-  | "##", Star any_but_eol, eol ->
+  | "##", (eol | ((' ' | '\t'), Star any_but_eol, eol)) ->
       (* Docstring comment: one token per line, holding the text of the line
          without the leading "##" and at most one space. Consecutive lines are
          joined back when the docstring is read (see [Shared_ast.Doc]). *)

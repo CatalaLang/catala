@@ -1582,15 +1582,21 @@ let process_use_item
   | ScopeUse suse -> (
     let pos = Mark.get suse.scope_use_name in
     match
-      Pos.get_attrs pos (function
-        | Src (_, _, pos) | Src_doc (_, _, pos) -> Some pos
-        | _ -> None)
+      ( Pos.get_attrs pos (function Src (_, _, pos) -> Some pos | _ -> None),
+        Pos.get_attrs pos (function
+          | Src_doc (_, _, pos) -> Some pos
+          | _ -> None) )
     with
-    | pos :: _ ->
+    | pos :: _, _ ->
       Message.error ~pos "%a" Format.pp_print_text
         "No attributes are allowed at this point. They should be put in front \
          of the scope declaration."
-    | [] -> process_scope_use ctxt suse)
+    | [], pos :: _ ->
+      Message.warning ~pos "%a" Format.pp_print_text
+        "Documentation is not handled at this point and will be ignored. It \
+         should be put on the scope declaration instead.";
+      process_scope_use ctxt suse
+    | [], [] -> process_scope_use ctxt suse)
 
 (** {1 API} *)
 
