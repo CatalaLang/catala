@@ -131,10 +131,9 @@ let elit l mark = box (ELit l, mark)
 
 (* The [_pos] argument is obsolete, its information should already be present in
    the variable bound un [binder] *)
-let eabs binder _pos tys mark =
+let eabs binder tys mark =
   Box.app1 binder (fun binder -> EAbs { binder; tys }) mark
 
-let eabs_ghost binder tys mark = eabs binder () tys mark
 let eapp ~f ~args ~tys = Box.app1n f args @@ fun f args -> EApp { f; args; tys }
 let eassert e1 = Box.app1 e1 @@ fun e1 -> EAssert e1
 let efatalerror e1 = Box.app0 @@ EFatalError e1
@@ -330,7 +329,7 @@ let binder_elements (type e) (bnd : e binder) : var array * e * Var.Subst.t =
   | Bind { vars; body } -> vars, body, Var.Subst.empty
   | Dirty { vars; body; subst } -> vars, body, subst
 
-let rec subst_step : type a m. Var.Subst.t -> ((a, m) gexpr as 'e) -> 'e =
+let rec stage_subst : type a m. Var.Subst.t -> ((a, m) gexpr as 'e) -> 'e =
  fun subst e ->
   match e with
   | EAbs { binder; tys }, m ->
@@ -339,14 +338,14 @@ let rec subst_step : type a m. Var.Subst.t -> ((a, m) gexpr as 'e) -> 'e =
     EAbs { binder; tys }, m
   | EVar v, m -> EVar (Var.Subst.apply subst v), m
   | EAppOp { op; args; tys }, m ->
-    EAppOp { op; args = List.map (subst_step subst) args; tys }, m
-  | e -> unbox (map ~f:(fun e -> box (subst_step subst e)) ~op:Fun.id e)
+    EAppOp { op; args = List.map (stage_subst subst) args; tys }, m
+  | e -> unbox (map ~f:(fun e -> box (stage_subst subst e)) ~op:Fun.id e)
 
 and unbind_subst : type a m. ((a, m) gexpr as 'e) binder -> var array * 'e =
  fun binder ->
   let vars, body, subst = binder_elements binder in
   let subst, vars = Array.fold_left_map Var.refresh subst vars in
-  vars, subst_step subst body
+  vars, stage_subst subst body
 
 (* shallow map *)
 and map : type a b m1 m2.
@@ -374,7 +373,7 @@ and map : type a b m1 m2.
     let vars, body = unbind_subst binder in
     let binder = bind vars (f body) in
     let tys = List.map typ tys in
-    eabs binder pos tys m
+    eabs binder tys m
   | EIfThenElse { cond; etrue; efalse } ->
     eifthenelse (f cond) (f etrue) (f efalse) m
   | ETuple args -> etuple (List.map f args) m
@@ -416,7 +415,7 @@ let map_marks ~f e = map_top_down ~f:(Mark.map_mark f) e
 let unbind_nosubst : type a. ((a, 'm) gexpr as 'e) binder -> var array * 'e =
   function
   | Bind { vars; body } -> vars, body
-  | Dirty { vars; body; subst } -> vars, subst_step subst body
+  | Dirty { vars; body; subst } -> vars, stage_subst subst body
 
 (* Folds the given function on the direct children of the given expression. *)
 let shallow_fold
@@ -492,7 +491,7 @@ let map_gather
     let vars, body = unbind_subst binder in
     let acc, body = f body in
     let binder = bind vars body in
-    acc, eabs binder pos tys m
+    acc, eabs binder tys m
   | EIfThenElse { cond; etrue; efalse } ->
     let acc1, cond = f cond in
     let acc2, etrue = f etrue in
@@ -595,8 +594,8 @@ let unbind2 : type a.
       ([], subst1, subst2) (Array.to_seq vars1) (Array.to_seq vars2)
   in
   ( Array.of_list (List.rev vars),
-    subst_step subst1 body1,
-    subst_step subst2 body2 )
+    stage_subst subst1 body1,
+    stage_subst subst2 body2 )
 
 (** Refreshes all bound variables and gathers free variables in the given term
 *)
@@ -1002,9 +1001,7 @@ let rec size : type a. (a, 't) gexpr -> int =
 
 let make_var v mark = evar v mark
 
-let make_abs m_xs e taus pos =
-  let mark_split v = Mark.get v, Mark.remove v in
-  let pos_xs, xs = List.map mark_split m_xs |> List.split in
+let make_abs xs e taus pos =
   let xs = Array.of_list xs in
   let mark =
     map_mark
@@ -1012,11 +1009,7 @@ let make_abs m_xs e taus pos =
       (fun ety -> Mark.add pos (TArrow (taus, ety)))
       (Mark.get e.e)
   in
-  eabs (bind xs e) pos_xs taus mark
-
-let make_ghost_abs xs e taus pos =
-  let xs = List.map (Mark.add Pos.void) xs in
-  make_abs xs e taus pos
+  eabs (bind xs e) taus mark
 
 let make_tuple el m0 =
   match el with
@@ -1089,7 +1082,7 @@ let make_erroronempty e =
 let thunk_term term =
   let pos = pos term.e in
   let silent = Var.fresh ~pos () in
-  make_abs [silent, Pos.void] term [TLit TUnit, pos] pos
+  make_abs [silent] term [TLit TUnit, pos] pos
 
 let empty_thunked_term mark = thunk_term (box (EEmpty, mark))
 
@@ -1110,7 +1103,7 @@ let rec make_seq = function
   | [e] -> e
   | e1 :: es ->
     let pos1 = pos e1.e in
-    let v = Var.fresh ~pos:pos1 (), pos1 in
+    let v = Var.fresh ~pos:pos1 () in
     let e2 = make_seq es in
     make_let_in v (TLit TUnit, pos1) e1 e2 (pos e2.e)
 
@@ -1162,7 +1155,7 @@ let etag_nobox
 let fun_id ?(var_name : string = "x") mark : ('a any, 'm) boxed_gexpr =
   let x = Var.make var_name ~pos:(mark_pos mark) in
   make_abs
-    [x, Pos.void]
+    [x]
     (evar x mark)
     [Type.any (mark_pos mark)]
     (mark_pos mark)
@@ -1212,7 +1205,7 @@ let detuplify_application args tys mkapp =
         List.init size (fun index ->
             etupleaccess ~e ~size ~index (Mark.get arg.e))
       in
-      make_let_in (Mark.ghost v)
+      make_let_in v
         (TTuple tys, pos arg.e)
         arg (mkapp args) (pos arg.e))
   | args, _ -> mkapp args

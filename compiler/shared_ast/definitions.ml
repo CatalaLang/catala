@@ -727,9 +727,9 @@ type 'e boxed = ('a, 'm) boxed_gexpr constraint 'e = ('a, 'm) gexpr
 
 (** A linked list, but with a binder for each element into the next:
     [x := let a = e1 in e2] is thus [Cons (e1, {a. Cons (e2, {x. Nil})})] *)
-type ('e, 'elt, 'last) bound_list =
+type ('elt, 'last) bound_list =
   | Last of 'last
-  | Cons of 'elt * ('e, ('e, 'elt, 'last) bound_list) Bindlib.binder
+  | Cons of 'elt * (('elt, 'last) bound_list) binder
 
 (** This kind annotation signals that the let-binding respects a structural
     invariant. These invariants concern the shape of the expression in the
@@ -753,7 +753,7 @@ type 'e scope_let = {
 
 type visibility = Private | Public
 
-type 'e scope_body_expr = ('e, 'e scope_let, 'e) bound_list
+type 'e scope_body_expr = ('e scope_let, 'e) bound_list
   constraint 'e = ('a any, _) gexpr
 (** A scope let-binding has all the information necessary to make a proper
     let-binding expression, plus an annotation for the kind of the let-binding
@@ -762,7 +762,7 @@ type 'e scope_body_expr = ('e, 'e scope_let, 'e) bound_list
 type 'e scope_body = {
   scope_body_input_struct : StructName.t;
   scope_body_output_struct : StructName.t;
-  scope_body_expr : ('e, 'e scope_body_expr) Bindlib.binder;
+  scope_body_expr : 'e scope_body_expr binder;
   scope_body_visibility : visibility;
 }
   constraint 'e = ('a any, _) gexpr
@@ -784,7 +784,7 @@ type 'e code_export = code_export_kind * 'e constraint 'e = ('a any, _) gexpr
 (** Contains the code for the call to registered test scopes (useful e.g. for
     crafting a "main" function) *)
 
-type 'e code_item_list = ('e, 'e code_item, 'e code_export list) bound_list
+type 'e code_item_list = ('e code_item, 'e code_export list) bound_list
 (* The bound_list is terminated with a list of code_exports. These are
    expressions that must contain the corresponding bound variables (so that
    Bindlib correctly understands them as being used), and, in the case of test

@@ -130,7 +130,7 @@ let src_attr_name ppf = function
   | _ -> Format.pp_print_string ppf "attribute"
 
 let tvar ppf tv =
-  let name = TVar.name tv in
+  let name = Bindlib.name_of tv in
   let name =
     if name.[0] = '\'' then
       let num = String.sub name 1 (String.length name - 1) in
@@ -138,10 +138,14 @@ let tvar ppf tv =
     else name
   in
   Format.fprintf ppf "@{<bold;yellow><%s%s>@}" name
-    (if Global.options.debug then "_" ^ string_of_int (TVar.id tv) else "")
+    (if Global.options.debug then "_" ^ string_of_int (Bindlib.uid_of tv) else "")
 
 let rec typ_gen :
-    colors:Ocolor_types.color4 list -> _ -> Format.formatter -> typ -> unit =
+  colors:Ocolor_types.color4 list ->
+  Bindlib.ctxt ->
+  Format.formatter ->
+  typ ->
+  unit =
  fun ~colors bctx fmt ty ->
   let typ_gen ?(colors = colors) ?(bctx = bctx) () = typ_gen ~colors bctx in
   let typ_with_parens ?(colors = colors) (fmt : Format.formatter) t =
@@ -193,13 +197,17 @@ let rec typ_gen :
     typ_gen () fmt t1;
     punctuation fmt "⟫"
   | TVar tv -> tvar fmt tv
-  | TForAll (tv, ty) ->
-    if Global.options.debug then Format.fprintf fmt "∀ %a .@ " tvar tv;
-    typ_gen ~bctx () fmt ty
+  | TForAll tb ->
+    let tvs, ty, bctx = Bindlib.unmbind_in bctx tb in
+    if Global.options.debug then
+      Format.fprintf fmt "∀ %a .@ "
+        (Format.pp_print_seq ~pp_sep:Format.pp_print_space tvar)
+        (Array.to_seq tvs);
+     typ_gen ~bctx () fmt ty
   | TClosureEnv -> base_type fmt "closure_env"
   | TError -> base_type fmt "error"
 
-let typ ?(colors = colors) fmt ty = typ_gen ~colors () fmt ty
+let typ ?(colors = colors) fmt ty = typ_gen ~colors Bindlib.empty_ctxt fmt ty
 
 let lit (fmt : Format.formatter) (l : lit) : unit =
   match l with
@@ -404,9 +412,9 @@ let runtime_error ppf err =
   Format.fprintf ppf "@{<red>%s@}" (Catala_runtime.error_to_string err)
 
 let var_debug fmt v =
-  Format.fprintf fmt "%s_%d" (Bindlib.name_of v) (Bindlib.uid_of v)
+  Format.fprintf fmt "%s_%d" (Var.name v) (Var.id v)
 
-let var fmt v = Format.pp_print_string fmt (Bindlib.name_of v)
+let var fmt v = Format.pp_print_string fmt (Var.name v)
 
 (* Define precedence levels for auto parentheses *)
 module Precedence = struct
@@ -519,7 +527,7 @@ end
 module type EXPR_PARAM = sig
   val bypass : Format.formatter -> ('a, 't) gexpr -> bool
   val operator : Format.formatter -> 'a operator -> unit
-  val var : Format.formatter -> ('a, 't) gexpr Var.t -> unit
+  val var : Format.formatter -> var -> unit
   val lit : Format.formatter -> lit -> unit
   val pre_map : ('a, 't) gexpr -> ('a, 't) gexpr
 end
@@ -913,7 +921,7 @@ let[@ocamlformat "disable"]
       (expr ~debug ()) sl.scope_let_expr
       keyword "in"
   in
-  let last = BoundList.iter ~f:print_scope_let b in
+  let last = Scope.iter ~f:print_scope_let b in
   Format.fprintf fmt "%a %a" keyword "return" (expr ~debug ()) last
 
 let scope_body ?(debug = false) fmt (n, l) : unit =
@@ -929,7 +937,7 @@ let scope_body ?(debug = false) fmt (n, l) : unit =
   let input_typ = TStruct scope_body_input_struct, Pos.void in
   let output_typ = TStruct scope_body_output_struct, Pos.void in
 
-  let x, body = Bindlib.unbind body in
+  let x, body = Expr.unbind_subst body in
 
   let () =
     Format.pp_open_vbox fmt 2;

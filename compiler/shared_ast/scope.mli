@@ -26,7 +26,6 @@ open Definitions
 val map_exprs_in_lets :
   ?typ:(typ -> typ) ->
   f:('expr1 -> 'expr2 boxed) ->
-  varf:('expr1 Var.t -> 'expr2 Var.t) ->
   'expr1 scope_body_expr ->
   'expr2 scope_body_expr Bindlib.box
 (** Usage
@@ -41,7 +40,6 @@ val map_exprs_in_lets :
 val map_exprs :
   ?typ:(typ -> typ) ->
   f:('expr1 -> 'expr2 boxed) ->
-  varf:('expr1 Var.t -> 'expr2 Var.t) ->
   'expr1 code_item_list ->
   'expr2 code_item_list Bindlib.box
 (** This is the main map visitor for all the expressions inside all the scopes

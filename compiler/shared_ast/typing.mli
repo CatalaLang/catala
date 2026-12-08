@@ -28,7 +28,7 @@ module Env : sig
       information included in [EAppOp] nodes. This is useful after
       monomorphisation, which changes the expected types for these operators. *)
 
-  val add_var : 'e Var.t -> typ -> 'e t -> 'e t
+  val add_var : var -> typ -> 'e t -> 'e t
   val add_toplevel_var : TopdefName.t -> typ -> 'e t -> 'e t
   val add_scope_var : ScopeVar.t -> typ -> 'e t -> 'e t
 
