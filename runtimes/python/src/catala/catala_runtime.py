@@ -847,9 +847,9 @@ class Option[T: Value](Value):
 
     def to_json(self) -> str:
         if self.value is None:
-            return '"Absent"'
+            return '"' + {Lang.En: "Absent", Lang.Fr: "Absent", Lang.Pl: "Nieobecny"}[lang] + '"'
         else:
-            return ('{"' + ("Présent" if lang == Lang.Fr else "Present") + '":' + self.value.to_json() + "}")
+            return ('{"' + {Lang.En: "Present", Lang.Fr: "Présent", Lang.Pl: "Obecny"}[lang] + '":' + self.value.to_json() + "}")
 
 # ============================
 # Constructors and conversions
