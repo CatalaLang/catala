@@ -147,6 +147,7 @@ class SourcePosition(Value):
     end_line: int
     start_column: int
     end_column: int
+    law_headings: List[str]
 
     def __new__(cls,
                 filename: str,
