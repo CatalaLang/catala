@@ -1,4 +1,4 @@
-# Or-patterns in match cases
+# Or-patterns
 
 ```catala-metadata
 declaration enumeration E:
@@ -13,9 +13,9 @@ declaration enumeration E:
 declaration scope S:
   internal values content list of E
   output no_binding content list of integer
-  output shared_binding content list of integer
   output swapped_binding content list of integer
   output with_wildcard content list of integer
+  output pattern_test content list of boolean
 ```
 
 ```catala
@@ -27,15 +27,8 @@ scope S:
     map each v among values to
       match v with pattern
       -- A or B: 1
-      -- C or D: 2
-      -- F or G: 3
-
-  definition shared_binding equals
-    map each v among values to
-      match v with pattern
-      -- A content x or B content x: x
-      -- C or D or F: 0
-      -- G: 100
+      -- C or D or F: 2
+      -- G: 3
 
   definition swapped_binding equals
     map each v among values to
@@ -47,8 +40,12 @@ scope S:
   definition with_wildcard equals
     map each v among values to
       match v with pattern
-      -- A content x or B content x: x
+      -- A or B: 1
       -- anything: 0
+
+  definition pattern_test equals
+    map each v among values to
+      v with pattern (A content x or B content x) and x > 1
 ```
 
 ```catala-test-cli
@@ -59,17 +56,9 @@ $ catala test-scope S
 │                1;
 │                2;
 │                2;
-│                3;
+│                2;
 │                3;
 │              ]
-│ shared_binding = [
-│                    1;
-│                    2;
-│                    0;
-│                    0;
-│                    0;
-│                    100;
-│                  ]
 │ swapped_binding = [
 │                     1;
 │                     2;
@@ -80,11 +69,19 @@ $ catala test-scope S
 │                   ]
 │ with_wildcard = [
 │                   1;
-│                   2;
+│                   1;
 │                   0;
 │                   0;
 │                   0;
 │                   0;
 │                 ]
+│ pattern_test = [
+│                  false;
+│                  true;
+│                  false;
+│                  false;
+│                  false;
+│                  false;
+│                ]
 └─
 ```
