@@ -26,7 +26,7 @@ val empty_ctx : decl_ctx
 val map_decl_ctx : f:(typ -> typ) -> decl_ctx -> decl_ctx
 
 val map_scopes :
-  f:(ScopeName.t -> 'e scope_body -> 'e scope_body Bindlib.box) ->
+  f:(ScopeName.t -> 'e scope_body -> 'e scope_body box) ->
   'e program ->
   'e program
 
@@ -36,12 +36,12 @@ val map_scopes_env :
     ('e boxed -> 'e boxed) ->
     ScopeName.t ->
     'e scope_body ->
-    'acc * 'e scope_body Bindlib.box) ->
+    'acc * 'e scope_body box) ->
   ?last:
     ('acc ->
     ('e boxed -> 'e boxed) ->
     'e code_export list ->
-    'e code_export list Bindlib.box) ->
+    'e code_export list box) ->
   init:'acc ->
   'e program ->
   'e program
@@ -52,7 +52,6 @@ val map_scopes_env :
 val map_exprs :
   ?typ:(typ -> typ) ->
   f:('expr1 -> 'expr2 boxed) ->
-  varf:(var -> var) ->
   'expr1 program ->
   'expr2 program
 (** If [typ] is specified, definitions in [decl_ctx] are also processed *)

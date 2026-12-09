@@ -488,6 +488,10 @@ val is_pure : ('a, 'm) gexpr -> bool
 (** If [true], the expression is guaranteed not to have any side-effect
     (logging, possible failure, or debug print) *)
 
+val binder_arity : 'a binder -> int
+
+val binder_elements : 'a binder -> var array * 'a * Var.Subst.t
+
 val stage_subst : Var.Subst.t -> (('a, 'm) gexpr as 'e) -> 'e
 (** Applies the given variable substitution to the expression. The substitution
     is directly applied to variables, but staged on binders, so that a full

@@ -34,6 +34,8 @@ val binder_elements : 'a binder -> var * 'a * Var.Subst.t
 
 val box_apply : ('a -> 'b) -> 'a box -> 'b box
 
+val box_apply2 : ('a -> 'b -> 'c) -> 'a box -> 'b box -> 'c box
+
 val box_list : 'a box list -> 'a list box
 
 val bind : var -> 'elt box -> 'elt binder box
@@ -47,10 +49,12 @@ module type Arg = sig
   val subst_last: Var.Subst.t -> 'e last -> 'e last
 end
 
-module Make(X: Arg): sig
+module type S = sig
 
-  type 'e elt = 'e X.elt
-  type 'e last = 'e X.last
+  type 'e elt
+    constraint 'e = ('a any, _) gexpr
+  type 'e last
+    constraint 'e = ('a any, _) gexpr
   type 'e t = ('e elt, 'e last) bound_list
 
   val cons :
@@ -133,3 +137,7 @@ module Make(X: Arg): sig
 
   val stage_subst : Var.Subst.t -> 'e t -> 'e t
 end
+
+module Make (X: Arg):
+  S with type 'e elt = 'e X.elt
+     and type 'e last = 'e X.last

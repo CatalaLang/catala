@@ -329,6 +329,9 @@ let binder_elements (type e) (bnd : e binder) : var array * e * Var.Subst.t =
   | Bind { vars; body } -> vars, body, Var.Subst.empty
   | Dirty { vars; body; subst } -> vars, body, subst
 
+let binder_arity = function
+  | Bind { vars; _ } | Dirty { vars; _ } -> Array.length vars
+
 let rec stage_subst : type a m. Var.Subst.t -> ((a, m) gexpr as 'e) -> 'e =
  fun subst e ->
   match e with
