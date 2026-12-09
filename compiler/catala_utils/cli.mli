@@ -33,8 +33,16 @@ val extensions : (string * backend_lang) list
 (** {2 CLI flags and options} *)
 
 val when_opt : when_enum Cmdliner.Arg.conv
-val lint_opt : lint Cmdliner.Arg.conv
+val lint_opt : lint list Cmdliner.Arg.conv
 val lint_name : lint -> string
+
+val enum_list :
+  ?sep:char ->
+  ?docv:string ->
+  (string * 'a list) list ->
+  'a list Cmdliner.Arg.Conv.t
+(** Cmdliner converter for a list of enumeration cases, with completion support.
+    ['a] must support polymorphic equality *)
 
 val all_lints : lint list
 (** All lints, [All] included *)

@@ -29,7 +29,6 @@ type backend_lang = [ `En | `Fr | `Pl ]
 
 (** Lints performed on desugared programs; [All] stands for all of them *)
 type lint =
-  | All
   | EmptyDefinition
   | IdenticalRules
   | StateIgnoresPrevious
@@ -127,5 +126,5 @@ val has_localised_stdlib : backend_lang -> bool
     false, the English stdlib must be used as fallback. *)
 
 val lint_setting : (lint * bool) list -> lint -> bool option
-(** [lint_setting settings l] is the last setting for [l] (or for [All]), or
-    [None] if neither is set *)
+(** [lint_setting settings l] is the last setting for [l], or [None] if neither
+    is set *)
