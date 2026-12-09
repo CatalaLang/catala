@@ -921,7 +921,7 @@ let[@ocamlformat "disable"]
       (expr ~debug ()) sl.scope_let_expr
       keyword "in"
   in
-  let last = Scope.iter ~f:print_scope_let b in
+  let last = Scope.ScopeLetList.iter ~f:print_scope_let b in
   Format.fprintf fmt "%a %a" keyword "return" (expr ~debug ()) last
 
 let scope_body ?(debug = false) fmt (n, l) : unit =
@@ -937,7 +937,7 @@ let scope_body ?(debug = false) fmt (n, l) : unit =
   let input_typ = TStruct scope_body_input_struct, Pos.void in
   let output_typ = TStruct scope_body_output_struct, Pos.void in
 
-  let x, body = Expr.unbind_subst body in
+  let x, body = Scope.ScopeLetList.unbind body in
 
   let () =
     Format.pp_open_vbox fmt 2;
@@ -1056,7 +1056,7 @@ let code_item_list ?(debug = false) fmt c =
       let name = Format.asprintf "%a" (if debug then var_debug else var) id in
       code_item ~debug name fmt item;
       Format.pp_print_cut fmt ())
-    fmt (BoundList.to_seq c);
+    fmt (Scope.CodeItemList.to_seq c);
   Format.pp_close_box fmt ()
 
 let program ?(debug = false) fmt p =
@@ -1227,7 +1227,7 @@ let rec s_expr : type a m.
       (operator_to_string (Mark.remove op))
       ppl args
   | EArray l -> pf fmt "Array(%a)" ppl l
-  | EVar v -> pf fmt "Var(%s#%d)" (Bindlib.name_of v) (Bindlib.uid_of v)
+  | EVar v -> pf fmt "Var(%s#%d)" (Var.name v) (Var.id v)
   | EAbs { binder; _ } ->
     let vars, e = Expr.unbind_subst binder in
     let vars : (a, m) gexpr list =

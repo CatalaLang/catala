@@ -27,6 +27,8 @@ let binder_elements = function
 
 let box_apply f box = { e = f box.e; free_vars = box.free_vars }
 
+let box_apply2 f box1 box2 = { e = f box1.e box2.e; free_vars = Var.Set.union box1.free_vars box2.free_vars }
+
 let box_list bl =
   List.fold_left (fun acc box -> { e = box.e :: acc.e; free_vars = Var.Set.union acc.free_vars box.free_vars }) { e = []; free_vars = Var.Set.empty } (List.rev bl)
 
@@ -44,7 +46,99 @@ module type Arg = sig
   val subst_last: Var.Subst.t -> 'e last -> 'e last
 end
 
-module Make(X: Arg) = struct
+module type S = sig
+
+  type 'e elt
+    constraint 'e = ('a any, _) gexpr
+  type 'e last
+    constraint 'e = ('a any, _) gexpr
+  type 'e t = ('e elt, 'e last) bound_list
+
+  val cons :
+    var ->
+    'e elt box ->
+    'e t box ->
+    'e t box
+
+  val unbind: 'e t binder -> var * 'e t
+
+  val to_seq : 'e t -> (var * 'e elt) Seq.t
+  (** Note that the boundlist terminator is ignored in the resulting sequence *)
+
+  val of_list :
+    (var * 'e elt box) list ->
+    last:'e last box ->
+    'e t box
+
+  val last : 'e t -> 'e last
+  val iter : f:(var -> 'e elt -> unit) -> 'e t -> 'e last
+  val find : f:('e elt -> 'a option) -> 'e t -> 'a
+
+  val fold_left :
+    f:('acc -> 'e elt -> var -> 'acc) ->
+    init:'acc ->
+    'e t ->
+    'acc * 'e last
+
+  val fold_right :
+    f:('e elt -> var -> 'acc -> 'acc) ->
+    init:('e last -> 'acc) ->
+    'e t ->
+    'acc
+
+  val fold_lr :
+    top:'dacc ->
+    down:(var -> 'e elt -> 'dacc -> 'dacc) ->
+    bottom:('e last -> 'dacc -> 'uacc) ->
+    up:(var -> 'e elt -> 'uacc -> 'uacc) ->
+    'e t ->
+    'uacc
+  (** Bi-directional fold: [down] accumulates downwards, starting from [top]; upon
+      reaching [last], [bottom] is called; then [up] accumulates on the way back
+      up *)
+
+  val map :
+    f:(var -> 'e1 elt -> var * 'e2 elt box) ->
+    last:('e1 last -> 'e2 last box) ->
+    'e1 t ->
+    'e2 t box
+
+  val map_last :
+    f:(var -> 'e1 elt -> var * 'e2 elt box) ->
+    last:('e1 last -> 'e2 t box) ->
+    'e1 t ->
+    'e2 t box
+  (** A more expressive version of [map] that allows extending the tail (e.g. to
+      append new elements) *)
+
+  val fold_map :
+    f:('ctx -> var -> 'e1 elt -> 'ctx * var * 'e2 elt box) ->
+    last:('ctx -> 'e1 last -> 'ret * 'e2 last box) ->
+    init:'ctx ->
+    'e1 t ->
+    'ret * 'e2 t box
+
+  val equal :
+    f:('e elt -> 'e elt -> bool) ->
+    last:('e last -> 'e last -> bool) ->
+    ('e t as 'l) ->
+    'l ->
+    bool
+
+  val compare :
+    f:('e elt -> 'e elt -> int) ->
+    last:('e last -> 'e last -> int) ->
+    ('e t as 'l) ->
+    'l ->
+    int
+
+  val stage_subst : Var.Subst.t -> 'e t -> 'e t
+end
+
+module Make(X: Arg) :
+  S with type 'e elt = 'e X.elt
+     and type 'e last = 'e X.last
+= struct
 
   type 'e elt = 'e X.elt
   type 'e last = 'e X.last

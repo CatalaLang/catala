@@ -21,13 +21,11 @@ type ('a, 'b, 'c, 'm) optimizations_ctx = { decl_ctx : decl_ctx }
 
 let binder_vars_used_at_most_once
     (binder :
-      ( (('a, 'b) dcalc_lcalc, ('a, 'b) dcalc_lcalc, 'm) base_gexpr,
-        (('a, 'b) dcalc_lcalc, 'm) gexpr )
-      Bindlib.mbinder) : bool =
+      ( (('a, 'b) dcalc_lcalc, 'm) gexpr ) binder) : bool =
   (* fast path: variables not used at all *)
   (* (not (Array.exists Fun.id (Bindlib.mbinder_occurs binder)))
    * || *)
-  let vars, body = Bindlib.unmbind binder in
+  let vars, body = Expr.unbind_nosubst binder in
   let credit = ref 14 in
   (* Raises [Exit] on either var used twice, or credit exhausted *)
   let rec used_vars (e : (('a, 'b) dcalc_lcalc, 'm) gexpr) =
@@ -58,17 +56,18 @@ let simplified_apply f args tys =
   | _, args when List.exists (fun e -> not (Expr.is_pure e)) args ->
     (* Do not inline unpure expressions *)
     EApp { f; args; tys }
-  | (EAbs { binder = vars, body; _ }, _), _
+  | (EAbs { binder; _ }, _), _
     when List.for_all
            (function (EVar _ | ELit _), _ -> true | _ -> false)
            args
          || binder_vars_used_at_most_once binder ->
+    let vars, body = Expr.unbind_nosubst binder in
     let vmap =
       Seq.fold_left2
-        (fun m v a -> Var.Map.add v a m)
+        (fun m v a -> Var.Map.add v (Expr.box a) m)
         Var.Map.empty (Array.to_seq vars) (List.to_seq args)
     in
-    Mark.remove (Expr.subst_vars vmap body)
+    Mark.remove (Expr.unbox (Expr.subst_vars vmap body))
   | _ -> EApp { f; args; tys }
 
 let literal_bool = function
@@ -133,9 +132,9 @@ let simplified_match enum_name match_arg cases mark =
           (fun cons case (seen_constrs, acc) ->
             match case with
             | EAbs ({ binder; _ } as eabs), m ->
-              let vars, body = Bindlib.unmbind binder in
+              let vars, body = Expr.unbind_subst binder in
               let seen_constrs, body = aux seen_constrs body in
-              let binder = Bindlib.unbox (Expr.bind vars (Expr.rebox body)) in
+              let binder = (Expr.bind vars (Expr.box body)).e in
               let m =
                 Expr.map_ty
                   (function
@@ -173,7 +172,7 @@ let rec optimize_expr : type a b c.
  fun ctx e ->
   (* We proceed bottom-up, first apply on the subterms *)
   let e = Expr.map ~f:(optimize_expr ctx) ~op:Fun.id e in
-  let mark = Mark.get e in
+  let mark = Mark.get e.e in
   (* Fixme: when removing enclosing expressions, it would be better if we were
      able to keep the inner position (see the division_by_zero test) *)
   (* Then reduce the parent node (this is applied through Box.apply, therefore
@@ -262,14 +261,14 @@ let rec optimize_expr : type a b c.
         let v =
           Var.make
             (match f2 with
-            | EAbs { binder; _ }, _ -> (Bindlib.mbinder_names binder).(0)
+            | EAbs { binder = Bind { vars; _ } | Dirty { vars; _ }; _ }, _ -> Var.name vars.(0)
             | _ -> "x")
         in
         let mty m =
           Expr.map_ty (function TArray ty, _ -> ty | _, pos -> Type.any pos) m
         in
         let x = Expr.evar v (mty (Mark.get ls)) in
-        Expr.make_ghost_abs [v]
+        Expr.make_abs [v]
           (Expr.eapp ~f:(Expr.box f1)
              ~args:[Expr.eapp ~f:(Expr.box f2) ~args:[x] ~tys:[xty] (mty m2)]
              ~tys:[yty] (mty mark))
@@ -279,7 +278,7 @@ let rec optimize_expr : type a b c.
       let mapl =
         Expr.eappop ~op
           ~args:[fg; Expr.box ls]
-          ~tys:[Expr.maybe_ty (Mark.get fg); lsty]
+          ~tys:[Expr.maybe_ty (Mark.get fg.e); lsty]
           mark
       in
       Mark.remove (Expr.unbox mapl)
@@ -308,9 +307,8 @@ let rec optimize_expr : type a b c.
       let fg =
         let v1, v2 =
           match f2 with
-          | EAbs { binder; _ }, _ ->
-            let names = Bindlib.mbinder_names binder in
-            Var.make names.(0), Var.make names.(1)
+          | EAbs { binder = Bind { vars; _ } | Dirty { vars; _ }; _ }, _ ->
+            Var.dup vars.(0), Var.dup vars.(1)
           | _ -> Var.make "x", Var.make "y"
         in
         let mty m =
@@ -318,7 +316,7 @@ let rec optimize_expr : type a b c.
         in
         let x1 = Expr.evar v1 (mty (Mark.get ls1)) in
         let x2 = Expr.evar v2 (mty (Mark.get ls2)) in
-        Expr.make_ghost_abs [v1; v2]
+        Expr.make_abs [v1; v2]
           (Expr.eapp ~f:(Expr.box f1)
              ~args:
                [
@@ -332,7 +330,7 @@ let rec optimize_expr : type a b c.
       let mapl =
         Expr.eappop ~op
           ~args:[fg; Expr.box ls1; Expr.box ls2]
-          ~tys:[Expr.maybe_ty (Mark.get fg); ls1ty; ls2ty]
+          ~tys:[Expr.maybe_ty (Mark.get fg.e); ls1ty; ls2ty]
           mark
       in
       Mark.remove (Expr.unbox mapl)
@@ -367,7 +365,7 @@ let optimize_expr :
   optimize_expr { decl_ctx } e
 
 let optimize_program (p : 'm program) : 'm program =
-  Program.map_exprs ~f:(optimize_expr p.decl_ctx) ~varf:(fun v -> v) p
+  Program.map_exprs ~f:(optimize_expr p.decl_ctx) p
 
 let test_iota_reduction_1 () =
   let x = Var.make "x" in
@@ -384,9 +382,9 @@ let test_iota_reduction_1 () =
     EnumConstructor.Map.of_list
       [
         ( consA,
-          Expr.eabs_ghost (Expr.bind [| x |] injC) [Type.any Pos.void] nomark );
+          Expr.eabs (Expr.bind [| x |] injC) [Type.any Pos.void] nomark );
         ( consB,
-          Expr.eabs_ghost (Expr.bind [| x |] injD) [Type.any Pos.void] nomark );
+          Expr.eabs (Expr.bind [| x |] injD) [Type.any Pos.void] nomark );
       ]
   in
   let matchA = Expr.ematch ~e:injA ~name:enumT ~cases nomark in
@@ -407,7 +405,7 @@ let cases_of_list l : ('a, 't) boxed_gexpr EnumConstructor.Map.t =
   @@ ListLabels.map l ~f:(fun (cons, f) ->
       let var = Var.make "x" in
       ( cons,
-        Expr.eabs_ghost
+        Expr.eabs
           (Expr.bind [| var |] (f var))
           [Type.any Pos.void]
           (Untyped { pos = Pos.void }) ))

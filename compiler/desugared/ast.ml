@@ -131,7 +131,7 @@ type rule = {
   rule_id : RuleName.t;
   rule_just : expr boxed;
   rule_cons : expr boxed;
-  rule_parameter : (expr Var.t Mark.pos * typ) list Mark.pos option;
+  rule_parameter : (var Mark.pos * typ) list Mark.pos option;
   rule_exception : exception_situation;
   rule_label : label_situation;
 }
