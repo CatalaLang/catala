@@ -22,3 +22,4 @@ in behavior visible for the end-users of the tooling.
   runtime: `from catala_runtime import *` no longer re-exports modules and
   helpers the runtime imports for itself (`json`, `math`, `copy`, `List`,
   `Callable`...); external Python modules must import them explicitly.
+* [#1176](https://github.com/CatalaLang/catala/pull/1176) Or-patterns

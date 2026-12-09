@@ -1,0 +1,45 @@
+# Motifs alternatifs
+
+```catala-metadata
+déclaration énumération E:
+  -- A contenu entier
+  -- B contenu entier
+  -- F
+
+#[test]
+déclaration champ d'application S:
+  interne valeurs contenu liste de E
+  résultat filtrage contenu liste de entier
+  résultat test_motif contenu liste de booléen
+```
+
+```catala
+champ d'application S:
+  définition valeurs égal à [A contenu 1; B contenu 2; F]
+
+  définition filtrage égal à
+    transforme chaque v parmi valeurs en
+      selon v sous forme
+      -- A contenu x ou B contenu x: x
+      -- F: 0
+
+  définition test_motif égal à
+    transforme chaque v parmi valeurs en
+      v sous forme (A ou F)
+```
+
+```catala-test-cli
+$ catala test-scope S
+┌─[RESULT]─ S ─
+│ filtrage = [
+│              1;
+│              2;
+│              0;
+│            ]
+│ test_motif = [
+│                vrai;
+│                faux;
+│                vrai;
+│              ]
+└─
+```
