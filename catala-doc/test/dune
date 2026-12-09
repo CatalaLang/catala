@@ -1,0 +1,4 @@
+(include_subdirs no)
+
+(cram
+ (deps %{bin:catala-doc} ../examples/check_drafts_hook.py))

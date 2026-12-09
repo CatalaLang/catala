@@ -1,0 +1,11 @@
+target = "html"
+src_dir = "custom_src"
+out_dir = "custom_out"
+
+[i18n]
+source_file = "Origin:"
+status_key = "State"
+admonition_legal = "Statutory text"
+
+[status]
+"under review" = "in-progress"

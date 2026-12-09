@@ -1,0 +1,17 @@
+# Sample MkDocs configuration for documentation generated with:
+#   catala-doc --target mkdocs --out _build/doc
+
+site_name: Catala Documentation
+docs_dir: _build/doc
+
+theme:
+  name: material
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences

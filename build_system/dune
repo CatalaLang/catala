@@ -45,7 +45,7 @@
 (rule
  (targets
   (dir cmdliner-support))
- (deps clerk.exe ../compiler/catala.exe)
+ (deps clerk.exe ../compiler/catala.exe ../catala-doc/src/main.exe)
  (action
   (ignore-stdout
    (progn
@@ -55,7 +55,13 @@
      tool-support
      ../compiler/catala.exe:catala
      cmdliner-support)
-    (run cmdliner install tool-support ./clerk.exe:clerk cmdliner-support)))))
+    (run cmdliner install tool-support ./clerk.exe:clerk cmdliner-support)
+    (run
+     cmdliner
+     install
+     tool-support
+     ../catala-doc/src/main.exe:catala-doc
+     cmdliner-support)))))
 
 ;; Installing the whole share dir at once would break because the package
 ;; catala-js independently uses (section share)

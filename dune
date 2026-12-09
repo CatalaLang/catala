@@ -1,4 +1,4 @@
-(dirs runtimes compiler build_system tests tests-extra stdlib)
+(dirs runtimes compiler build_system catala-doc tests tests-extra stdlib)
 
 (data_only_dirs syntax_highlighting)
 
@@ -52,7 +52,7 @@
 
 (alias
  (name exec)
- (deps compiler/catala.exe build_system/clerk.exe))
+ (deps compiler/catala.exe build_system/clerk.exe catala-doc/src/main.exe))
 
 ;; This alias contains the minimum requirements to run the tests. It's lighter than building @install which includes the (long) compilation of `catala.js`
 
@@ -68,6 +68,7 @@
  (deps
   %{bin:catala}
   %{bin:clerk}
+  %{bin:catala-doc}
   (alias compiler/plugins/plugins)))
 
 ;; This garbles Clerk output, prefer to run from Makefile

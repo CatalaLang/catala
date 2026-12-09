@@ -1,0 +1,10 @@
+> Module Types
+
+```catala
+declaration enumeration Status:
+  -- Active
+  -- Inactive
+
+declaration structure Person:
+  data status content Status
+```
