@@ -659,9 +659,9 @@ let rec handle_assert : type d r.
     in
     (match Mark.remove partially_evaluated_pred with
     | ELit (LBool false) ->
-      let bt = Printexc.get_raw_backtrace () in
       if Global.options.no_fail_on_assert then Message.warning ~pos "%t." msg
-      else if Global.options.trace <> None then
+      else if Global.trace_enabled () then
+        let bt = Printexc.get_raw_backtrace () in
         let msg = Format.asprintf "%t" msg in
         (* We raise a runtime error so that the trace builder catches
            its expected type of error. *)
@@ -671,7 +671,7 @@ let rec handle_assert : type d r.
       else Message.delayed_error ~kind:AssertFailure () ~pos "%t." msg
     | _ ->
       (if Global.options.no_fail_on_assert then Message.warning
-       else if Global.options.trace <> None then
+       else if Global.trace_enabled () then
          let bt = Printexc.get_raw_backtrace () in
          let msg = Format.asprintf "%t" msg in
          (* We raise a runtime error so that the trace builder catches
@@ -846,7 +846,7 @@ let rec evaluate_expr : type d r.
           if Global.options.debug then Format.fprintf ppf ":@ %a" Expr.format e
           else ())
         e1)
-  | EAppOp { op = Tag t, _; args = [e]; _ } when Global.options.trace <> None ->
+  | EAppOp { op = Tag t, _; args = [e]; _ } when Global.trace_enabled () ->
     let pos = Expr.pos e in
     let kind = tag_to_runtime t in
     Runtime.with_trace ~embed:(Expr.embed_value ctx) kind
@@ -1019,23 +1019,32 @@ let evaluate_expr_trace : type d r.
     Global.backend_lang ->
     ScopeName.t ->
     ((d, r, yes) interpr_kind, 't) gexpr ->
-    ((d, r, yes) interpr_kind, 't) gexpr =
+    ((d, r, yes) interpr_kind, 't) gexpr * Runtime.trace =
  fun ?on_expr ?(disable_trace = false) ctx lang s e ->
   Fun.protect
     (fun () ->
       let f () = evaluate_expr ?on_expr ctx lang e in
-      if (not disable_trace) && Global.options.trace <> None then
+      if (not disable_trace) && Global.trace_enabled () then
         let scope_pos = Expr.pos_to_runtime (snd (ScopeName.get_info s)) in
         (* [ScopeCall] tags are defined at call-sites, we must add an
-            artificial one here. *)
-        Runtime.with_trace ~embed:(Expr.embed_value ctx)
-          (ScopeCall { name = ScopeName.original_base s; decl_pos = scope_pos })
-          scope_pos f
-      else f ())
+        artificial one here. *)
+        let scope_name = ScopeName.original_base s in
+        let expr =
+          Runtime.with_trace ~embed:(Expr.embed_value ctx)
+            (ScopeCall { name = scope_name; decl_pos = scope_pos })
+            scope_pos f
+        in
+        expr, Runtime.retrieve_trace ()
+      else f (), [])
     ~finally:(fun () ->
       match Global.options.trace with
-      | None -> ()
-      | Some _ when disable_trace -> ()
+      | None ->
+        (* Trace events may still have been collected for trace assertions *)
+        if Global.trace_enabled () then Runtime.reset_trace ()
+      | Some _ when disable_trace ->
+        (* Nothing is dumped, but trace events were still collected in the
+           global state *)
+        Runtime.reset_trace ()
       | Some (lazy ppf) ->
         let trace = Runtime.retrieve_trace () in
         let output_trace ppf =
@@ -1045,7 +1054,32 @@ let evaluate_expr_trace : type d r.
         in
         Fun.protect
           (fun () -> output_trace ppf)
-          ~finally:(fun () -> Format.pp_print_flush ppf ()))
+          ~finally:(fun () ->
+            Format.pp_print_flush ppf ();
+            Runtime.reset_trace ()))
+
+let evaluate_expr_safe_with_trace : type d r.
+    ?on_expr:(((d, r, yes) interpr_kind, 'm) gexpr -> unit) ->
+    ?disable_trace:bool ->
+    decl_ctx ->
+    Global.backend_lang ->
+    ScopeName.t ->
+    ((d, r, yes) interpr_kind, 't) gexpr ->
+    ((d, r, yes) interpr_kind, 't) gexpr * Runtime.trace =
+ fun ?on_expr ?disable_trace ctx lang s e ->
+  try
+    let r, trace = evaluate_expr_trace ?on_expr ?disable_trace ctx lang s e in
+    Message.report_delayed_errors_if_any ();
+    r, trace
+  with Runtime.Error (err, rpos, note) ->
+    Message.error
+      ~extra_pos:(List.map (fun rp -> "", Expr.runtime_to_pos rp) rpos)
+      "@[<v>@[<hov>During evaluation:@ %a.@]%t@]" Format.pp_print_text
+      (Runtime.error_message err)
+      (fun ppf ->
+        match note with
+        | None -> ()
+        | Some n -> Format.fprintf ppf "@,@[<hov>%a@]" Format.pp_print_text n)
 
 let evaluate_expr_safe : type d r.
     ?on_expr:(((d, r, yes) interpr_kind, 'm) gexpr -> unit) ->
@@ -1056,19 +1090,7 @@ let evaluate_expr_safe : type d r.
     ((d, r, yes) interpr_kind, 't) gexpr ->
     ((d, r, yes) interpr_kind, 't) gexpr =
  fun ?on_expr ?disable_trace ctx lang s e ->
-  try
-    let r = evaluate_expr_trace ?on_expr ?disable_trace ctx lang s e in
-    Message.report_delayed_errors_if_any ();
-    r
-  with Runtime.Error (err, rpos, note) ->
-    Message.error
-      ~extra_pos:(List.map (fun rp -> "", Expr.runtime_to_pos rp) rpos)
-      "@[<v>@[<hov>During evaluation:@ %a.@]%t@]" Format.pp_print_text
-      (Runtime.error_message err)
-      (fun ppf ->
-        match note with
-        | None -> ()
-        | Some n -> Format.fprintf ppf "@,@[<hov>%a@]" Format.pp_print_text n)
+  fst (evaluate_expr_safe_with_trace ?on_expr ?disable_trace ctx lang s e)
 
 (* Typing shenanigan to add custom terms to the AST type. *)
 let addcustom e =
@@ -1197,7 +1219,7 @@ let interpret_program_lcalc ?input p s :
 
 (** {1 API} *)
 let interpret_program_dcalc ?input ?on_expr p s :
-    (Uid.MarkedString.info * ('a, 'm) gexpr) list =
+    (Uid.MarkedString.info * ('a, 'm) gexpr) list * Runtime.trace =
   let ctx = p.decl_ctx in
   let e = Expr.unbox (Program.to_expr p s) in
   match
@@ -1227,12 +1249,14 @@ let interpret_program_dcalc ?input ?on_expr p s :
         (Expr.pos e)
     in
     match
-      evaluate_expr_safe ?on_expr ctx p.lang s (Expr.unbox to_interpret)
+      evaluate_expr_safe_with_trace ?on_expr ctx p.lang s
+        (Expr.unbox to_interpret)
     with
-    | EStruct { fields; _ }, _ ->
-      List.map
-        (fun (fld, e) -> StructField.get_info fld, e)
-        (StructField.Map.bindings fields)
+    | (EStruct { fields; _ }, _), trace ->
+      ( List.map
+          (fun (fld, e) -> StructField.get_info fld, e)
+          (StructField.Map.bindings fields),
+        trace )
     | _ ->
       Message.error ~pos:(Expr.pos e) ~internal:true "%a" Format.pp_print_text
         "The interpretation of a program should always yield a struct \
@@ -1248,6 +1272,7 @@ let interpret_program_dcalc_with_coverage
     (p : (dcalc, 'm) gexpr program)
     scope :
     (Uid.MarkedString.info * ((yes, no, yes) interpr_kind, 'm) gexpr) list
+    * Runtime.trace
     * Coverage.coverage_map =
   let reachable_map =
     (* Mark program positions as unreached *)
@@ -1262,7 +1287,7 @@ let interpret_program_dcalc_with_coverage
          later on *)
     | _ -> coverage_map := Coverage.reached_pos (Expr.pos e) scope !coverage_map
   in
-  let r = interpret_program_dcalc ~on_expr p scope in
+  let r, trace = interpret_program_dcalc ~on_expr p scope in
   Option.iter
     (fun (stdlib_dir : Global.raw_file) ->
       let stdlib_dir = Global.options.path_rewrite stdlib_dir in
@@ -1279,7 +1304,7 @@ let interpret_program_dcalc_with_coverage
       merge_with_reachable_positions ~reachable:reachable_map
         ~reached:!coverage_map)
   in
-  r, coverage
+  r, trace, coverage
 
 let interpret_program_dcalc ?input p s = interpret_program_dcalc ?input p s
 
@@ -1287,11 +1312,20 @@ let interpret_program_dcalc ?input p s = interpret_program_dcalc ?input p s
    external functions), straying away from the DCalc and LCalc ASTS. [addcustom]
    and [delcustom] are needed to expand and shrink the type of the terms to
    reflect that. *)
+(* This entry point is used for evaluations performed at compile-time (constant
+   folding in [Optimizations], and the computation by [Autotest] of the values
+   embedded in the generated test programs). Tracing is disabled: these are not
+   executions of the program, and their traces would otherwise be dumped to the
+   [--trace] destination, polluting the compiler output. *)
 let evaluate_expr ctx lang e =
   Fun.protect ~finally:Runtime.reset_trace
   @@ fun () ->
   let dummy_scope = ScopeName.fresh [] ("dummy", Pos.void) in
-  evaluate_expr_safe ctx lang dummy_scope (addcustom e)
+  evaluate_expr_safe ~disable_trace:true ctx lang dummy_scope (addcustom e)
+
+let evaluate_expr_with_trace ctx lang s e =
+  Fun.protect ~finally:Runtime.reset_trace
+  @@ fun () -> evaluate_expr_safe_with_trace ctx lang s (addcustom e)
 
 let loaded_modules = Hashtbl.create 17
 

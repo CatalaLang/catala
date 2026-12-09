@@ -545,6 +545,7 @@ type lsp_error_kind =
   | Generic
   | Warning
   | AssertFailure
+  | TraceCheckFails
 
 type lsp_error = {
   kind : lsp_error_kind;

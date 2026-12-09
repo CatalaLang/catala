@@ -1722,6 +1722,19 @@ let process_assert
      messages, it is only a reference to designate the assertion instead of its
      expression. *)
   let assertion_name =
+    let pos = Name_resolution.translate_pos Assertion pos in
+    let pos =
+      Pos.attrs pos
+      |> List.map (function
+        | Name_resolution.TraceCheck (path, e) ->
+          let e = translate_expr (Some scope_uid) None ctxt Ident.Map.empty e in
+          if not (Bindlib.is_closed (Mark.remove e)) then
+            Message.error ~pos:(Expr.pos e)
+              "Invalid trace assertion value: only constants are allowed";
+          Ast.TraceCheck (path, Expr.unbox e)
+        | attr -> attr)
+      |> Pos.set_attrs pos
+    in
     Ast.AssertionName.fresh
       ("assert", Name_resolution.translate_pos Assertion pos)
   in
@@ -2139,7 +2152,6 @@ let translate_program
       scope_sub_scopes;
       scope_defs = init_scope_defs ctxt s_context;
       scope_assertions = Ast.AssertionName.Map.empty;
-      scope_meta_assertions = [];
       scope_options = [];
       scope_uid = s_uid;
       scope_visibility = s_context.Name_resolution.scope_visibility;
