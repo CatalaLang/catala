@@ -307,6 +307,15 @@ val map :
 
     The [op] argument must be specified for the [EAppOp] case to be handled. *)
 
+val map_unboxed :
+  ?typ:(typ -> typ) ->
+  ?op:('a operator Mark.pos -> 'b operator Mark.pos) ->
+  f:(('a, 'm1) gexpr -> ('b, 'm2) gexpr) ->
+  (('a, 'b, 'm1) base_gexpr, 'm2) marked ->
+  ('b, 'm2) gexpr
+(** Similar to [map], but doesn't keep track of free variables and handles
+    unboxed types directly *)
+
 val map_top_down :
   f:(('a, 'm1) gexpr -> (('a, 'm1) naked_gexpr, 'm2) marked) ->
   ('a, 'm1) gexpr ->
@@ -354,9 +363,6 @@ val map_gather :
     ]}
 
     See [Lcalc.closure_conversion] for a real-world example. *)
-
-val subst_vars :
-  ('a, 'm) gexpr boxed Var.Map.t -> ('a, 'm) gexpr -> ('a, 'm) gexpr boxed
 
 (** {2 Expression building helpers} *)
 
@@ -508,6 +514,14 @@ val unbind_nosubst : (('a, 'm) gexpr as 'e) binder -> var array * 'e
 (** Opens a binder without substitution (except possibly the one present in
     pending [Dirty] binders). On clean binders, it is safe to directly match
     with [Bind {vars; body}] instead. *)
+
+val subst_vars :
+  ('a, 'm) gexpr Var.Map.t -> ('a, 'm) gexpr -> ('a, 'm) gexpr
+
+val subst_binder : (('a, 'm) gexpr as 'e) binder -> 'e array -> 'e
+(** Substitutes the variables of a binder. Complexity is O(n) in the size of the
+    binder body. Raises an internal error if the size of the array doesn't match
+    the arity of the binder *)
 
 (** {2 Low-level handling of boxed expressions} *)
 module Box : sig

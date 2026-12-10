@@ -51,21 +51,8 @@ module RuleExpressionsMap = Map.Make (struct
   type t = rule
 
   let compare x y =
-    let xj, xj_mark = x.rule_just in
-    let yj, yj_mark = y.rule_just in
-    let just =
-      Bindlib.unbox
-        (Bindlib.box_apply2
-           (fun xj yj -> Expr.compare (xj, xj_mark) (yj, yj_mark))
-           xj yj)
-    in
-    if just = 0 then
-      let xc, xc_mark = x.rule_cons in
-      let yc, yc_mark = y.rule_cons in
-      Bindlib.unbox
-        (Bindlib.box_apply2
-           (fun xc yc -> Expr.compare (xc, xc_mark) (yc, yc_mark))
-           xc yc)
+    let just = Expr.compare x.rule_just.e y.rule_just.e in
+    if just = 0 then Expr.compare x.rule_cons.e y.rule_cons.e
     else just
 
   let format ppf r = RuleName.format ppf r.rule_id
@@ -85,7 +72,7 @@ let detect_identical_rules (p : program) : unit =
                       ( "",
                         Pos.overwrite_law_info
                           (snd (RuleName.get_info rule.rule_id))
-                          (Pos.get_law_info (Expr.pos rule.rule_just)) )
+                          (Pos.get_law_info (Expr.pos rule.rule_just.e)) )
                     in
                     match l with None -> Some [x] | Some l -> Some (x :: l))
                   rules_seen)
@@ -291,37 +278,35 @@ let detect_dead_code deps (p : program) : unit =
 let detect_unused_local_variables (p : program) : unit =
   Ast.fold_exprs
     ~f:(fun () e ->
-      let rec aux e =
-        (match Mark.remove e with
-        | EApp { f = EAbs { binder; pos; _ }, _; _ } ->
-          let effect_only =
+      let rec aux = function
+        | EVar v, _ -> Var.Set.singleton v
+        | EApp { f = EAbs { binder; _ }, _; _ }, _ ->
+          let vars, body = Expr.unbind_nosubst binder in
+          let free_vars = aux body in
+          let () =
+            match body with
+            | EFatalError _, _ -> ()
             (* [let x equals e1 in impossible] evaluates [e1] only for the
                error it may raise, so the unused binding is intentional
                there. *)
-            match Bindlib.unmbind binder with
-            | _, (EFatalError _, _) -> true
-            | _ -> false
+            | _ ->
+              Array.iter
+                (fun v ->
+                   let occurs = Var.Set.mem v free_vars in
+                   if
+                     not occurs && (not (Pos.equal (Var.pos v) Pos.void))
+                     && (Var.name v).[0] <> '_'
+                   then
+                     Message.warning ~pos:(Var.pos v)
+                       "The local variable@ \"@{<cyan>%s@}\"@ is@ never@ used;@ \
+                        maybe it's unnecessary?"
+                       (Var.name v))
+                vars
           in
-          if not effect_only then begin
-            let occurs = Bindlib.mbinder_occurs binder in
-            let names = Bindlib.mbinder_names binder in
-            List.iteri
-              (fun i vpos ->
-                if
-                  (not occurs.(i))
-                  && (not (Pos.equal vpos Pos.void))
-                  && names.(i).[0] <> '_'
-                then
-                  Message.warning ~pos:vpos
-                    "The local variable@ \"@{<cyan>%s@}\"@ is@ never@ used;@ \
-                     maybe it's unnecessary?"
-                    names.(i))
-              pos
-          end
-        | _ -> ());
-        Expr.shallow_fold (fun e () -> aux e) e ()
+          Array.fold_left (fun set v -> Var.Set.remove v set) free_vars vars
+        | e -> Expr.shallow_fold (fun e acc -> Var.Set.union (aux e) acc) e Var.Set.empty
       in
-      aux e)
+      let _free_vars = aux e in ())
     ~init:() p
 
 module DependencyPath = Graph.Path.Check (Dependency.ScopeDependencies)

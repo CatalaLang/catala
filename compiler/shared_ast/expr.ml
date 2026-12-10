@@ -415,6 +415,8 @@ and map : type a b m1 m2.
 let rec map_top_down ~f e = map ~f:(map_top_down ~f) ~op:Fun.id (f e)
 let map_marks ~f e = map_top_down ~f:(Mark.map_mark f) e
 
+let map_unboxed ?typ ?op ~f e = unbox (map ?typ ?op ~f:(fun e -> box (f e)) e)
+
 let unbind_nosubst : type a. ((a, 'm) gexpr as 'e) binder -> var array * 'e =
   function
   | Bind { vars; body } -> vars, body
@@ -943,8 +945,24 @@ let rec free_vars_marked : ('a, 'm) gexpr -> 'm mark Var.Map.t = function
 
 let rec subst_vars vmap = function
   | EVar v, m -> (
-    match Var.Map.find_opt v vmap with Some e -> e | None -> evar v m)
-  | e -> map ~f:(subst_vars vmap) e
+    match Var.Map.find_opt v vmap with Some e -> e | None -> EVar v, m)
+  | e -> map_unboxed ~f:(subst_vars vmap) ~op:Fun.id e
+
+let subst_binder binder args =
+  let vars, body = unbind_subst binder in
+  if Array.length args <> Array.length vars then
+    Message.error ~internal:true
+      ~pos:(Array.fold_left (fun p a -> Pos.join p (pos a)) Pos.void args)
+      "Bad function call, expected %d arguments, got %d"
+      (Array.length vars)
+      (Array.length args);
+  let vmap =
+    Seq.fold_left2 (fun acc v e -> Var.Map.add v e acc)
+      Var.Map.empty
+      (Array.to_seq vars)
+      (Array.to_seq args)
+  in
+  subst_vars vmap body
 
 let rec skip_wrappers : type a. (a, 'm) gexpr -> (a, 'm) gexpr = function
   | EAppOp { op = Tag _, _; args = [e]; tys = _ }, _ -> skip_wrappers e

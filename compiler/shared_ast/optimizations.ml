@@ -64,10 +64,10 @@ let simplified_apply f args tys =
     let vars, body = Expr.unbind_nosubst binder in
     let vmap =
       Seq.fold_left2
-        (fun m v a -> Var.Map.add v (Expr.box a) m)
+        (fun m v a -> Var.Map.add v a m)
         Var.Map.empty (Array.to_seq vars) (List.to_seq args)
     in
-    Mark.remove (Expr.unbox (Expr.subst_vars vmap body))
+    Mark.remove (Expr.subst_vars vmap body)
   | _ -> EApp { f; args; tys }
 
 let literal_bool = function
