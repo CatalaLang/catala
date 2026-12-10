@@ -31,7 +31,7 @@ let rec locations_used (e : 'm expr) : LocationSet.t =
   match e with
   | ELocation l, pos -> LocationSet.singleton (l, Expr.mark_pos pos)
   | EAbs { binder; _ }, _ ->
-    let _, body = Bindlib.unmbind binder in
+    let _, body = Expr.unbind_nosubst binder in
     locations_used body
   | e ->
     Expr.shallow_fold

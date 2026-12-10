@@ -23,7 +23,7 @@ type ('elt, 'last) t = ('elt, 'last) bound_list =
 let binder_elements = function
   | Bind { vars = [|v|]; body } -> v, body, Var.Subst.empty
   | Dirty { vars = [|v|]; body; subst } -> v, body, subst
-  | _ -> assert false (* Binders here are only allowed 1 variable *)
+  | _ -> invalid_arg "BoundList.binder_elements: binder with arity != 1 found"
 
 let box_apply f box = { e = f box.e; free_vars = box.free_vars }
 

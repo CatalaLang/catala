@@ -79,7 +79,7 @@ let invariant_app_inversion () : string * invariant_expr =
     fun _ctx e ->
       match Mark.remove e with
       | EApp { f = EAbs { binder; _ }, _; args; _ } ->
-        if Bindlib.mbinder_arity binder = List.length args then Pass else Fail
+        if Expr.binder_arity binder = List.length args then Pass else Fail
       | EApp { f = EVar _, _; _ } -> Pass
       | EApp { f = EStructAccess _, _; _ } -> Pass
       | EApp { f = EExternal _, _; _ } -> Pass
@@ -96,7 +96,7 @@ let invariant_match_inversion () : string * invariant_expr =
           EnumConstructor.Map.for_all
             (fun _ case ->
               match Mark.remove case with
-              | EAbs { binder; _ } -> Bindlib.mbinder_arity binder = 1
+              | EAbs { binder; _ } -> Expr.binder_arity binder = 1
               | _ -> false)
             cases
         then Pass

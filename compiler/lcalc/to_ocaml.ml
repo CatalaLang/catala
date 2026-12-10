@@ -302,8 +302,8 @@ let format_typ (fmt : Format.formatter) (typ : typ) : unit =
 let format_var_str (fmt : Format.formatter) (v : string) : unit =
   Format.pp_print_string fmt v
 
-let format_var (fmt : Format.formatter) (v : 'm Var.t) : unit =
-  format_var_str fmt (Bindlib.name_of v)
+let format_var (fmt : Format.formatter) (v : var) : unit =
+  format_var_str fmt (Var.name v)
 
 let rec needs_parens ?context (e : 'm expr) : bool =
   match Mark.remove e with
@@ -311,7 +311,7 @@ let rec needs_parens ?context (e : 'm expr) : bool =
     match context with
     | Some ((EInj _ | EArray _ | EApp _ | EAppOp _ | EStruct _), _) -> true
     | _ ->
-      let _, body = Bindlib.unmbind binder in
+      let _, body = Expr.unbind_nosubst binder in
       needs_parens ?context body)
   | ELit (LBool _ | LUnit)
   | EVar _ | ETuple _
@@ -403,7 +403,7 @@ let rec format_expr (ctx : decl_ctx) (fmt : Format.formatter) (e : 'm expr) :
                (fun fmt e ->
                  match Mark.remove e with
                  | EAbs { binder; _ } ->
-                   let _, body = Bindlib.unmbind binder in
+                   let _, body = Expr.unbind_nosubst binder in
                    Format.fprintf fmt "->@ %a" format_with_parens body
                  | _ -> assert false)
                e
@@ -413,7 +413,7 @@ let rec format_expr (ctx : decl_ctx) (fmt : Format.formatter) (e : 'm expr) :
                (fun fmt e ->
                  match Mark.remove e with
                  | EAbs { binder; _ } ->
-                   let xs, body = Bindlib.unmbind binder in
+                   let xs, body = Expr.unbind_nosubst binder in
                    Format.fprintf fmt "%a ->@ %a"
                      (Format.pp_print_list
                         ~pp_sep:(fun fmt () -> Format.fprintf fmt "@,")
@@ -423,8 +423,8 @@ let rec format_expr (ctx : decl_ctx) (fmt : Format.formatter) (e : 'm expr) :
                e))
       (EnumConstructor.Map.bindings cases)
   | ELit l -> Format.fprintf fmt "%a" format_lit (Mark.add (Expr.pos e) l)
-  | EApp { f = EAbs { binder; pos = _; tys }, _; args; _ } ->
-    let xs, body = Bindlib.unmbind binder in
+  | EApp { f = EAbs { binder; tys }, _; args; _ } ->
+    let xs, body = Expr.unbind_nosubst binder in
     let xs_tau = List.map2 (fun x tau -> x, tau) (Array.to_list xs) tys in
     let xs_tau_arg = List.map2 (fun (x, tau) arg -> x, tau, arg) xs_tau args in
     Format.pp_open_vbox fmt 0;
@@ -437,8 +437,8 @@ let rec format_expr (ctx : decl_ctx) (fmt : Format.formatter) (e : 'm expr) :
     Format.pp_print_cut fmt ();
     format_expr fmt body;
     Format.pp_close_box fmt ()
-  | EAbs { binder; pos = _; tys } ->
-    let xs, body = Bindlib.unmbind binder in
+  | EAbs { binder; tys } ->
+    let xs, body = Expr.unbind_nosubst binder in
     let xs_tau = List.map2 (fun x tau -> x, tau) (Array.to_list xs) tys in
     Format.fprintf fmt "@[<hov 2>fun@ %a ->@ %a@]"
       (Format.pp_print_list
@@ -750,7 +750,7 @@ let format_scope_body_expr
     (scope_lets : 'm Ast.expr scope_body_expr) : unit =
   Format.pp_open_vbox fmt 0;
   let last_e =
-    BoundList.iter
+    Scope.ScopeLetList.iter
       ~f:(fun scope_let_var scope_let ->
         Format.fprintf fmt "@[<hv>@[<hov 2>let %a: %a =@ %a@]@ in@]@ "
           format_var scope_let_var format_typ scope_let.scope_let_typ
@@ -767,7 +767,7 @@ let format_code_items
     (code_items : 'm Ast.expr code_item_list) : 'm Ast.expr code_export list =
   pp [ppml; ppi] "@[<v>";
   let exports =
-    BoundList.iter code_items ~f:(fun var item ->
+    Scope.CodeItemList.iter code_items ~f:(fun var item ->
         match item with
         | Topdef (name, typ, vis, e) ->
           if vis = Public then (
@@ -778,7 +778,7 @@ let format_code_items
             format_var var format_typ typ (format_expr ctx) e
         | ScopeDef (name, body) ->
           let scope_input_var, scope_body_expr =
-            Bindlib.unbind body.scope_body_expr
+            Scope.ScopeLetList.unbind body.scope_body_expr
           in
           if body.scope_body_visibility = Public then (
             pp [ppi] "@,(** Scope %a *)" ScopeName.format name;

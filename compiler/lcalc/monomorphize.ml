@@ -212,7 +212,7 @@ let rec monomorphize_expr
   let f_ty = monomorphize_typ monomorphized_instances in
   (* Proceed bottom-up: apply first to the sub-terms *)
   let e = Expr.map ~f:f_expr ~typ:f_ty ~op:Fun.id e0 in
-  let m = Mark.get e in
+  let m = Mark.get e.e in
   let map_box f = Expr.Box.app1 e (fun e -> f (Mark.remove e)) m in
   map_box
   @@ function
@@ -350,12 +350,11 @@ let program (prg : typed program) : typed program * TypeIdent.t list =
   in
   let decl_ctx = { decl_ctx with ctx_structs; ctx_enums } in
   let code_items =
-    Bindlib.unbox
-    @@ Scope.map_exprs prg.code_items
-         ~typ:(monomorphize_typ monomorphized_instances)
-         ~varf:Fun.id
-         ~f:(monomorphize_expr monomorphized_instances)
+    Scope.map_exprs prg.code_items
+      ~typ:(monomorphize_typ monomorphized_instances)
+      ~f:(monomorphize_expr monomorphized_instances)
   in
-  ( { prg with decl_ctx; code_items },
+  Expr.assert_closed code_items;
+  ( { prg with decl_ctx; code_items = code_items.e },
     Scopelang.Dependency.check_type_cycles decl_ctx.ctx_abstract_types
       ctx_structs ctx_enums )

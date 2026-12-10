@@ -31,7 +31,7 @@ type scope_input_var_ctx = {
 }
 
 type 'm scope_ref =
-  | Local_scope_ref of 'm Ast.expr Var.t
+  | Local_scope_ref of var
   | External_scope_ref of ScopeName.t Mark.pos
 
 type 'm scope_sig_ctx = {
@@ -48,9 +48,8 @@ type 'm scope_sig_ctx = {
 type 'm ctx = {
   decl_ctx : decl_ctx;
   scopes_parameters : 'm scope_sig_ctx ScopeName.Map.t;
-  toplevel_vars : ('m Ast.expr Var.t * naked_typ) TopdefName.Map.t;
-  scope_vars :
-    ('m Ast.expr Var.t * naked_typ * Desugared.Ast.io) ScopeVar.Map.t;
+  toplevel_vars : (var * naked_typ) TopdefName.Map.t;
+  scope_vars : (var * naked_typ * Desugared.Ast.io) ScopeVar.Map.t;
   date_rounding : date_rounding;
 }
 
@@ -78,18 +77,18 @@ let merge_defaults
      is straightfoward in the general case and a little subtler when the
      variable being defined is a function. *)
   if is_func then
-    let m_callee = Mark.get callee in
+    let m_callee = Mark.get callee.e in
     let unboxed_callee = Expr.unbox callee in
     match Mark.remove unboxed_callee with
-    | EAbs { binder; pos; tys } ->
-      let vars, body = Bindlib.unmbind binder in
+    | EAbs { binder; tys } ->
+      let vars, body = Expr.unbind_subst binder in
       let m_body = Mark.get body in
       let caller =
-        let m = Mark.get caller in
+        let m = Mark.get caller.e in
         let pos = Expr.mark_pos m in
         Expr.make_app caller
           (List.map2
-             (fun (var : (dcalc, 'm) naked_gexpr Bindlib.var) ty ->
+             (fun var ty ->
                Expr.evar var
                  (* we have to correctly propagate types when doing this
                     rewriting *)
@@ -104,27 +103,27 @@ let merge_defaults
       in
       let cons = Expr.make_puredefault (Expr.rebox body) in
       let d =
-        Expr.edefault ~excepts:[caller] ~just:ltrue ~cons (Mark.get cons)
+        Expr.edefault ~excepts:[caller] ~just:ltrue ~cons (Mark.get cons.e)
       in
-      let vars = List.map2 (fun v p -> Mark.add p v) (Array.to_list vars) pos in
+      let vars = Array.to_list vars in
       Expr.make_abs vars (Expr.make_erroronempty d) tys (Expr.mark_pos m_callee)
     | _ -> assert false
     (* should not happen because there should always be a lambda at the
        beginning of a default with a function type *)
   else
     let body =
-      let m = Mark.get callee in
+      let m = Mark.get callee.e in
       let ltrue =
         Expr.elit (LBool true)
           (Expr.with_ty m (Mark.add (Expr.mark_pos m) (TLit TBool)))
       in
       if not is_output then (* non-output context var: assume allow_empty *)
         Expr.edefault ~excepts:[caller] ~just:ltrue ~cons:callee
-          (Mark.get callee)
+          (Mark.get callee.e)
       else (* otherwise, wrap in an erroronempty *)
         let cons = Expr.make_puredefault callee in
         Expr.make_erroronempty
-          (Expr.edefault ~excepts:[caller] ~just:ltrue ~cons (Mark.get cons))
+          (Expr.edefault ~excepts:[caller] ~just:ltrue ~cons (Mark.get cons.e))
     in
     body
 
@@ -252,7 +251,7 @@ let rec translate_expr (ctx : 'm ctx) (e : 'm S.expr) : 'm Ast.expr boxed =
             let v =
               match var_ctx.scope_input_typ with
               | TArrow ([t_arg], t_ret) ->
-                Expr.make_ghost_abs [Var.make "_"] (e_empty t_ret) [t_arg] pos
+                Expr.make_abs [Var.make ~pos "_"] (e_empty t_ret) [t_arg] pos
               | TDefault _ as ty -> e_empty (ty, pos)
               | _ -> assert false
             in
@@ -348,7 +347,7 @@ let rec translate_expr (ctx : 'm ctx) (e : 'm S.expr) : 'm Ast.expr boxed =
                    Expr.eapp ~f:original_field_expr ~args ~tys:ts_in
                      (Expr.with_ty m t_out)
                  in
-                 Expr.make_ghost_abs params_vars e ts_in (Expr.pos e)
+                 Expr.make_abs params_vars e ts_in (Expr.pos e.e)
                | _ -> original_field_expr)
              (StructName.Map.find sc_sig.scope_sig_output_struct
                 ctx.decl_ctx.ctx_structs))
@@ -358,11 +357,11 @@ let rec translate_expr (ctx : 'm ctx) (e : 'm S.expr) : 'm Ast.expr boxed =
       Expr.make_var result_eta_expanded_var
         (Expr.with_ty m (TStruct sc_sig.scope_sig_output_struct, Expr.pos e))
     in
-    Expr.make_let_in (Mark.ghost result_var)
+    Expr.make_let_in result_var
       (TStruct sc_sig.scope_sig_output_struct, Expr.pos e)
       calling_expr
       (Expr.make_let_in
-         (Mark.ghost result_eta_expanded_var)
+         result_eta_expanded_var
          (TStruct sc_sig.scope_sig_output_struct, Expr.pos e)
          result_eta_expanded result (Expr.pos e))
       (Expr.pos e)
@@ -422,8 +421,8 @@ let translate_rule
     (ctx : 'm ctx)
     (rule : 'm S.rule)
     ((_sigma_name, _pos_sigma) : Uid.MarkedString.info) :
-    ('m Ast.expr scope_body_expr Bindlib.box ->
-    'm Ast.expr scope_body_expr Bindlib.box)
+    ('m Ast.expr scope_body_expr box ->
+    'm Ast.expr scope_body_expr box)
     * 'm ctx =
   match rule with
   | S.ScopeVarDefinition { var; typ; e; io } ->
@@ -450,7 +449,7 @@ let translate_rule
       Expr.etag (ScopeVarDef { var = fst var; io }) merged_expr
     in
     ( (fun next ->
-        Bindlib.box_apply2
+        BoundList.box_apply2
           (fun next merged_expr ->
             Cons
               ( {
@@ -460,7 +459,7 @@ let translate_rule
                   scope_let_pos = decl_pos;
                 },
                 next ))
-          (Bindlib.bind_var a_var next)
+          (BoundList.bind a_var next)
           (Expr.Box.lift merged_expr)),
       {
         ctx with
@@ -474,7 +473,7 @@ let translate_rule
     let scope_let_pos = Expr.pos e in
     let scope_let_typ = TLit TUnit, scope_let_pos in
     ( (fun next ->
-        Bindlib.box_apply2
+        BoundList.box_apply2
           (fun next new_e ->
             Cons
               ( {
@@ -491,7 +490,7 @@ let translate_rule
                   scope_let_kind = Assertion;
                 },
                 next ))
-          (Bindlib.bind_var (Var.make "assert__1") next)
+          (BoundList.bind (Var.make "assert__1") next)
           (Expr.Box.lift new_e)),
       ctx )
 
@@ -502,7 +501,7 @@ let translate_rules
     ((sigma_name, pos_sigma) : Uid.MarkedString.info)
     (mark : 'm mark)
     (scope_sig : 'm scope_sig_ctx) :
-    'm Ast.expr scope_body_expr Bindlib.box * 'm ctx =
+    'm Ast.expr scope_body_expr box * 'm ctx =
   let scope_lets, new_ctx =
     List.fold_left
       (fun (scope_lets, ctx) rule ->
@@ -531,7 +530,7 @@ let translate_rules
       (mark_tany mark pos_sigma)
   in
   ( scope_lets
-      (Bindlib.box_apply
+      (BoundList.box_apply
          (fun return_exp -> Last return_exp)
          (Expr.Box.lift return_exp)),
     new_ctx )
@@ -632,7 +631,7 @@ let translate_scope_decl
              scope_sig.scope_sig_in_fields)
             .scope_input_name
         in
-        Bindlib.box_apply2
+        BoundList.box_apply2
           (fun next r ->
             let scope_let_expr =
               (* Tag scope call's bindings from the input structure to scope
@@ -666,12 +665,12 @@ let translate_scope_decl
                   scope_let_expr;
                 },
                 next ))
-          (Bindlib.bind_var v next)
+          (BoundList.bind v next)
           (Expr.Box.lift
              (Expr.make_var scope_input_var (mark_tany scope_mark pos_sigma))))
       scope_input_variables next
   in
-  ( Bindlib.box_apply
+  ( BoundList.box_apply
       (fun scope_body_expr ->
         {
           scope_body_expr;
@@ -679,7 +678,7 @@ let translate_scope_decl
           scope_body_output_struct = scope_return_struct_name;
           scope_body_visibility = sigma.scope_visibility;
         })
-      (Bindlib.bind_var scope_input_var
+      (BoundList.bind scope_input_var
          (input_destructurings rules_with_return_expr)),
     scope_mark )
 
@@ -871,11 +870,11 @@ let translate_program (prgm : 'm S.program) : 'm Ast.program =
             export @ test @ acc)
           [] exports
       in
-      Bindlib.box_list
+      BoundList.box_list
         (List.map
-           (fun (k, e) -> Bindlib.box_apply (fun e -> k, e) (Expr.Box.lift e))
+           (fun (k, e) -> BoundList.box_apply (fun e -> k, e) e)
            exports)
-      |> Bindlib.box_apply (fun exports -> Last exports)
+      |> BoundList.box_apply (fun exports -> Last exports)
     | def0 :: next ->
       let dvar, export, def =
         match def0 with
@@ -886,10 +885,10 @@ let translate_program (prgm : 'm S.program) : 'm Ast.program =
           let expr = translate_expr ctx expr in
           let var = fst (TopdefName.Map.find gname ctx.toplevel_vars) in
           ( var,
-            (KTopdef gname, vis, var, Mark.get expr),
-            Bindlib.box_apply
+            (KTopdef gname, vis, var, Mark.get expr.e),
+            BoundList.box_apply
               (fun e -> Topdef (gname, ty, vis, e))
-              (Expr.Box.lift expr) )
+              expr )
         | Scopelang.Dependency.Scope (scope_name, mname_opt) ->
           let scope =
             match ScopeName.path scope_name, mname_opt with
@@ -920,20 +919,20 @@ let translate_program (prgm : 'm S.program) : 'm Ast.program =
               (Mark.remove scope).scope_visibility,
               scope_var,
               scope_mark ),
-            Bindlib.box_apply
+            BoundList.box_apply
               (fun body -> ScopeDef (scope_name, body))
               scope_body )
       in
       let scope_next = translate_defs (export :: exports) next in
-      let next_bind = Bindlib.bind_var dvar scope_next in
-      Bindlib.box_apply2
+      let next_bind = BoundList.bind dvar scope_next in
+      BoundList.box_apply2
         (fun item next_bind -> Cons (item, next_bind))
         def next_bind
   in
   let items = translate_defs [] defs_ordering in
-  Expr.Box.assert_closed items;
+  Expr.assert_closed items;
   {
-    code_items = Bindlib.unbox items;
+    code_items = items.e;
     decl_ctx;
     module_name = prgm.S.program_module_name;
     lang = prgm.program_lang;
