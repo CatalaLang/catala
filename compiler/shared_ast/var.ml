@@ -99,23 +99,26 @@ module Make (Arg : Arg) () = struct
       | None -> base, i
       | Some n -> base, max i (n + 1)
 
-    let add { subst; rev; names } x y =
-      if equal x y then { subst; rev; names }
-      else
-        let names =
-          let base, i = split_name y.name in
+    let reserve_name t name =
+      let base, i = split_name name in
+      { t with
+        names =
           String.Map.update base
             (function None -> Some i | Some j -> Some (max i j))
-            names
-        in
+            t.names }
+
+    let add ({ subst; rev; names } as t) x y =
+      if equal x y then { subst; rev; names }
+      else
+        let t = reserve_name t y.name in
         match Map.find_opt x rev with
-        | None -> { subst = Map.add x y subst; rev = Map.add y x rev; names }
+        | None -> { t with subst = Map.add x y subst; rev = Map.add y x rev }
         | Some x0 ->
           (* we already have x0->x and add x->y: replace with x0->y instead *)
           {
+            t with
             subst = Map.add x0 y subst;
             rev = Map.add y x0 (Map.remove x rev);
-            names;
           }
 
     let merge subst1 subst2 =
@@ -138,6 +141,7 @@ module Make (Arg : Arg) () = struct
     let check_capture { subst; _ } set =
       let keys = Map.fold (fun k _ -> Set.add k) subst Set.empty in
       assert (Set.disjoint keys set)
+
   end
 
   let refresh subst x =

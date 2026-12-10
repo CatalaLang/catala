@@ -945,11 +945,11 @@ let rec free_vars_marked : ('a, 'm) gexpr -> 'm mark Var.Map.t = function
 
 let rec subst_vars vmap = function
   | EVar v, m -> (
-    match Var.Map.find_opt v vmap with Some e -> e | None -> EVar v, m)
+    match Var.Map.find_opt v vmap with Some e -> e, m | None -> EVar v, m)
   | e -> map_unboxed ~f:(subst_vars vmap) ~op:Fun.id e
 
 let subst_binder binder args =
-  let vars, body = unbind_subst binder in
+  let vars, body = unbind_nosubst binder in
   if Array.length args <> Array.length vars then
     Message.error ~internal:true
       ~pos:(Array.fold_left (fun p a -> Pos.join p (pos a)) Pos.void args)
@@ -957,7 +957,7 @@ let subst_binder binder args =
       (Array.length vars)
       (Array.length args);
   let vmap =
-    Seq.fold_left2 (fun acc v e -> Var.Map.add v e acc)
+    Seq.fold_left2 (fun acc v e -> Var.Map.add v (Mark.remove e) acc)
       Var.Map.empty
       (Array.to_seq vars)
       (Array.to_seq args)

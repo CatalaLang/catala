@@ -57,6 +57,7 @@ module Make (Arg : Arg) () : sig
     val merge : t -> t -> t
     val apply : t -> var -> var
     val check_capture : t -> Set.t -> unit
+    val reserve_name : t -> string -> t
   end
 
   val refresh : Subst.t -> var -> Subst.t * var

@@ -87,6 +87,7 @@ type config = {
 type context = {
   bindCtx : (module BindlibCtxt);
   bcontext : DefaultBindlibCtxRename.ctxt;
+  subst : Var.Subst.t;
   vars : string -> string;
   scopes : ScopeName.t -> ScopeName.t;
   topdefs : TopdefName.t -> TopdefName.t;
@@ -107,10 +108,11 @@ let default_config =
 
 let unbind_gen stage_subst ctx b =
   let vars, body, subst = Expr.binder_elements b in
-  let vars1 =
-    Array.map (fun v -> Var.make (ctx.vars (Var.name v)) ~pos:(Var.pos v)) vars
+  let subst, vars1 =
+    Array.fold_left_map (fun subst v ->
+        Var.refresh subst (Var.rename v (ctx.vars (Var.name v))))
+      subst vars
   in
-  let subst = Seq.fold_left2 Var.Subst.add subst (Array.to_seq vars) (Array.to_seq vars1) in
   vars1, stage_subst subst body, ctx
 
 let unmbind_in ctx b = unbind_gen Expr.stage_subst ctx b
@@ -160,7 +162,7 @@ let new_id ctx name =
   let var, bcontext =
     BindCtx.new_var_in ctx.bcontext (fun _ -> assert false) name
   in
-  Bindlib.name_of var, { ctx with bcontext }
+  Bindlib.name_of var, { ctx with bcontext; subst = Var.Subst.reserve_name ctx.subst (Bindlib.name_of var) }
 
 let new_var_id ctx name = new_id ctx (ctx.vars name)
 
@@ -180,6 +182,8 @@ let get_ctx cfg =
       List.fold_left
         (fun ctx name -> DefaultBindlibCtxRename.reserve_name name ctx)
         BindCtx.empty_ctxt cfg.reserved;
+    subst =
+      List.fold_left Var.Subst.reserve_name Var.Subst.empty cfg.reserved;
     vars = cfg.sanitize_varname;
     scopes = Fun.id;
     topdefs = Fun.id;
@@ -359,6 +363,7 @@ let code_items ctx fty (items : 'e code_item_list) =
           (Expr.Box.lift e) next_bind,
         ctx )
   in
+  let items = Scope.CodeItemList.stage_subst ctx.subst items in
   let items, ctx = aux ctx items in
   items.e, ctx
 

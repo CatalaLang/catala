@@ -61,13 +61,7 @@ let simplified_apply f args tys =
            (function (EVar _ | ELit _), _ -> true | _ -> false)
            args
          || binder_vars_used_at_most_once binder ->
-    let vars, body = Expr.unbind_nosubst binder in
-    let vmap =
-      Seq.fold_left2
-        (fun m v a -> Var.Map.add v a m)
-        Var.Map.empty (Array.to_seq vars) (List.to_seq args)
-    in
-    Mark.remove (Expr.subst_vars vmap body)
+    Mark.remove (Expr.subst_binder binder (Array.of_list args))
   | _ -> EApp { f; args; tys }
 
 let literal_bool = function

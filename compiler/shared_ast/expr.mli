@@ -516,11 +516,16 @@ val unbind_nosubst : (('a, 'm) gexpr as 'e) binder -> var array * 'e
     with [Bind {vars; body}] instead. *)
 
 val subst_vars :
-  ('a, 'm) gexpr Var.Map.t -> ('a, 'm) gexpr -> ('a, 'm) gexpr
+  ('a, 'm) naked_gexpr Var.Map.t -> ('a, 'm) gexpr -> ('a, 'm) gexpr
 
 val subst_binder : (('a, 'm) gexpr as 'e) binder -> 'e array -> 'e
 (** Substitutes the variables of a binder. Complexity is O(n) in the size of the
-    binder body. Raises an internal error if the size of the array doesn't match
+    binder body: do not apply during recursion.
+
+    The retained marks are the ones of the variables (the marks in the arguments
+    array are ignored).
+
+    Raises an internal error if the size of the array doesn't match
     the arity of the binder *)
 
 (** {2 Low-level handling of boxed expressions} *)
@@ -591,7 +596,7 @@ module Box : sig
     ('a, 'm) boxed_gexpr
 end
 
-val assert_closed : ('a any, 'm) gexpr box -> unit
+val assert_closed : 'a box -> unit
 (** [assert_closed b] check there is no free variables in the term. It raises an
     internal error if it is not the case, printing all free variables. *)
 

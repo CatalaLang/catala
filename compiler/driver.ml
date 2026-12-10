@@ -327,7 +327,7 @@ module Commands = struct
     | _ :: _ ->
       Message.error "Expected at most one scope argument but got multiple ones."
     | [] -> (
-      let exports = BoundList.last prg.code_items in
+      let exports = Scope.CodeItemList.last prg.code_items in
       let prg_scopes =
         List.filter_map
           (function KScope scope, _ -> Some scope | _ -> None)
@@ -352,7 +352,7 @@ module Commands = struct
     match scopes with
     | _ :: _ -> List.map (get_scope_uid prg.decl_ctx) scopes
     | [] ->
-      let exports = BoundList.last prg.code_items in
+      let exports = Scope.CodeItemList.last prg.code_items in
       let test_scopes =
         List.filter_map
           (function KTest scope, _ -> Some scope | _ -> None)
@@ -698,7 +698,7 @@ module Commands = struct
           let scope_uid = get_scope_uid prg.decl_ctx scope in
           Print.scope ~debug:options.Global.debug fmt
             ( scope,
-              BoundList.find
+              Scope.CodeItemList.find
                 ~f:(function
                   | ScopeDef (name, body) when ScopeName.equal name scope_uid ->
                     Some body
