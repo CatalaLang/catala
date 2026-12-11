@@ -417,17 +417,13 @@ let display_file ~build_dir ppf (t : file) =
       Format.pp_close_box ppf ())
   in
   let print_code_coverage (full_code_coverage : Coverage.coverage_map) =
-    let {
-      Clerk_coverage.total_reachable_lines;
-      total_reached_lines;
-      total_unreached_lines;
-    } =
+    let { Clerk_coverage.total_reachable_lines; total_reached_lines; _ } =
       Clerk_coverage.compute_coverage_per_line full_code_coverage
     in
     let percentage =
       int_of_float
         (float_of_int total_reached_lines
-        /. float_of_int total_unreached_lines
+        /. float_of_int total_reachable_lines
         *. 100.)
     in
     Format.pp_print_break ppf 0 3;
@@ -752,8 +748,8 @@ let print_xml ~build_dir ?(backend_tests = []) tests =
       (success, total) backend_tests
   in
   Format.fprintf ppf "@[<v><?xml version=\"1.0\" encoding=\"UTF-8\"?>@,";
-  Format.fprintf ppf "@[<v 2><testsuites tests=\"%d\" failures=\"%d\">@,"
-    success (total - success);
+  Format.fprintf ppf "@[<v 2><testsuites tests=\"%d\" failures=\"%d\">@," total
+    (total - success);
   Format.pp_print_list
     (fun ppf f ->
       let backend_tests =
@@ -774,7 +770,7 @@ let print_xml ~build_dir ?(backend_tests = []) tests =
       Format.fprintf ppf
         "@[<v 2>@[<hov 1><testsuite@ name=\"%a\"@ tests=\"%d\"@ \
          failures=\"%d\">@]"
-        ffile f.name successful (total - successful);
+        ffile f.name total (total - successful);
       List.iter
         (fun t ->
           Format.fprintf ppf "@,@[<v 2><testcase line=\"%d\">"
