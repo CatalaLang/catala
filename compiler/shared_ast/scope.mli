@@ -21,14 +21,19 @@
 open Catala_utils
 open Definitions
 
+module ScopeLetList: BoundList.S with type 'e elt = 'e scope_let
+                                  and type 'e last = 'e
+
+module CodeItemList: BoundList.S with type 'e elt = 'e code_item
+                                  and type 'e last = 'e code_export list
+
 (** {2 Traversal functions} *)
 
 val map_exprs_in_lets :
   ?typ:(typ -> typ) ->
   f:('expr1 -> 'expr2 boxed) ->
-  varf:('expr1 Var.t -> 'expr2 Var.t) ->
   'expr1 scope_body_expr ->
-  'expr2 scope_body_expr Bindlib.box
+  'expr2 scope_body_expr box
 (** Usage
     [map_exprs_in_lets ~f:(fun e -> ...) ~varf:(fun var -> ...) scope_body_expr],
     where [e] is the right-hand-side of a scope let or the result of the scope
@@ -41,9 +46,8 @@ val map_exprs_in_lets :
 val map_exprs :
   ?typ:(typ -> typ) ->
   f:('expr1 -> 'expr2 boxed) ->
-  varf:('expr1 Var.t -> 'expr2 Var.t) ->
   'expr1 code_item_list ->
-  'expr2 code_item_list Bindlib.box
+  'expr2 code_item_list box
 (** This is the main map visitor for all the expressions inside all the scopes
     of the program. *)
 
@@ -51,7 +55,7 @@ val map_exports :
   ?kind:(code_export_kind -> code_export_kind) ->
   (('a1, 'm1) gexpr -> ('a2, 'm2) gexpr boxed) ->
   ('a1, 'm1) gexpr code_export list ->
-  ('a2, 'm2) gexpr code_export list Bindlib.box
+  ('a2, 'm2) gexpr code_export list box
 (** Helper function to handle the [code_export list] terminator when manually
     mapping on [code_item_list] *)
 
@@ -102,7 +106,7 @@ val empty_input_struct_lcalc :
 
 (** {2 Analysis and tests} *)
 
-val free_vars_body_expr : 'e scope_body_expr -> 'e Var.Set.t
-val free_vars_item : 'e code_item -> 'e Var.Set.t
-val free_vars : 'e code_item_list -> 'e Var.Set.t
+val free_vars_body_expr : 'e scope_body_expr -> Var.Set.t
+val free_vars_item : 'e code_item -> Var.Set.t
+val free_vars : 'e code_item_list -> Var.Set.t
 val get_mark_witness : (_, 'm) gexpr scope_body -> 'm mark option

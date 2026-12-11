@@ -22,7 +22,7 @@ type size_mark = (int * typed mark) custom
 type 'a split_ctx = {
   split_threshold : int;
   decl_ctx : decl_ctx;
-  topdefs : (lcalc, size_mark) Shared_ast__Definitions.gexpr Var.Set.t;
+  topdefs : Var.Set.t;
 }
 
 (** Bottom-up fold mapping typed marks to size marks, i.e., each node's mark
@@ -103,13 +103,12 @@ let add_size (type a) : (a, typed) gexpr -> (a, size_mark) boxed_gexpr =
       let size_op = op_size (Mark.remove op) in
       let size = List.fold_left ( + ) (1 + size_op) size_args in
       size, Expr.eappop ~args ~op ~tys (mk_mark size)
-    | EAbs { binder; pos; tys } ->
-      let vars, body = Bindlib.unmbind binder in
+    | EAbs { binder; tys } ->
+      let vars, body = Expr.unbind_nosubst binder in
       let size_body, body = add_size body in
-      let vars = Array.map Var.translate vars in
       let binder = Expr.bind vars body in
       let size = Array.length vars + 1 + size_body in
-      size, Expr.eabs binder pos tys (mk_mark size)
+      size, Expr.eabs binder tys (mk_mark size)
     | EIfThenElse { cond; etrue; efalse } ->
       let size_cond, cond = add_size cond in
       let size_etrue, etrue = add_size etrue in
@@ -208,6 +207,8 @@ let get_size (e : (_, size_mark mark) Mark.ed) =
   let (Custom { custom = size, _m; _ }) = Mark.get e in
   size
 
+let get_size_box e = get_size (Expr.unbox e)
+
 let size_mark_ty
     (Custom { custom = _size, Typed { ty; _ }; _ } : size_mark mark) =
   ty
@@ -223,14 +224,14 @@ let update_mark_size
 (** Convert the given expression into a topdef parametrized by its free
     variables and a call to this function with the appropriate arguments. *)
 let split_expression (ctx : 'a split_ctx) (e : (_, size_mark) gexpr) =
-  let fv : (lcalc, size_mark) gexpr Var.t = Var.make "compute_chunk" in
+  let fv : var = Var.make "compute_chunk" in
   let free_vars =
     Expr.free_vars_marked e
     |> Var.Map.filter (fun v _m ->
-        not (Var.Set.mem (Var.translate v) ctx.topdefs))
+        not (Var.Set.mem v ctx.topdefs))
     |> Var.Map.bindings
   in
-  let fname = TopdefName.fresh [] (Bindlib.name_of fv, Pos.void) in
+  let fname = TopdefName.fresh [] (Var.name fv, Pos.void) in
   let orig_mark = Mark.get e in
   let (free_vars_e : _ boxed_gexpr list), free_vars_typs =
     List.map (fun (v, m) -> Expr.evar v m, size_mark_ty m) free_vars
@@ -248,7 +249,7 @@ let split_expression (ctx : 'a split_ctx) (e : (_, size_mark) gexpr) =
   let call_mark = update_mark_size (2 + List.length free_vars) orig_mark in
   let ecall = Expr.eapp ~f ~args:free_vars_e ~tys:free_vars_typs call_mark in
   let topdef_abs =
-    Expr.eabs binder (List.map Expr.pos free_vars) free_vars_typs topdef_mark
+    Expr.eabs binder free_vars_typs topdef_mark
   in
   let topdef_e =
     fname, topdef_ty, Private, remove_size (Expr.unbox topdef_abs)
@@ -260,7 +261,6 @@ let split_expression (ctx : 'a split_ctx) (e : (_, size_mark) gexpr) =
         TopdefName.Map.add fname (topdef_ty, Private) ctx.decl_ctx.ctx_topdefs;
     }
   in
-  let fv = Var.translate fv in
   let ctx : 'a split_ctx =
     { ctx with decl_ctx; topdefs = Var.Set.add fv ctx.topdefs }
   in
@@ -292,10 +292,10 @@ let split_array (ctx : 'a split_ctx) (e : (_, size_mark) gexpr) =
       Var.Map.empty l
     |> Var.Map.filter (fun v _ ->
         (* Assumes topdefs are reachable *)
-        not (Var.Set.mem (Var.translate v) ctx.topdefs))
+        not (Var.Set.mem v ctx.topdefs))
     |> Var.Map.bindings
   in
-  let fname = TopdefName.fresh [] (Bindlib.name_of fv, Pos.void) in
+  let fname = TopdefName.fresh [] (Var.name fv, Pos.void) in
   let l_mark = update_mark_size (1 + left_size) orig_mark in
   let right_size = get_size e - left_size - 1 in
   let r_mark = update_mark_size (1 + right_size) orig_mark in
@@ -314,7 +314,7 @@ let split_array (ctx : 'a split_ctx) (e : (_, size_mark) gexpr) =
   in
   let topdef_mark = update_size_mark_ty orig_mark topdef_ty in
   let topdef_abs =
-    Expr.eabs binder (List.map Expr.pos free_l_vars) free_vars_typs topdef_mark
+    Expr.eabs binder free_vars_typs topdef_mark
   in
   let topdef_e =
     fname, topdef_ty, Private, remove_size (Expr.unbox topdef_abs)
@@ -327,11 +327,11 @@ let split_array (ctx : 'a split_ctx) (e : (_, size_mark) gexpr) =
     }
   in
   let ctx =
-    { ctx with decl_ctx; topdefs = Var.Set.add (Var.translate fv) ctx.topdefs }
+    { ctx with decl_ctx; topdefs = Var.Set.add fv ctx.topdefs }
   in
   let right_array = Expr.earray (List.map Expr.rebox r) r_mark in
   let concat_mark =
-    update_mark_size (2 + get_size ecall + get_size right_array) orig_mark
+    update_mark_size (2 + get_size_box ecall + get_size_box right_array) orig_mark
   in
   let array_concat =
     Expr.eappop ~op:(Op.Concat, Pos.void) ~args:[ecall; right_array]
@@ -403,7 +403,7 @@ and handle_arrays (ctx : 'a split_ctx) e =
   | EArray l -> (
     match find_and_rewrite_too_large_elt [] l with
     | Some (r, args) ->
-      let size_elts = List.map get_size args |> List.fold_left ( + ) 0 in
+      let size_elts = List.map get_size_box args |> List.fold_left ( + ) 0 in
       r, Expr.earray args (update_mark_size (1 + size_elts) (Mark.get e))
     | None ->
       let (fv, topdef_e, ctx), array_concat = split_array ctx e in
@@ -413,7 +413,7 @@ and handle_arrays (ctx : 'a split_ctx) e =
 (** Iterates over the AST to look for a good split candidate, i.e., an ast node
     small enough to be split into a topdef. The AST is dynamically resized
     depending on the hoisted expression avoiding extra AST traversals. *)
-and find_split_candidate (ctx : _ split_ctx) (e : (_, size_mark) gexpr) =
+and find_split_candidate (ctx : _ split_ctx) (e : (lcalc, size_mark) gexpr) =
   let is_abs = function EAbs _, _ -> true | _ -> false in
   if is_small_enough ctx e && not (is_abs e)
   (* We void splitting on abstraction. It yields weird code
@@ -424,10 +424,10 @@ and find_split_candidate (ctx : _ split_ctx) (e : (_, size_mark) gexpr) =
   else
     let m = Mark.get e in
     let add_to_mark_size node_size new_e m =
-      update_mark_size (node_size + get_size new_e) m
+      update_mark_size (node_size + get_size_box new_e) m
     in
     let add_all_to_mark_size node_size new_args =
-      let size_args = List.fold_left ( + ) 0 (List.map get_size new_args) in
+      let size_args = List.fold_left ( + ) 0 (List.map get_size_box new_args) in
       update_mark_size (node_size + size_args) m
     in
     (* Current node is too large *)
@@ -457,12 +457,12 @@ and find_split_candidate (ctx : _ split_ctx) (e : (_, size_mark) gexpr) =
     | ETuple args ->
       let r, args = handle_args ctx args in
       r, Expr.etuple args (add_all_to_mark_size 1 args)
-    | EAbs { binder; pos; tys } ->
-      let vars, body = Bindlib.unmbind binder in
+    | EAbs { binder; tys } ->
+      let vars, body = Expr.unbind_nosubst binder in
       let r, body = find_split_candidate ctx body in
       let binder = Expr.bind vars body in
       ( r,
-        Expr.eabs binder pos tys
+        Expr.eabs binder tys
           (add_to_mark_size (1 + Array.length vars) body m) )
     | EIfThenElse { cond; etrue; efalse } -> (
       match handle_args ctx [cond; etrue; efalse] with
@@ -498,7 +498,7 @@ and find_split_candidate (ctx : _ split_ctx) (e : (_, size_mark) gexpr) =
           ( r,
             Expr.ematch ~name ~e ~cases
               (add_all_to_mark_size
-                 (1 + get_size e + List.length bdgs)
+                 (1 + get_size_box e + List.length bdgs)
                  (List.map snd bdgs)) )
         else
           let constrs, l_e = EnumConstructor.Map.bindings cases |> List.split in
@@ -516,7 +516,7 @@ let rec split_expression ctx rev_topdefs (e : (_, size_mark) gexpr) =
   if is_too_large ctx e then (
     let curr_size = get_size e in
     let r, e = find_split_candidate ctx e in
-    let new_size = get_size e in
+    let new_size = get_size_box e in
     if curr_size <= new_size then
       Message.error ~internal:true
         "Split expression is not smaller than the original expression";
@@ -524,10 +524,7 @@ let rec split_expression ctx rev_topdefs (e : (_, size_mark) gexpr) =
     | None -> Message.error ~internal:true "Could not split expression"
     | Some (fv, (fname, topdef_ty, vis, topdef_abs), ctx) ->
       let new_acc = (fv, fname, topdef_ty, vis, topdef_abs) :: rev_topdefs in
-      let b =
-        Bindlib.box_apply (split_expression ctx new_acc) (Expr.Box.lift e)
-      in
-      Bindlib.unbox b)
+      split_expression ctx new_acc e.e)
   else ctx, rev_topdefs, e
 
 (* See the mli *)
@@ -541,19 +538,19 @@ let split_program ~threshold (p : 'm program) : 'm program =
   in
   let rec split_code_items ctx = function
     | Last exports ->
-      let exports : _ code_export Bindlib.box list =
+      let exports : _ code_export box list =
         List.map
           (fun (ex, e) ->
-            Bindlib.box_apply (fun e -> ex, e) Expr.(Box.lift (rebox e)))
+            BoundList.box_apply (fun e -> ex, e) Expr.(Box.lift (rebox e)))
           exports
       in
-      ctx, Bindlib.box_apply (fun x -> Last x) (Bindlib.box_list exports)
+      ctx, BoundList.box_apply (fun x -> Last x) (BoundList.box_list exports)
     | Cons (ScopeDef (sname, body), next_bind) ->
-      let scope_var, scope_body_expr = Bindlib.unbind body.scope_body_expr in
+      let scope_var, scope_body_expr = Scope.ScopeLetList.unbind body.scope_body_expr in
       let (ctx, rev_topdefs), new_scope_body_expr =
-        BoundList.fold_map ~init:(ctx, [])
+        Scope.ScopeLetList.fold_map ~init:(ctx, [])
           ~last:(fun (ctx, rev_topdefs) last_e ->
-            (ctx, rev_topdefs), Expr.Box.lift (Expr.rebox last_e))
+            (ctx, rev_topdefs), Expr.rebox last_e)
           ~f:(fun (ctx, rev_topdefs) var let_e ->
             let e = Expr.unbox (add_size let_e.scope_let_expr) in
             let new_ctx, new_rev_topdefs, new_scope_let_expr =
@@ -561,30 +558,30 @@ let split_program ~threshold (p : 'm program) : 'm program =
             in
             ( (new_ctx, new_rev_topdefs),
               var,
-              Bindlib.box_apply
+              BoundList.box_apply
                 (fun scope_let_expr -> { let_e with scope_let_expr })
                 (Expr.Box.lift (remove_size new_scope_let_expr)) ))
           scope_body_expr
       in
       let prefix_topdefs :
-          (_ Bindlib.var * (_, typed) gexpr code_item Bindlib.box) list =
+          (var * (_, typed) gexpr code_item box) list =
         List.rev_map
           (fun (fv, fname, topdef_ty, vis, topdef_abs) ->
-            ( Var.translate fv,
-              Bindlib.box_apply
+            ( fv,
+              BoundList.box_apply
                 (fun topdef_abs -> Topdef (fname, topdef_ty, vis, topdef_abs))
                 (Expr.Box.lift topdef_abs) ))
           rev_topdefs
       in
       let new_scope_body_expr =
-        Bindlib.bind_var scope_var new_scope_body_expr
+        BoundList.bind scope_var new_scope_body_expr
       in
-      let fv, next = Bindlib.unbind next_bind in
+      let fv, next = Scope.CodeItemList.unbind next_bind in
       let new_item :
-          (lcalc, typed) gexpr Var.t
-          * (lcalc, typed) gexpr code_item Bindlib.box =
-        ( Var.translate fv,
-          Bindlib.box_apply
+          var
+          * (lcalc, typed) gexpr code_item box =
+        ( fv,
+          BoundList.box_apply
             (fun new_scope_body_expr ->
               ScopeDef
                 (sname, { body with scope_body_expr = new_scope_body_expr }))
@@ -593,7 +590,7 @@ let split_program ~threshold (p : 'm program) : 'm program =
       let ctx, next = split_code_items ctx next in
       let prefix_boundlist =
         List.fold_right
-          (fun (v, topdef) acc -> BoundList.cons (Var.translate v) topdef acc)
+          (fun (v, topdef) acc -> Scope.CodeItemList.cons v topdef acc)
           (prefix_topdefs @ [new_item])
           next
       in
@@ -602,34 +599,34 @@ let split_program ~threshold (p : 'm program) : 'm program =
       let ctx, rev_topdefs, new_e =
         split_expression ctx [] (Expr.unbox (add_size e))
       in
-      let prefix_topdefs : (_ Bindlib.var * _ gexpr code_item Bindlib.box) list
+      let prefix_topdefs : (var * _ gexpr code_item box) list
           =
         List.rev_map
           (fun (fv, fname, topdef_ty, vis, topdef_abs) ->
-            ( Var.translate fv,
-              Bindlib.box_apply
+            ( fv,
+              BoundList.box_apply
                 (fun topdef_abs -> Topdef (fname, topdef_ty, vis, topdef_abs))
                 (Expr.Box.lift topdef_abs) ))
           rev_topdefs
       in
-      let fv, next = Bindlib.unbind next_bind in
+      let fv, next = Scope.CodeItemList.unbind next_bind in
       let new_item =
         ( fv,
-          Bindlib.box_apply
+          BoundList.box_apply
             (fun new_e -> Topdef (name, typ, vis, new_e))
             (Expr.Box.lift (remove_size new_e)) )
       in
       let ctx =
-        { ctx with topdefs = Var.Set.add (Var.translate fv) ctx.topdefs }
+        { ctx with topdefs = Var.Set.add fv ctx.topdefs }
       in
       let ctx, next = split_code_items ctx next in
       let prefix_boundlist =
         List.fold_right
-          (fun (v, topdef) acc -> BoundList.cons v topdef acc)
+          (fun (v, topdef) acc -> Scope.CodeItemList.cons v topdef acc)
           (prefix_topdefs @ [new_item])
           next
       in
       ctx, prefix_boundlist
   in
   let ctx, code_items = split_code_items ctx p.code_items in
-  { p with decl_ctx = ctx.decl_ctx; code_items = Bindlib.unbox code_items }
+  { p with decl_ctx = ctx.decl_ctx; code_items = code_items.e }

@@ -27,19 +27,29 @@ let map_decl_ctx ~f ctx =
       TopdefName.Map.map (fun (ty, vis) -> f ty, vis) ctx.ctx_topdefs;
   }
 
+let unbox b = b.e
+
+let unbox_closed b =
+  if not (Var.Set.is_empty b.free_vars) then
+    Message.error ~internal:true
+      "Unbound variables remaining in the program:@ \
+       @[<hov>%a@]"
+      (Format.pp_print_list ~pp_sep:Format.pp_print_space Var.format)
+      (Var.Set.elements b.free_vars);
+  b.e
+
 let map_scopes ~f prg =
   let code_items =
     let f var = function
       | ScopeDef (name, body) ->
-        var, Bindlib.box_apply (fun body -> ScopeDef (name, body)) (f name body)
+        var, BoundList.box_apply (fun body -> ScopeDef (name, body)) (f name body)
       | Topdef (name, ty, vis, expr) ->
         ( var,
-          Bindlib.box_apply
+          BoundList.box_apply
             (fun e -> Topdef (name, ty, vis, e))
-            (Expr.Box.lift (Expr.rebox expr)) )
+            (Expr.box expr) )
     in
-    BoundList.map ~f ~last:(Scope.map_exports Expr.rebox) prg.code_items
-    |> Bindlib.unbox
+    unbox (Scope.CodeItemList.map ~f ~last:(Scope.map_exports Expr.rebox) prg.code_items)
   in
   { prg with code_items }
 
@@ -55,7 +65,7 @@ let map_scopes_env
         let acc, body1 = f acc env name body in
         let env child =
           env
-          @@ Expr.make_let_in (Mark.add pos var)
+          @@ Expr.make_let_in var
                ( TArrow
                    ( [TStruct body.scope_body_input_struct, pos],
                      (TStruct body.scope_body_output_struct, pos) ),
@@ -63,52 +73,51 @@ let map_scopes_env
                (Scope.to_expr prg.decl_ctx body)
                child pos
         in
-        let def = Bindlib.box_apply (fun body -> ScopeDef (name, body)) body1 in
+        let def = BoundList.box_apply (fun body -> ScopeDef (name, body)) body1 in
         (acc, env), var, def
       | Topdef (name, ty, vis, expr) ->
         let pos = Mark.get (TopdefName.get_info name) in
         let env child =
           env
-          @@ Expr.make_let_in (Mark.add pos var) ty (Expr.rebox expr) child pos
+          @@ Expr.make_let_in var ty (Expr.rebox expr) child pos
         in
         let def =
-          Bindlib.box_apply
+          BoundList.box_apply
             (fun e -> Topdef (name, ty, vis, e))
             (Expr.Box.lift (Expr.rebox expr))
         in
         (acc, env), var, def
     in
-    BoundList.fold_map
+    Scope.CodeItemList.fold_map
       ~init:(init, fun e -> e)
       ~f
       ~last:(fun (acc, env) elast -> (), last acc env elast)
       prg.code_items
     |> snd
-    |> Bindlib.unbox
+    |> unbox
   in
   { prg with code_items }
 
-let map_exprs ?typ ~f ~varf { code_items; decl_ctx; lang; module_name } =
+let map_exprs ?typ ~f { code_items; decl_ctx; lang; module_name } =
   let boxed_prg =
-    Bindlib.box_apply
+    BoundList.box_apply
       (fun code_items ->
         let decl_ctx =
           match typ with None -> decl_ctx | Some f -> map_decl_ctx ~f decl_ctx
         in
         { code_items; decl_ctx; lang; module_name })
-      (Scope.map_exprs ?typ ~f ~varf code_items)
+      (Scope.map_exprs ?typ ~f code_items)
   in
-  Expr.Box.assert_closed boxed_prg;
-  Bindlib.unbox boxed_prg
+  unbox_closed boxed_prg
 
 let fold_left ~f ~init { code_items; _ } =
-  fst @@ BoundList.fold_left ~f:(fun acc e _ -> f acc e) ~init code_items
+  fst @@ Scope.CodeItemList.fold_left ~f:(fun acc e _ -> f acc e) ~init code_items
 
 let fold_exprs_full ~f ~init prg = Scope.fold_exprs_full ~f ~init prg.code_items
 let fold_exprs ~f ~init prg = Scope.fold_exprs ~f ~init prg.code_items
 
 let fold_right ~f ~init { code_items; _ } =
-  BoundList.fold_right
+  Scope.CodeItemList.fold_right
     ~f:(fun e _ acc -> f e acc)
     ~init:(fun _vlist -> init)
     code_items
@@ -129,7 +138,7 @@ let empty_ctx =
 
 let get_scope_body { code_items; _ } scope =
   match
-    BoundList.fold_left ~init:None
+    Scope.CodeItemList.fold_left ~init:None
       ~f:(fun acc item _ ->
         match item with
         | ScopeDef (name, body) when ScopeName.equal scope name -> Some body
@@ -140,21 +149,21 @@ let get_scope_body { code_items; _ } scope =
   | Some body, _ -> body
 
 let get_mark_witness { code_items; _ } =
-  BoundList.find code_items ~f:(function
+  Scope.CodeItemList.find code_items ~f:(function
     | Topdef (_, _, _, e) -> Some (Mark.get e)
     | ScopeDef (_, body) -> Scope.get_mark_witness body)
 
 let untype : 'm. ('a, 'm) gexpr program -> ('a, untyped) gexpr program =
- fun prg -> map_exprs ~f:Expr.untype ~varf:Var.translate prg
+ fun prg -> map_exprs ~f:Expr.untype prg
 
 let find_scope name =
-  BoundList.find ~f:(function
+  Scope.CodeItemList.find ~f:(function
     | ScopeDef (n, body) when ScopeName.equal name n -> Some body
     | _ -> None)
 
 let to_expr p main_scope =
   let res = Scope.unfold p.decl_ctx p.code_items main_scope in
-  Expr.Box.assert_closed (Expr.Box.lift res);
+  Expr.assert_closed (Expr.Box.lift res);
   res
 
 let modules_to_list ?(trim_stdlib = false) (mt : module_tree) =

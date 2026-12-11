@@ -27,7 +27,7 @@ module Env = struct
     flags : flags;
     structs : typ StructField.Map.t StructName.Map.t;
     enums : typ EnumConstructor.Map.t EnumName.Map.t;
-    vars : ('e, typ) Var.Map.t;
+    vars : typ Var.Map.t;
     scope_vars : typ ScopeVar.Map.t;
     scopes : typ ScopeVar.Map.t ScopeName.Map.t;
     scopes_input : typ ScopeVar.Map.t ScopeName.Map.t;
@@ -582,11 +582,11 @@ and typecheck_expr_top_down : type a m.
     @@ fun () ->
     let e = typecheck_expr_top_down ctx env tau e in
     let name =
-      match expr_ty env e with
+      match expr_ty env e.e with
       | TStruct name, _ -> name
       | TForAll _, _ | TVar _, _ -> failwith "Disambiguation failure"
       | ty ->
-        Message.error ~pos:(Expr.pos e)
+        Message.error ~pos:(Expr.pos e.e)
           "This expression has type %a, where a structure was expected"
           Type.format ty
     in
@@ -609,7 +609,7 @@ and typecheck_expr_top_down : type a m.
       | None -> Type.fresh_var pos_e
     in
     let e_struct' = typecheck_expr_top_down ctx env t_struct e_struct in
-    let e_struct'_ty = expr_ty env e_struct' in
+    let e_struct'_ty = expr_ty env e_struct'.e in
     if Mark.remove e_struct'_ty = TError then error_expr ()
     else
       let name_opt =
@@ -848,9 +848,9 @@ and typecheck_expr_top_down : type a m.
       | Some t -> Type.unquantify t
       | None ->
         Message.delayed_error (TError, Pos.void) ~pos:pos_e
-          "Variable %s not found in the current context" (Bindlib.name_of v)
+          "Variable %s not found in the current context" (Var.name v)
     in
-    Expr.evar (Var.translate v) (mark_with_tau_and_unify tau')
+    Expr.evar v (mark_with_tau_and_unify tau')
   | EExternal { name } ->
     Message.wrap_to_delayed_error ~kind:Typing (error_expr ())
     @@ fun () ->
@@ -916,30 +916,29 @@ and typecheck_expr_top_down : type a m.
             Type.format ty
     in
     Expr.etupleaccess ~e:e1' ~index ~size mark
-  | EAbs { binder; pos; tys = t_args } ->
+  | EAbs { binder; tys = t_args } ->
     Message.wrap_to_delayed_error ~kind:Typing (error_expr ())
     @@ fun () ->
     (* Polymorphism is only allowed, explicitely, on toplevel definitions : if
        it happens here, the corresponding type variables will already have been
        set. Consequently, we don't quantify Type.fresh_var variables here. *)
-    if Bindlib.mbinder_arity binder <> List.length t_args then
-      Message.error ~internal:true ~pos:(Expr.pos e)
-        "@[<v>function has %d variables but was supplied %d types:@,%a@]"
-        (Bindlib.mbinder_arity binder)
-        (List.length t_args) Expr.format e;
     let t_ret = Type.fresh_var pos_e in
     let t_func = TArrow (t_args, t_ret), pos_e in
     let mark = mark_with_tau_and_unify t_func in
-    let xs, body = Bindlib.unmbind binder in
-    let xs' = Array.map Var.translate xs in
+    let xs, body = Expr.unbind_nosubst binder in
+    if Array.length xs <> List.length t_args then
+      Message.error ~internal:true ~pos:(Expr.pos e)
+        "@[<v>function has %d variables but was supplied %d types:@,%a@]"
+        (Array.length xs)
+        (List.length t_args) Expr.format e;
     let env =
       List.fold_left2
         (fun env x tau_arg -> Env.add_var x tau_arg env)
         env (Array.to_list xs) t_args
     in
     let body' = typecheck_expr_top_down ctx env t_ret body in
-    let binder' = Bindlib.bind_mvar xs' (Expr.Box.lift body') in
-    Expr.eabs binder' pos (List.map (get_ty env body) t_args) mark
+    let binder' = Expr.bind xs body' in
+    Expr.eabs binder' (List.map (get_ty env body) t_args) mark
   | EApp { f = (EAbs _, _) as e1; args; tys = t_args } ->
     (* let-in: there may not be any implicit arguments, and detuplification has
        been done during desugaring. The type of the function body may need to be
@@ -960,12 +959,12 @@ and typecheck_expr_top_down : type a m.
     (* Non-letin application: the arguments may need to be detuplified ; the
        type of the function should be checked for implicit arguments *)
     let e1 = typecheck_expr_bottom_up ctx env e1 in
-    let func_ty = expr_ty env e1 in
+    let func_ty = expr_ty env e1.e in
     let tau_args_all, t_ret =
       match Type.unquantify func_ty with
       | TArrow (tau_args, t_ret), _ -> tau_args, t_ret
       | _ ->
-        Message.error ~pos:(Expr.pos e1)
+        Message.error ~pos:(Expr.pos e1.e)
           "This is not a function and can't be applied.@ It has type %a"
           Type.format func_ty
     in
@@ -976,7 +975,7 @@ and typecheck_expr_top_down : type a m.
         (if tys = [] then tau_args_all else tys)
     in
     let args' = List.map (typecheck_expr_bottom_up ctx env) args in
-    let ty_args = List.map (expr_ty env) args' in
+    let ty_args = List.map (fun a -> expr_ty env a.e) args' in
     let args_tys =
       (* Handles typing before detuplification *)
       match args, ty_args, tau_args with
@@ -1029,7 +1028,7 @@ and typecheck_expr_top_down : type a m.
                moment *)
             (match op, args with
             | ((Eq | Lt | Lte | Gt | Gte), _), a :: _ ->
-              if not (Type.fully_known (expr_ty env a)) then
+              if not (Type.fully_known (expr_ty env a.e)) then
                 Message.delayed_error () ~kind:Typing ~pos:(Mark.get op) "%a"
                   Format.pp_print_text
                   "Comparison cannot be resolved at this point: the type of \
@@ -1056,7 +1055,7 @@ and typecheck_expr_top_down : type a m.
           List.map2 (typecheck_expr_top_down ctx env) t_args args)
     in
     (* All operator applications are monomorphised at this point *)
-    let tys = List.map2 (get_ty env) args t_args in
+    let tys = List.map2 (fun a ty -> get_ty env (Expr.unbox a) ty) args t_args in
     Expr.eappop ~op ~args ~tys context_mark
   | EDefault { excepts; just; cons } ->
     let cons' = typecheck_expr_top_down ctx env tau cons in
@@ -1149,14 +1148,14 @@ let expr ctx ?(env = Env.empty ctx) ?typ e =
           | (TForAll _, _) as ty when Type.is_universal ty -> acc
           | TVar tv', pos ->
             if Type.Var.Set.mem tv' acc || Array.mem tv' tvars then
-              Message.delayed_error () ~kind:Typing ~pos:(Expr.pos e')
+              Message.delayed_error () ~kind:Typing ~pos:(Expr.pos e'.e)
                 ~extra_pos:["", pos]
                 "@[<hv>@[<hov>This function has type@ @]%a@ @[<hov>which \
                  requires that@ %a = %a,@]@ @[<hov>while@ they@ are@ both@ \
                  specified@ as@ \"@{<cyan>anything@}\".@]@]@ You may want to \
                  give them the same explicit name@ (\"@{<cyan>anything of type \
                  t@}\")"
-                Type.format (expr_ty env e') Type.format (TVar tv, tpos)
+                Type.format (expr_ty env e'.e) Type.format (TVar tv, tpos)
                 Type.format (TVar tv', tpos);
             Type.Var.Set.add tv' acc
           | ty ->
@@ -1170,12 +1169,12 @@ let expr ctx ?(env = Env.empty ctx) ?typ e =
     (* TODO: cleanup the used type vars from env ? *)
     let e' = Expr.map_marks ~f:(get_ty_mark env) (Expr.unbox e') in
     let typ = TForAll bnd, tpos in
-    Expr.set_ty typ e'
+    { e' with e = Expr.set_ty typ e'.e }
   | _ -> Expr.map_marks ~f:(get_ty_mark env) (expr_raw ctx ~env ?typ e)
 
 let scope_body_expr ctx env ty_out body_expr =
   let _env, ret =
-    BoundList.fold_map body_expr ~init:env
+    Scope.ScopeLetList.fold_map body_expr ~init:env
       ~last:(fun env e ->
         let e' = Expr.unbox (typecheck_expr_top_down ctx env ty_out e) in
         let e' = Expr.map_marks ~f:(get_ty_mark env) e' in
@@ -1190,8 +1189,8 @@ let scope_body_expr ctx env ty_out body_expr =
            [unify] parameters, which keeps location of the type as defined
            instead of as inferred. *)
         ( Env.add_var var scope.scope_let_typ env,
-          Var.translate var,
-          Bindlib.box_apply
+          var,
+          BoundList.box_apply
             (fun scope_let_expr ->
               {
                 scope with
@@ -1212,17 +1211,17 @@ let scope_body ctx env body =
   in
   let ty_in = struct_ty body.scope_body_input_struct in
   let ty_out = struct_ty body.scope_body_output_struct in
-  let var, e = Bindlib.unbind body.scope_body_expr in
+  let var, e = Scope.ScopeLetList.unbind body.scope_body_expr in
   let env = Env.add_var var ty_in env in
   let e' = scope_body_expr ctx env ty_out e in
-  ( Bindlib.box_apply
+  ( BoundList.box_apply
       (fun scope_body_expr -> { body with scope_body_expr })
-      (Bindlib.bind_var (Var.translate var) e'),
+      (BoundList.bind var e'),
     Mark.add (get_pos body.scope_body_output_struct) (TArrow ([ty_in], ty_out))
   )
 
 let scopes ctx env =
-  BoundList.fold_map ~init:env
+  Scope.CodeItemList.fold_map ~init:env
     ~last:(fun env el ->
       ( env,
         Scope.map_exports
@@ -1233,13 +1232,13 @@ let scopes ctx env =
       | ScopeDef (name, body) ->
         let body_e, ty_scope = scope_body ctx env body in
         ( Env.add_var var ty_scope env,
-          Var.translate var,
-          Bindlib.box_apply (fun body -> ScopeDef (name, body)) body_e )
+          var,
+          BoundList.box_apply (fun body -> ScopeDef (name, body)) body_e )
       | Topdef (name, typ, vis, e) ->
         let e' = expr ctx ~env ~typ e in
         ( Env.add_var var typ env,
-          Var.translate var,
-          Bindlib.box_apply
+          var,
+          BoundList.box_apply
             (fun e -> Topdef (name, typ, vis, e))
             (Expr.Box.lift e') ))
 
@@ -1249,7 +1248,7 @@ let program ?assume_op_types prg =
   {
     lang = prg.lang;
     module_name = prg.module_name;
-    code_items = Bindlib.unbox code_items;
+    code_items = code_items.e;
     decl_ctx =
       {
         prg.decl_ctx with

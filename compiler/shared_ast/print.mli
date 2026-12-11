@@ -45,14 +45,14 @@ val tlit : Format.formatter -> typ_lit -> unit
 val location : Format.formatter -> 'a glocation -> unit
 val external_ref : Format.formatter -> external_ref Mark.pos -> unit
 val typ : Format.formatter -> typ -> unit
-val tvar : Format.formatter -> naked_typ Bindlib.var -> unit
+val tvar : Format.formatter -> Type.var -> unit
 val lit : Format.formatter -> lit -> unit
 val operator : ?debug:bool -> Format.formatter -> 'a operator -> unit
 val tag : Format.formatter -> tag -> unit
 val tag_to_runtime : tag -> string
 val runtime_error : Format.formatter -> Catala_runtime.error -> unit
-val var : Format.formatter -> 'e Var.t -> unit
-val var_debug : Format.formatter -> 'e Var.t -> unit
+val var : Format.formatter -> var -> unit
+val var_debug : Format.formatter -> var -> unit
 val attr : Format.formatter -> Pos.attr -> unit
 val attrs : Format.formatter -> Pos.t -> unit
 
@@ -88,7 +88,7 @@ module type EXPR_PARAM = sig
       cancel normal printing upon returning [true]. *)
 
   val operator : Format.formatter -> 'a operator -> unit
-  val var : Format.formatter -> ('a, 't) gexpr Var.t -> unit
+  val var : Format.formatter -> var -> unit
   val lit : Format.formatter -> lit -> unit
 
   val pre_map : ('a, 't) gexpr -> ('a, 't) gexpr

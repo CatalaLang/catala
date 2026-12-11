@@ -103,7 +103,7 @@ let rec expr_used_defs modul e =
         (recurse_subterms (Some mn) e)
     | _ :: _ -> recurse_subterms None e)
   | EAbs { binder; _ }, _ ->
-    let _, body = Bindlib.unmbind binder in
+    let _, body = Expr.unbind_nosubst binder in
     expr_used_defs modul body
   | e -> recurse_subterms modul e
 

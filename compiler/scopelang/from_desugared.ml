@@ -40,7 +40,7 @@ type ctx = {
   decl_ctx : decl_ctx;
   scope_var_mapping : target_scope_vars ScopeVar.Map.t;
   reentrant_vars : typ ScopeVar.Map.t;
-  var_mapping : (D.expr, untyped Ast.expr Var.t) Var.Map.t;
+  var_mapping : var Var.Map.t;
 }
 
 (* Once implicit arguments have been inserted, the tag should be removed because
@@ -59,9 +59,9 @@ let rec translate_expr (ctx : ctx) (e : D.expr) : untyped Ast.expr boxed =
   let m = Mark.get e in
   match Mark.remove e with
   | EVar v -> Expr.evar (Var.Map.find v ctx.var_mapping) m
-  | EAbs { binder; pos; tys } ->
-    let vars, body = Bindlib.unmbind binder in
-    let new_vars = Array.map (fun var -> Var.make (Bindlib.name_of var)) vars in
+  | EAbs { binder; tys } ->
+    let vars, body = Expr.unbind_nosubst binder in
+    let new_vars = Array.map Var.dup vars in
     let ctx =
       List.fold_left2
         (fun ctx var new_var ->
@@ -69,7 +69,7 @@ let rec translate_expr (ctx : ctx) (e : D.expr) : untyped Ast.expr boxed =
         ctx (Array.to_list vars) (Array.to_list new_vars)
     in
     let tys = untag_implicit_args tys in
-    Expr.eabs (Expr.bind new_vars (translate_expr ctx body)) pos tys m
+    Expr.eabs (Expr.bind new_vars (translate_expr ctx body)) tys m
   | ELocation (DesugaredScopeVar { name; state = None }) -> (
     match ScopeVar.Map.find (Mark.remove name) ctx.scope_var_mapping with
     | WholeVar new_s_var ->
@@ -131,7 +131,7 @@ let rec translate_expr (ctx : ctx) (e : D.expr) : untyped Ast.expr boxed =
           | None -> Expr.estructaccess ~name ~field ~e:orig_e m)
         str_fields
     in
-    Expr.make_let_in (Mark.ghost orig_var)
+    Expr.make_let_in orig_var
       (TStruct name, Expr.pos e)
       (translate_expr ctx e)
       (Expr.estruct ~name ~fields m)
@@ -161,7 +161,7 @@ let rec translate_expr (ctx : ctx) (e : D.expr) : untyped Ast.expr boxed =
                     their return type *)
                  let arg = Var.make "arg" in
                  let pos = Expr.mark_pos m in
-                 Expr.make_ghost_abs [arg]
+                 Expr.make_abs [arg]
                    (Expr.edefault ~excepts:[] ~just:(Expr.elit (LBool true) m)
                       ~cons:
                         (Expr.epuredefault
@@ -396,7 +396,7 @@ let rec rule_tree_to_expr
     ?assigned_var
     (ctx : ctx)
     (def_pos : Pos.t)
-    (params : D.expr Var.t list option)
+    (params : var list option)
     (tree : rule_tree) : ctx * untyped Ast.expr boxed =
   let emark = Expr.no_attrs (Untyped { pos = def_pos }) in
   let exceptions, base_rules =
@@ -409,15 +409,12 @@ let rec rule_tree_to_expr
     match params, rule.D.rule_parameter with
     | Some new_params, Some (old_params_with_types, _) ->
       let old_params, _ = List.split old_params_with_types in
+      let new_params =
+        Array.map (fun v -> EVar v, Untyped { pos = Var.pos v} ) (Array.of_list new_params)
+      in
       let old_params = Array.of_list (List.map Mark.remove old_params) in
-      let new_params = Array.of_list new_params in
-      let binder = Bindlib.bind_mvar old_params (Mark.remove e) in
-      (* translate_expr will be called on the expression, which will rebox, so
-         it is ok to unbox now *)
-      ( Bindlib.unbox
-          (Bindlib.mbind_apply binder
-             (new_params |> Array.map Bindlib.box_var |> Bindlib.box_array)),
-        Mark.get e )
+      let binder = Expr.bind old_params e in
+      Expr.subst_binder binder.e new_params
     | None, None -> Expr.unbox e
     | _ -> assert false
     (* should not happen *)
@@ -429,7 +426,7 @@ let rec rule_tree_to_expr
       ListLabels.fold_left new_params ~init:ctx ~f:(fun ctx new_param ->
           match Var.Map.find_opt new_param ctx.var_mapping with
           | None ->
-            let new_param_scope = Var.make (Bindlib.name_of new_param) in
+            let new_param_scope = Var.dup new_param in
             {
               ctx with
               var_mapping =
@@ -469,7 +466,7 @@ let rec rule_tree_to_expr
                              | D.ExplicitlyLabeled (l, p) ->
                                Some (LabelName.to_string l, p)
                              | D.Unlabeled -> None);
-                           cons_pos = Expr.pos cons;
+                           cons_pos = Expr.pos cons.e;
                            var =
                              Option.map
                                (fun name ->
@@ -480,7 +477,7 @@ let rec rule_tree_to_expr
                          })
                       base_just)
                  ~cons
-                 (Expr.no_attrs (Mark.get cons))
+                 (Expr.no_attrs (Mark.get cons.e))
                :: acc)
            base_rules [])
       ~just:(Expr.elit (LBool false) emark)
@@ -569,7 +566,7 @@ let translate_def
     | Some (ps, _) ->
       let labels, tys = List.split ps in
       Expr.make_abs
-        (List.map (fun lbl -> Mark.map Var.make lbl) labels)
+        (List.map (fun (lbl,pos) -> Var.make lbl ~pos) labels)
         empty tys (Expr.mark_pos m)
     | _ -> empty
   else
@@ -625,7 +622,7 @@ let translate_def
          dealing with a context variable which is reentrant (either in the
          caller or callee). In this case the ErrorOnEmpty will be added later in
          the scopelang->dcalc translation. *)
-      Expr.make_ghost_abs
+      Expr.make_abs
         (new_params |> List.map (fun x -> Var.Map.find x ctx.var_mapping))
         default tys def_pos
     | _ -> assert false

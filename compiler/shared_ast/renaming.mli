@@ -14,7 +14,6 @@
    License for the specific language governing permissions and limitations under
    the License. *)
 
-open Catala_utils
 open Definitions
 
 type config = {
@@ -29,8 +28,11 @@ type context
 val default_config : config
 val get_ctx : config -> context
 
-val unbind_in :
-  context -> ('e, 'b) Bindlib.binder -> ('e, _) Mark.ed Var.t * 'b * context
+val unbind_in_scope :
+  context -> 'e scope_body_expr binder -> var * 'e scope_body_expr * context
+
+val unbind_in_program :
+  context -> 'e code_item_list binder -> var * 'e code_item_list * context
 (* [fname] applies the transformation registered with [sanitize_varname] in the
    context to the variable name (typically something like
    [String.to_snake_case]). The result is advisory and a numerical suffix may be
@@ -38,8 +40,8 @@ val unbind_in :
 
 val unmbind_in :
   context ->
-  ('e, 'b) Bindlib.mbinder ->
-  ('e, _) Mark.ed Var.t Array.t * 'b * context
+  ('a, 'm) gexpr binder ->
+  var Array.t * ('a, 'm) gexpr * context
 
 val new_id : context -> string -> string * context
 val new_var_id : context -> string -> string * context

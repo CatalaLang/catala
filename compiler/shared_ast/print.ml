@@ -138,15 +138,14 @@ let tvar ppf tv =
     else name
   in
   Format.fprintf ppf "@{<bold;yellow><%s%s>@}" name
-    (if Global.options.debug then "_" ^ string_of_int (Bindlib.uid_of tv)
-     else "")
+    (if Global.options.debug then "_" ^ string_of_int (Bindlib.uid_of tv) else "")
 
 let rec typ_gen :
-    colors:Ocolor_types.color4 list ->
-    Bindlib.ctxt ->
-    Format.formatter ->
-    typ ->
-    unit =
+  colors:Ocolor_types.color4 list ->
+  Bindlib.ctxt ->
+  Format.formatter ->
+  typ ->
+  unit =
  fun ~colors bctx fmt ty ->
   let typ_gen ?(colors = colors) ?(bctx = bctx) () = typ_gen ~colors bctx in
   let typ_with_parens ?(colors = colors) (fmt : Format.formatter) t =
@@ -204,7 +203,7 @@ let rec typ_gen :
       Format.fprintf fmt "∀ %a .@ "
         (Format.pp_print_seq ~pp_sep:Format.pp_print_space tvar)
         (Array.to_seq tvs);
-    typ_gen ~bctx () fmt ty
+     typ_gen ~bctx () fmt ty
   | TClosureEnv -> base_type fmt "closure_env"
   | TError -> base_type fmt "error"
 
@@ -413,9 +412,9 @@ let runtime_error ppf err =
   Format.fprintf ppf "@{<red>%s@}" (Catala_runtime.error_to_string err)
 
 let var_debug fmt v =
-  Format.fprintf fmt "%s_%d" (Bindlib.name_of v) (Bindlib.uid_of v)
+  Format.fprintf fmt "%s_%d" (Var.name v) (Var.id v)
 
-let var fmt v = Format.pp_print_string fmt (Bindlib.name_of v)
+let var fmt v = Format.pp_print_string fmt (Var.name v)
 
 (* Define precedence levels for auto parentheses *)
 module Precedence = struct
@@ -528,19 +527,15 @@ end
 module type EXPR_PARAM = sig
   val bypass : Format.formatter -> ('a, 't) gexpr -> bool
   val operator : Format.formatter -> 'a operator -> unit
-  val var : Format.formatter -> ('a, 't) gexpr Var.t -> unit
+  val var : Format.formatter -> var -> unit
   val lit : Format.formatter -> lit -> unit
   val pre_map : ('a, 't) gexpr -> ('a, 't) gexpr
 end
 
 module ExprGen (C : EXPR_PARAM) = struct
   let rec expr_aux : type a t.
-      Bindlib.ctxt ->
-      Ocolor_types.color4 list ->
-      Format.formatter ->
-      (a, t) gexpr ->
-      unit =
-   fun bnd_ctx colors fmt e ->
+      Ocolor_types.color4 list -> Format.formatter -> (a, t) gexpr -> unit =
+   fun colors fmt e ->
     attrs fmt
       (match Mark.get e with
       | Untyped { pos } | Typed { pos; _ } | Custom { pos; _ } -> pos);
@@ -553,8 +548,8 @@ module ExprGen (C : EXPR_PARAM) = struct
      *        (typ ~colors) ty
      *    | _ -> f fmt e)
      * @@ fun fmt e -> *)
-    let exprb bnd_ctx colors e = expr_aux bnd_ctx colors e in
-    let exprc colors e = exprb bnd_ctx colors e in
+    let exprb colors e = expr_aux colors e in
+    let exprc colors e = exprb colors e in
     let expr e = exprc colors e in
     let var = C.var in
     let operator = C.operator in
@@ -599,9 +594,9 @@ module ExprGen (C : EXPR_PARAM) = struct
         Format.pp_print_int fmt index
       | ELit l -> C.lit fmt l
       | EApp { f = EAbs _, _; _ } ->
-        let rec pr bnd_ctx colors fmt = function
-          | EApp { f = EAbs { binder; pos = _; tys }, _; args; _ }, _ ->
-            let xs, body, bnd_ctx = Bindlib.unmbind_in bnd_ctx binder in
+        let rec pr colors fmt = function
+          | EApp { f = EAbs { binder; tys }, _; args; _ }, _ ->
+            let xs, body = Expr.unbind_subst binder in
             let xs_tau = List.mapi (fun i tau -> xs.(i), tau) tys in
             let xs_tau_arg =
               let rec aux xs_tau args =
@@ -610,10 +605,14 @@ module ExprGen (C : EXPR_PARAM) = struct
                   (x, tau, arg) :: aux xs_tau args
                 | [], [] -> []
                 | (x, tau) :: xs_tau, [] ->
-                  (x, tau, (EVar (Var.make "XXX"), Mark.get e))
+                  ( x,
+                    tau,
+                    (EVar (Var.make ~pos:(Mark.get tau) "XXX"), Mark.get e) )
                   :: aux xs_tau args
                 | [], arg :: args ->
-                  (Var.make "XXX", (TLit TUnit, Pos.void), arg)
+                  ( Var.make ~pos:(Expr.pos arg) "XXX",
+                    (TLit TUnit, Pos.void),
+                    arg )
                   :: aux xs_tau args
               in
               aux xs_tau args
@@ -626,19 +625,20 @@ module ExprGen (C : EXPR_PARAM) = struct
                   (exprc colors) arg keyword "in")
               fmt xs_tau_arg;
             Format.pp_print_cut fmt ();
-            rhs (pr bnd_ctx) fmt body
-          | e -> rhs (exprb bnd_ctx) fmt e
+            rhs pr fmt body
+          | e -> rhs exprb fmt e
         in
         Format.pp_open_vbox fmt 0;
-        pr bnd_ctx colors fmt e;
+        pr colors fmt e;
         Format.pp_close_box fmt ()
-      | EAbs { binder; pos = _; tys } ->
-        let xs, body, bnd_ctx = Bindlib.unmbind_in bnd_ctx binder in
-        let expr = exprb bnd_ctx in
+      | EAbs { binder; tys } ->
+        let xs, body = Expr.unbind_subst binder in
+        let expr = exprb in
         let xs_tau =
           List.mapi
             (fun i tau ->
-              ( (if i < Array.length xs then xs.(i) else Var.make "[MISSING ARG]"),
+              ( (if i < Array.length xs then xs.(i)
+                 else Var.make ~pos:(Mark.get tau) "[MISSING ARG]"),
                 tau ))
             tys
         in
@@ -823,8 +823,8 @@ module ExprGen (C : EXPR_PARAM) = struct
              (fun fmt pp_cons_name case_expr ->
                match case_expr with
                | EAbs { binder; tys; _ }, _ ->
-                 let xs, body, bnd_ctx = Bindlib.unmbind_in bnd_ctx binder in
-                 let expr = exprb bnd_ctx in
+                 let xs, body = Expr.unbind_subst binder in
+                 let expr = exprb in
                  let pp_args fmt =
                    match tys with
                    | [(TLit TUnit, _)] -> ()
@@ -868,7 +868,7 @@ module ExprGen (C : EXPR_PARAM) = struct
       | ECustom _ -> Format.pp_print_string fmt "<obj>"
       | EBad -> Format.pp_print_string fmt "<bad>"
 
-  let expr ppf e = expr_aux Bindlib.empty_ctxt colors ppf e
+  let expr ppf e = expr_aux colors ppf e
 end
 
 module ExprConciseParam = struct
@@ -921,7 +921,7 @@ let[@ocamlformat "disable"]
       (expr ~debug ()) sl.scope_let_expr
       keyword "in"
   in
-  let last = BoundList.iter ~f:print_scope_let b in
+  let last = Scope.ScopeLetList.iter ~f:print_scope_let b in
   Format.fprintf fmt "%a %a" keyword "return" (expr ~debug ()) last
 
 let scope_body ?(debug = false) fmt (n, l) : unit =
@@ -937,7 +937,7 @@ let scope_body ?(debug = false) fmt (n, l) : unit =
   let input_typ = TStruct scope_body_input_struct, Pos.void in
   let output_typ = TStruct scope_body_output_struct, Pos.void in
 
-  let x, body = Bindlib.unbind body in
+  let x, body = Scope.ScopeLetList.unbind body in
 
   let () =
     Format.pp_open_vbox fmt 2;
@@ -1056,7 +1056,7 @@ let code_item_list ?(debug = false) fmt c =
       let name = Format.asprintf "%a" (if debug then var_debug else var) id in
       code_item ~debug name fmt item;
       Format.pp_print_cut fmt ())
-    fmt (BoundList.to_seq c);
+    fmt (Scope.CodeItemList.to_seq c);
   Format.pp_close_box fmt ()
 
 let program ?(debug = false) fmt p =
@@ -1227,9 +1227,9 @@ let rec s_expr : type a m.
       (operator_to_string (Mark.remove op))
       ppl args
   | EArray l -> pf fmt "Array(%a)" ppl l
-  | EVar v -> pf fmt "Var(%s#%d)" (Bindlib.name_of v) (Bindlib.uid_of v)
+  | EVar v -> pf fmt "Var(%s#%d)" (Var.name v) (Var.id v)
   | EAbs { binder; _ } ->
-    let vars, e = Bindlib.unmbind binder in
+    let vars, e = Expr.unbind_subst binder in
     let vars : (a, m) gexpr list =
       Array.to_list vars |> List.map (fun v -> Mark.add (Mark.get e) (EVar v))
     in
