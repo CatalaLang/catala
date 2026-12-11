@@ -426,7 +426,7 @@ let translate_rule
     'm Ast.expr scope_body_expr Bindlib.box)
     * 'm ctx =
   match rule with
-  | S.ScopeVarDefinition { var; typ; e; io; _ } ->
+  | S.ScopeVarDefinition { var; typ; e; io } ->
     let scope_var = Mark.remove var in
     let decl_pos = Expr.no_attrs_pos (Mark.get (ScopeVar.get_info scope_var)) in
     let pos_mark, _ = pos_mark_mk e in
