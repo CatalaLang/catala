@@ -592,8 +592,7 @@ let translate_def
     in
     let params =
       Option.map
-        (fun (ps, _) ->
-          (List.map (fun (lbl, _) -> Var.make (Mark.remove lbl))) ps)
+        (fun (ps, _) -> List.map (fun (lbl, _) -> Mark.map Var.make lbl) ps)
         params
     in
     let def_pos = D.ScopeDef.get_position def_info in
@@ -606,7 +605,11 @@ let translate_def
         Some (ScopeVar.to_string v)
       | _, D.ScopeDef.Var _ -> None
     in
-    let ctx, body = rule_tree_to_expr ?assigned_var ctx def_pos params tree in
+    let ctx, body =
+      rule_tree_to_expr ?assigned_var ctx def_pos
+        (Option.map (List.map Mark.remove) params)
+        tree
+    in
     let default =
       if allow_empty scope_def || (is_subscope_var && is_reentrant) then body
       else Expr.make_erroronempty body
@@ -625,8 +628,10 @@ let translate_def
          dealing with a context variable which is reentrant (either in the
          caller or callee). In this case the ErrorOnEmpty will be added later in
          the scopelang->dcalc translation. *)
-      Expr.make_ghost_abs
-        (new_params |> List.map (fun x -> Var.Map.find x ctx.var_mapping))
+      Expr.make_abs
+        (List.map
+           (Mark.map (fun x -> Var.Map.find x ctx.var_mapping))
+           new_params)
         default tys def_pos
     | _ -> assert false
 
