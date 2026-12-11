@@ -635,15 +635,6 @@ let translate_def
         default tys def_pos
     | _ -> assert false
 
-(** Parameter positions of each rule with parameters *)
-let rule_params (rules : D.rule RuleName.Map.t) : Pos.t list RuleName.Map.t =
-  RuleName.Map.filter_map
-    (fun _ r ->
-      Option.map
-        (fun (ps, _) -> List.map (fun ((_, pos), _) -> pos) ps)
-        r.D.rule_parameter)
-    rules
-
 let translate_rule
     ctx
     (scope : D.scope)
@@ -696,8 +687,6 @@ let translate_rule
               typ = var_typ;
               io = scope_def.D.scope_def_io;
               e = Expr.unbox expr_def;
-              rule_params =
-                ScopeVar.Map.singleton scope_var.v (rule_params var_def);
             };
         ])
     | Some subscope ->
@@ -751,12 +740,12 @@ let translate_rule
                   ~is_cond ~is_subscope_var:true
               in
               ScopeVar.Map.add var_within_origin_scope.v
-                (def_var, pos, typ, expr_def, rule_params def)
+                (def_var, pos, typ, expr_def)
                 acc)
           scope.scope_defs ScopeVar.Map.empty
       in
       let subscope_param_map =
-        ScopeVar.Map.map (fun (_, p, _, expr, _) -> p, expr) subscope_params
+        ScopeVar.Map.map (fun (_, p, _, expr) -> p, expr) subscope_params
       in
       let subscope_expr =
         Expr.escopecall ~scope:subscope ~args:subscope_param_map
@@ -780,8 +769,6 @@ let translate_rule
                 Mark.get (ScopeVar.get_info var) );
             io = scope_def.D.scope_def_io;
             e = Expr.unbox_closed subscope_expr;
-            rule_params =
-              ScopeVar.Map.map (fun (_, _, _, _, rp) -> rp) subscope_params;
           }
       in
       [subscope_def])

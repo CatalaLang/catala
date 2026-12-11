@@ -55,7 +55,7 @@ let scope ?debug fmt (name, (decl, _pos)) =
     ~pp_sep:(fun fmt () -> Format.fprintf fmt "%a@ " Print.punctuation ";")
     (fun fmt rule ->
       match rule with
-      | ScopeVarDefinition { var; typ; io; e; _ } ->
+      | ScopeVarDefinition { var; typ; io; e } ->
         Print.attrs fmt (Mark.get (ScopeVar.get_info (fst var)));
         Format.fprintf fmt "@[<hov 2>%a %a %a %a %a@ %t%a@]" Print.keyword "let"
           ScopeVar.format (Mark.remove var) Print.punctuation ":" Print.typ typ
