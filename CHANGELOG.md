@@ -3,6 +3,9 @@
 One line per change, be concise and explicit. Document only external changes
 in behavior visible for the end-users of the tooling.
 
+* [#1230](https://github.com/CatalaLang/catala/pull/1230) `catala proof` no
+  longer prints a counterexample in which a decimal is irrational: it says
+  the counterexample could not be printed.
 * [#1230](https://github.com/CatalaLang/catala/pull/1230) `catala proof` encodes
   number literals exactly: decimals with more than 12 significant digits
   no longer cause missed or spurious overlaps, and large integers no

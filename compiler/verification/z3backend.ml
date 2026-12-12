@@ -149,7 +149,16 @@ let rec print_z3model_expr (ctx : context) (ty : typ) (e : Expr.expr) : string =
        Catala sources *)
     | TUnit -> ""
     | TInt -> Expr.to_string e
-    | TRat -> Arithmetic.Real.to_decimal_string e Global.options.max_prec_digits
+    | TRat ->
+      let s =
+        Arithmetic.Real.to_decimal_string e Global.options.max_prec_digits
+      in
+      if Arithmetic.is_algebraic_number e then
+        Io.unsupported
+          "[Z3 model]: a decimal is given the irrational value %s, which no \
+           input can take"
+          s
+      else s
     (* TODO: Print the right money symbol according to language *)
     | TMoney ->
       let z3_str = Expr.to_string e in

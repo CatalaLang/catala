@@ -31,10 +31,7 @@ $ catala proof --plugin-dir=_build/default/compiler/plugins/
 11 │   output y content integer
    │          ‾
 Test
-The solver generated the following counterexample to explain the faulty behavior:
---> d : -2
---> e : -1.22474487139158904909?
-
+The solver generated a counterexample that could not be printed: [Z3 model]: a decimal is given the irrational value -1.22474487139158904909?, which no input can take
 │
 └─
 ┌─[WARNING]─
@@ -45,9 +42,7 @@ The solver generated the following counterexample to explain the faulty behavior
 18 │   output y content integer
    │          ‾
 Test
-The solver generated the following counterexample to explain the faulty behavior:
---> d : -1.41421356237309504880?
-
+The solver generated a counterexample that could not be printed: [Z3 model]: a decimal is given the irrational value -1.41421356237309504880?, which no input can take
 │
 └─
 ```
