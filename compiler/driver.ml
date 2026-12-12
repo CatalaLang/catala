@@ -822,24 +822,19 @@ module Commands = struct
     let success =
       List.fold_left
         (fun success scope ->
-          if code_coverage then
-            let interp () =
+          let interp () =
+            if code_coverage then
               let res, cov =
                 Interpreter.interpret_program_dcalc_with_coverage ?stdlib prg
                   scope
               in
               res, Some cov
-            in
-            print_interpretation_results options ~quiet interp scope
-              prg.decl_ctx
-          else
-            let interp () =
+            else
               ( Interpreter.interpret_program_dcalc ?input:scope_input prg scope,
                 None )
-            in
-            print_interpretation_results ~quiet options interp scope
-              prg.decl_ctx
-            && success)
+          in
+          print_interpretation_results ~quiet options interp scope prg.decl_ctx
+          && success)
         true scopes
     in
     if not success then raise (Cli.Exit_with 123)
