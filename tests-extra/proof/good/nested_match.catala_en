@@ -1,0 +1,25 @@
+## Nested pattern matching
+
+```catala
+declaration enumeration E:
+  -- A
+
+declaration enumeration F:
+  -- C content E
+
+declaration scope S:
+  input f content F
+  output x content integer
+
+scope S:
+  definition x under condition
+    match f with pattern -- C content e : (match e with pattern -- A : true)
+  consequence equals 1
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[RESULT]─
+│ No errors found during the proof mode run.
+└─
+```

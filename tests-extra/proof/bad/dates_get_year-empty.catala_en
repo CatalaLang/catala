@@ -6,7 +6,6 @@ declaration scope A:
   output y content boolean
 
 scope A:
-  definition x equals |2022-01-16|
   definition y under condition Date.get_year of x < 2010 consequence equals true
   definition y under condition Date.get_year of x >= 2010 and Date.get_year of x < 2015 consequence equals false
   definition y under condition Date.get_year of x >= 2015 and Date.get_year of x < 2020 consequence equals true
@@ -14,23 +13,27 @@ scope A:
 ```
 
 ```catala-test-cli
-$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples 
-┌─[ERROR]─
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[WARNING]─
 │
-│  There cannot be a definition for a scope variable tagged as input.
+│  [A.y] The translation to Z3 failed:
+│  [Z3 encoding] EApp node: Catala function calls should only include operators or function names
+│  ─➤ tests-extra/proof/bad/dates_get_year-empty.catala_en:10.32-50:
+│     │
+│  10 │   definition y under condition Date.get_year of x >= 2010 and Date.get_year of x < 2015 consequence equals false
+│     │                                ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+│  Test
 │
-│ Incriminated variable:
-├─➤ tests-extra/proof/bad/dates_get_year-empty.catala_en:5.9-10:
-│   │
-│ 5 │   input x content date
-│   │         ‾
-├─ Test
+└─
+┌─[WARNING]─
 │
-│ Incriminated variable definition:
-├─➤ tests-extra/proof/bad/dates_get_year-empty.catala_en:9.3-15:
-│   │
-│ 9 │   definition x equals |2022-01-16|
-│   │   ‾‾‾‾‾‾‾‾‾‾‾‾
-└─ Test
-#return code 123#
+│  [A.y] The translation to Z3 failed:
+│  [Z3 encoding] EApp node: Catala function calls should only include operators or function names
+│  ─➤ tests-extra/proof/bad/dates_get_year-empty.catala_en:10.32-50:
+│     │
+│  10 │   definition y under condition Date.get_year of x >= 2010 and Date.get_year of x < 2015 consequence equals false
+│     │                                ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+│  Test
+│
+└─
 ```

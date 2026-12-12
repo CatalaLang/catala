@@ -451,8 +451,8 @@ let _is_leap_year = Runtime.is_leap_year
 let rec translate_op :
     context -> dcalc operator Mark.pos -> 'm expr list -> context * Expr.expr =
  fun ctx (op, pos) args ->
-  let ill_formed () =
-    Io.unsupported ~pos "[Z3 encoding] Ill-formed operator application: %a"
+  let fail what =
+    Io.unsupported ~pos "[Z3 encoding] %s: @[<h>%a@]" what
       Shared_ast.Expr.format
       (Shared_ast.Expr.eappop ~op:(op, pos)
          ~args:(List.map Shared_ast.Expr.untype args)
@@ -460,6 +460,7 @@ let rec translate_op :
          (Untyped { pos })
       |> Shared_ast.Expr.unbox)
   in
+  let ill_formed () = fail "Ill-formed operator application" in
   let app f =
     let ctx, args = List.fold_left_map translate_expr ctx args in
     ctx, f ctx.ctx_z3 args
@@ -522,10 +523,15 @@ let rec translate_op :
       | Sub_dur_dur ),
       _ ) ->
     app Arithmetic.mk_sub
-  | (Mult_int_int | Mult_rat_rat | Mult_mon_rat | Mult_dur_int), _ ->
+  | ( (Mult_int_int | Mult_rat_rat | Mult_mon_rat | Mult_mon_int | Mult_dur_int),
+      _ ) ->
     app Arithmetic.mk_mul
-  | (Div_int_int | Div_rat_rat | Div_mon_rat | Div_mon_mon), _ ->
-    app2 Arithmetic.mk_div
+  | (Div_rat_rat | Div_mon_rat), _ -> app2 Arithmetic.mk_div
+  | (Div_int_int | Div_mon_mon | Div_dur_dur), _ ->
+    (* The result is a decimal: divide as reals, not as integers *)
+    app2 (fun z3 a b ->
+        Arithmetic.(
+          mk_div z3 (Integer.mk_int2real z3 a) (Integer.mk_int2real z3 b)))
   | Lt, _ -> app2 Arithmetic.mk_lt
   | Lte, _ -> app2 Arithmetic.mk_le
   | Gt, _ -> app2 Arithmetic.mk_gt
@@ -546,12 +552,16 @@ let rec translate_op :
   | Length, [e1] ->
     (* For now, an array is only its symbolic length. We simply return it *)
     translate_expr ctx e1
-  | ToRat_int, _ ->
-    Io.unsupported ~pos
-      "[Z3 encoding] application of unary operator ToRat_int not supported"
+  | (Minus_int | Minus_rat | Minus_mon | Minus_dur), _ ->
+    app1 Arithmetic.mk_unary_minus
+  | ToRat_int, _ -> app1 Arithmetic.Integer.mk_int2real
+  (* Money is a number of cents *)
   | ToRat_mon, _ ->
-    Io.unsupported ~pos
-      "[Z3 encoding] application of unary operator ToRat_mon not supported"
+    app1 (fun z3 m ->
+        Arithmetic.(
+          mk_div z3 (Integer.mk_int2real z3 m) (Real.mk_numeral_i z3 100)))
+  | ToMoney_int, _ ->
+    app1 (fun z3 i -> Arithmetic.(mk_mul z3 [i; Integer.mk_numeral_i z3 100]))
   | ToMoney_rat, _ ->
     Io.unsupported ~pos
       "[Z3 encoding] application of unary operator ToMoney_rat not supported"
@@ -559,7 +569,7 @@ let rec translate_op :
     Io.unsupported ~pos "[Z3 encoding] Round_rat operator  not implemented yet"
   | Round_mon, _ ->
     Io.unsupported ~pos "[Z3 encoding] Round_mon operator  not implemented yet"
-  | _ -> ill_formed ()
+  | _ -> fail "Unsupported operator"
 
 (** [translate_expr] translate the expression [vc] to its corresponding Z3
     expression **)
@@ -673,7 +683,7 @@ and translate_expr (ctx : context) (vc : typed expr) : context * Expr.expr =
 
     let ctx, z3_enum = find_or_create_enum ctx enum in
     let ctx, z3_arg = translate_expr ctx e in
-    let _ctx, z3_arms =
+    let ctx, z3_arms =
       List.fold_left_map
         (translate_match_arm z3_arg)
         ctx
