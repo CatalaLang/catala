@@ -1,0 +1,53 @@
+## Test
+
+`A.y` can be empty (with `d = 1` and `e = 0`); `B.y` cannot, for any decimal
+`d`. Z3 reasons over the reals, so in both scopes it may return irrational
+values, which a decimal cannot take.
+
+```catala
+declaration scope A:
+  input d content decimal
+  input e content decimal
+  output y content integer
+
+scope A:
+  definition y under condition d * d - 2.0 * e * e != 1.0 consequence equals 42
+
+declaration scope B:
+  input d content decimal
+  output y content integer
+
+scope B:
+  definition y under condition d * d != 2.0 consequence equals 42
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/
+┌─[WARNING]─
+│
+│  [A.y] This variable might return an empty error:
+─➤ tests-extra/proof/bad/rationals_irrational-empty.catala_en:11.10-11:
+   │
+11 │   output y content integer
+   │          ‾
+Test
+The solver generated the following counterexample to explain the faulty behavior:
+--> d : -2
+--> e : -1.22474487139158904909?
+
+│
+└─
+┌─[WARNING]─
+│
+│  [B.y] This variable might return an empty error:
+─➤ tests-extra/proof/bad/rationals_irrational-empty.catala_en:18.10-11:
+   │
+18 │   output y content integer
+   │          ‾
+Test
+The solver generated the following counterexample to explain the faulty behavior:
+--> d : -1.41421356237309504880?
+
+│
+└─
+```
