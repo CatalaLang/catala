@@ -65,9 +65,9 @@ let ocaml_libdir : File.t Lazy.t =
   in
   lazy
     (match
-       if Sys.getenv_opt "OPAM_SWITCH_PREFIX" <> None then
-         try_cmd "opam" ["var"; "lib"]
-       else None
+       Option.bind (Sys.getenv_opt "OPAM_SWITCH_PREFIX") (function
+         | "" -> None
+         | prefix -> File.check_directory File.(prefix / "lib"))
      with
     | Some d -> d
     | None -> (
