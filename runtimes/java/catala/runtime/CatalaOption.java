@@ -80,12 +80,19 @@ public final class CatalaOption<T extends CatalaValue<?>> extends CatalaValue<Ca
 
     @Override
     public String toJSONString() {
-        // Warning: structures with optional fields should skip this function and
-        // print either nothing either directly the value skipping the enum repr
         if (this.isNone()) {
-            return "\"Absent\"";
+            String absent = switch (CatalaGlobals.lang) {
+                case EN, FR -> "Absent";
+                case PL -> "Nieobecny";
+            };
+            return '"' + absent + '"';
         } else {
-            return String.format("{ \"Present\": %s }", get().toJSONString());
+            String present = switch (CatalaGlobals.lang) {
+                case EN -> "Present";
+                case FR -> "Pr\u00e9sent";
+                case PL -> "Obecny";
+            };
+            return String.format("{\"%s\":%s}", present, get().toJSONString());
         }
     }
 }

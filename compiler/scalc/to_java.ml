@@ -991,10 +991,15 @@ let format_constructor (ctx : context) in_fields ppf (sbody : scope_body) =
     sbody.scope_body_name (format_struct_params ctx) in_fields
     (format_constructor_body ctx sbody)
 
+let format_catala_name ppf (original, name) =
+  if original <> name then
+    fprintf ppf "%@CatalaName(%s)@ " (java_string original)
+
 let format_output_parameter ?(vis = Public) ctx ppf (field_name, typ) =
   format_doc (fun x -> StructField.get_info x |> snd) ppf field_name;
-  fprintf ppf "@[<h>%afinal@ %a@ %a;@]" format_visibility vis (format_typ ctx)
-    typ StructField.format field_name
+  fprintf ppf "@[<h>%a%afinal@ %a@ %a;@]" format_catala_name
+    (StructField.original_string field_name, StructField.to_string field_name)
+    format_visibility vis (format_typ ctx) typ StructField.format field_name
 
 let format_scope_output_parameters
     (ctx : context)
@@ -1321,7 +1326,8 @@ let populate_context (p : Ast.program) : context =
   }
 
 let format_structs ctx ppf =
-  (* TODO: register the struct and field original names for consistent printing *)
+  (* TODO: register the struct original names for consistent printing. Field
+     original names are given by @CatalaName, which only toJSONString uses. *)
   let format_struct ppf (sname, fields) =
     if StructField.Map.cardinal fields >= 255 then
       Message.error
@@ -1332,8 +1338,10 @@ let format_structs ctx ppf =
     let format_params ppf =
       let format_output_parameter ppf (field_name, typ) =
         format_doc (fun x -> StructField.get_info x |> snd) ppf field_name;
-        fprintf ppf "@[<h>public final@ %a@ %a;@]" (format_typ ctx) typ
-          StructField.format field_name
+        fprintf ppf "@[<h>%apublic final@ %a@ %a;@]" format_catala_name
+          ( StructField.original_string field_name,
+            StructField.to_string field_name )
+          (format_typ ctx) typ StructField.format field_name
       in
       fprintf ppf "@[<v>%a@]"
         (pp_print_list ~pp_sep:pp_print_space format_output_parameter)
@@ -1362,9 +1370,11 @@ let format_enums ctx ppf =
   let format_enum ppf (ename, cstrs) =
     let format_enum_kind ppf =
       let format_case ppf c =
-        fprintf ppf "@\n%a%a"
+        fprintf ppf "@\n%a%a%a"
           (format_doc (fun x -> EnumConstructor.get_info x |> snd))
-          c EnumConstructor.format c
+          c format_catala_name
+          (EnumConstructor.original_string c, EnumConstructor.to_string c)
+          EnumConstructor.format c
       in
       fprintf ppf "@[<hov 4>public enum Kind {@ %a@]@ }"
         (pp_print_list ~pp_sep:pp_comma format_case)

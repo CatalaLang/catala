@@ -147,6 +147,7 @@ class SourcePosition(Value):
     end_line: int
     start_column: int
     end_column: int
+    law_headings: List[str]
 
     def __new__(cls,
                 filename: str,
@@ -178,8 +179,14 @@ class SourcePosition(Value):
                     self.end_column == other.end_column)
 
     def to_json(self) -> str:
-        return '{"file":"%s","start":{"line":%d,"character":%d},"end":{"line":%d,"character":%d}}' % (
-            self.filename, self.start_line, self.start_column, self.end_line, self.end_column
+        headings = (
+            ',"law_headings":[' +
+            ",".join(json.dumps(h, ensure_ascii=False) for h in self.law_headings) +
+            ']'
+        ) if self.law_headings else ''
+        return '{"file":%s,"start":{"line":%d,"character":%d},"end":{"line":%d,"character":%d}%s}' % (
+            json.dumps(self.filename, ensure_ascii=False), self.start_line, self.start_column, self.end_line, self.end_column,
+            headings
         )
 
 class CatalaError(Exception):
@@ -431,7 +438,10 @@ class CatalaEnum(Value):
             )
 
     def to_json(self) -> str:
-        return "{" + json.dumps(self.code.label, ensure_ascii=False) + ":" + self.payload.to_json() + "}"
+        if isinstance(self.payload, Unit):
+            return json.dumps(self.code.label, ensure_ascii=False)
+        else:
+            return "{" + json.dumps(self.code.label, ensure_ascii=False) + ":" + self.payload.to_json() + "}"
 
 class Function[Targs, TRet](Value):
     __slots__ = ('value')
@@ -844,9 +854,9 @@ class Option[T: Value](Value):
 
     def to_json(self) -> str:
         if self.value is None:
-            return '"Absent"'
+            return '"' + {Lang.En: "Absent", Lang.Fr: "Absent", Lang.Pl: "Nieobecny"}[lang] + '"'
         else:
-            return ('{"Present":' + self.value.to_json() + "}")
+            return ('{"' + {Lang.En: "Present", Lang.Fr: "Présent", Lang.Pl: "Obecny"}[lang] + '":' + self.value.to_json() + "}")
 
 # ============================
 # Constructors and conversions

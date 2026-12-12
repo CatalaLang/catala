@@ -96,9 +96,10 @@ public class CatalaStruct extends CatalaValue<CatalaStruct> {
     @Override
     public String toJSONString() {
         Field[] fields = this.getClass().getDeclaredFields();
-        StringBuilder subb = new StringBuilder();
-        int written = 0;
-        for (Field f : fields) {
+        StringBuilder b = new StringBuilder();
+        b.append('{');
+        for (int i = 0; i < fields.length; i++) {
+            Field f = fields[i];
             f.setAccessible(true);
             Class<?> c = f.getType();
             String value;
@@ -107,34 +108,18 @@ public class CatalaStruct extends CatalaValue<CatalaStruct> {
             } else {
                 try {
                     CatalaValue<?> v = (CatalaValue<?>) (f.get(this));
-                    if (c.isAssignableFrom(CatalaOption.class)) {
-                        CatalaOption<?> o = (CatalaOption) v;
-                        if (o.isNone()) {
-                            // Print nothing if the field is an unset optional
-                            continue;
-                        }
-                        value = o.get().toJSONString();
-                    } else {
-                        value = v.toJSONString();
-                    }
+                    value = v.toJSONString();
                 } catch (IllegalAccessException | IllegalArgumentException | ClassCastException e) {
                     throw CatalaError.error(CatalaError.Error.GenericError, "failed to introspect value of field " + f.getName());
                 }
             }
-            if (written > 0) {
-                subb.append(",\n");
+            if (i > 0) {
+                b.append(',');
             }
-            subb.append('"').append(f.getName()).append("\": ").append(value);
-            written++;
+            CatalaName name = f.getAnnotation(CatalaName.class);
+            b.append('"').append(name != null ? name.value() : f.getName()).append("\":").append(value);
         }
-        if (written == 0) {
-            return "{ }";
-        } else if (written == 1) {
-            return "{ " + subb + " }";
-        } else {
-            // indent adds a newline for no intelligible reason: we do not add a new one.
-            return "{\n" + subb.toString().indent(2) + "}";
-        }
+        return b.append('}').toString();
 
     }
 }

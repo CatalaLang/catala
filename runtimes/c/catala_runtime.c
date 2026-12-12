@@ -833,6 +833,23 @@ void catala_print (struct catala_buf buf, const catala_value x) {
     buf.printf("<poly>"); return;
   }
 }
+static void json_quote (struct catala_buf buf, const char* s) {
+  buf.printf("\"");
+  for (; *s; s++) {
+    switch (*s) {
+    case '"': buf.printf("\\\""); break;
+    case '\\': buf.printf("\\\\"); break;
+    case '\n': buf.printf("\\n"); break;
+    case '\t': buf.printf("\\t"); break;
+    case '\r': buf.printf("\\r"); break;
+    default:
+      if ((unsigned char)*s < 0x20) buf.printf("\\u%04x", (unsigned char)*s);
+      else buf.printf("%c", *s);
+    }
+  }
+  buf.printf("\"");
+}
+
 void catala_tojson (struct catala_buf buf, const catala_value x) {
   int i;
   switch (x.t.kind) {
@@ -848,8 +865,9 @@ void catala_tojson (struct catala_buf buf, const catala_value x) {
     mpz_t units, cents;
     mpz_init(units), mpz_init(cents);
     mpz_tdiv_qr(units, cents, x.v, zconst_100);
+    mpz_abs(units, units);
     mpz_abs(cents, cents);
-    buf.printf("\"%Zd.%02Zd\"", units, cents);
+    buf.printf("\"%s%Zd.%02Zd\"", mpz_sgn((mpz_ptr)x.v) < 0 ? "-" : "", units, cents);
     return;
   }
   case DECIMAL: {
@@ -860,12 +878,13 @@ void catala_tojson (struct catala_buf buf, const catala_value x) {
     buf.printf("\"%04d-%02d-%02d\"", dc_date_year(x.v), dc_date_month(x.v), dc_date_day(x.v));
     return;
   case DURATION:
-    buf.printf("{\"years\":%d,\"months\":%d,\"days\":%d}]", dc_period_years(x.v), dc_period_months(x.v), dc_period_days(x.v));
+    buf.printf("{\"years\":%d,\"months\":%d,\"days\":%d}", dc_period_years(x.v), dc_period_months(x.v), dc_period_days(x.v));
     return;
   case POSITION: {
     CATALA_POSITION pos = x.v;
-    buf.printf("\"%s:%d.%d-%d.%d\"",
-               pos->filename,
+    buf.printf("{\"file\":");
+    json_quote(buf, pos->filename);
+    buf.printf(",\"start\":{\"line\":%u,\"character\":%u},\"end\":{\"line\":%u,\"character\":%u}}",
                pos->start_line,
                pos->start_column,
                pos->end_line,
@@ -1058,7 +1077,7 @@ const catala_type catala_type_optional(const catala_type ty) {
       break;
     case Catala_lang_Pl:
       ret.contents.tenum.name = "Opcjonalny";
-      ret.contents.tenum.cases[0].name = "Niobecny";
+      ret.contents.tenum.cases[0].name = "Nieobecny";
       ret.contents.tenum.cases[1].name = "Obecny";
       break;
   }
