@@ -1,0 +1,286 @@
+## Test
+
+```catala
+#[test] declaration scope A:
+  output x content integer
+  internal y content integer
+  internal z content integer
+
+scope A:
+  label base
+  definition x equals -1
+
+  definition y equals 0
+  definition z equals 0
+
+  exception base
+  definition x under condition y = 0 consequence equals 0
+
+  exception base
+  definition x under condition z = 0 consequence equals 0
+```
+
+
+
+```catala-test-cli
+$ catala Typecheck --check-invariants
+┌─[RESULT]─
+│ All invariant checks passed
+└─
+┌─[RESULT]─
+│ Typechecking successful!
+└─
+```
+
+```catala-test-cli
+$ catala test-scope A
+┌─[RESULT]─ A ─
+│ x = 0
+└─
+```
+
+```catala-test-cli
+$ catala interpret -s A --trace
+→ Entering scope A
+─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:4.27-28:
+  │
+4 │ #[test] declaration scope A:
+  │                           ‾
+Test
+  ≔ Scope variable definition y: 0
+  ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:6.12-13:
+    │
+  6 │   internal y content integer
+    │            ‾
+  Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:13.14-15:
+       │
+    13 │   definition y equals 0
+       │              ‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:13.23-24:
+       │
+    13 │   definition y equals 0
+       │                       ‾
+    Test
+  ≔ Scope variable definition z: 0
+  ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:7.12-13:
+    │
+  7 │   internal z content integer
+    │            ‾
+  Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:14.14-15:
+       │
+    14 │   definition z equals 0
+       │              ‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:14.23-24:
+       │
+    14 │   definition z equals 0
+       │                       ‾
+    Test
+  ≔ Scope variable definition x: 0
+  ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:5.10-11:
+    │
+  5 │   output x content integer
+    │          ‾
+  Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:17.32-37:
+       │
+    17 │   definition x under condition y = 0 consequence equals 0
+       │                                ‾‾‾‾‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:17.57-58:
+       │
+    17 │   definition x under condition y = 0 consequence equals 0
+       │                                                         ‾
+    Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:20.32-37:
+       │
+    20 │   definition x under condition z = 0 consequence equals 0
+       │                                ‾‾‾‾‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:20.57-58:
+       │
+    20 │   definition x under condition z = 0 consequence equals 0
+       │                                                         ‾
+    Test
+← Exiting Scope A: A {
+                     -- x: 0
+                   }
+┌─[RESULT]─ A ─
+│ x = 0
+└─
+```
+
+With more than two exceptions:
+
+```catala
+#[test] declaration scope B:
+  output x content integer
+  internal y content integer
+  internal z content integer
+  internal w content integer
+
+scope B:
+  label base
+  definition x equals -1
+
+  definition y equals 0
+  definition z equals 0
+  definition w equals 0
+
+  exception base
+  definition x under condition y = 0 consequence equals 0
+
+  exception base
+  definition x under condition z = 0 consequence equals 0
+
+  exception base
+  definition x under condition w = 0 consequence equals 0
+```
+
+```catala-test-cli
+$ catala test-scope B
+┌─[RESULT]─ B ─
+│ x = 0
+└─
+```
+
+```catala-test-cli
+$ catala interpret -s B --trace
+→ Entering scope B
+─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:127.27-28:
+    │
+127 │ #[test] declaration scope B:
+    │                           ‾
+Test
+  ≔ Scope variable definition y: 0
+  ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:129.12-13:
+      │
+  129 │   internal y content integer
+      │            ‾
+  Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:137.14-15:
+        │
+    137 │   definition y equals 0
+        │              ‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:137.23-24:
+        │
+    137 │   definition y equals 0
+        │                       ‾
+    Test
+  ≔ Scope variable definition z: 0
+  ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:130.12-13:
+      │
+  130 │   internal z content integer
+      │            ‾
+  Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:138.14-15:
+        │
+    138 │   definition z equals 0
+        │              ‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:138.23-24:
+        │
+    138 │   definition z equals 0
+        │                       ‾
+    Test
+  ≔ Scope variable definition w: 0
+  ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:131.12-13:
+      │
+  131 │   internal w content integer
+      │            ‾
+  Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:139.14-15:
+        │
+    139 │   definition w equals 0
+        │              ‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:139.23-24:
+        │
+    139 │   definition w equals 0
+        │                       ‾
+    Test
+  ≔ Scope variable definition x: 0
+  ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:128.10-11:
+      │
+  128 │   output x content integer
+      │          ‾
+  Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:142.32-37:
+        │
+    142 │   definition x under condition y = 0 consequence equals 0
+        │                                ‾‾‾‾‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:142.57-58:
+        │
+    142 │   definition x under condition y = 0 consequence equals 0
+        │                                                         ‾
+    Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:145.32-37:
+        │
+    145 │   definition x under condition z = 0 consequence equals 0
+        │                                ‾‾‾‾‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:145.57-58:
+        │
+    145 │   definition x under condition z = 0 consequence equals 0
+        │                                                         ‾
+    Test
+    ⊕ Definition fulfilled
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:148.32-37:
+        │
+    148 │   definition x under condition w = 0 consequence equals 0
+        │                                ‾‾‾‾‾
+    Test
+    ⊸ Consequence:
+    ─➤ tests/exception/good/multiple_exceptions_same_outcome.catala_en:148.57-58:
+        │
+    148 │   definition x under condition w = 0 consequence equals 0
+        │                                                         ‾
+    Test
+← Exiting Scope B: B {
+                     -- x: 0
+                   }
+┌─[RESULT]─ B ─
+│ x = 0
+└─
+```
+
+```catala-test-cli
+$ catala dcalc -s B --trace
+let scope B (B_in: B_in): B =
+  let set y : ⟪integer⟫ = ⟨ ⟨true ⊢ ⟨0⟩⟩ | false ⊢ ∅ ⟩ in
+  let set z : ⟪integer⟫ = ⟨ ⟨true ⊢ ⟨0⟩⟩ | false ⊢ ∅ ⟩ in
+  let set w : ⟪integer⟫ = ⟨ ⟨true ⊢ ⟨0⟩⟩ | false ⊢ ∅ ⟩ in
+  let set x : integer =
+    error_empty
+      ⟨ ⟨ let b : bool = error_empty y = 0 in
+          ⟨ let b1 : bool = error_empty z = 0 in
+            ⟨ ⟨error_empty w = 0 ⊢ ⟨0⟩⟩ | b1 ⊢ ⟨0⟩ ⟩
+          | b ⊢ ⟨0⟩ ⟩
+        | false ⊢ ∅ ⟩
+      | true ⊢ ⟨ ⟨true ⊢ ⟨-1⟩⟩ | false ⊢ ∅ ⟩ ⟩
+  in
+  return { B x = x; }
+```
