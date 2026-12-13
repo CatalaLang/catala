@@ -31,7 +31,7 @@ Counterexample generation is disabled so none was generated.
 $ catala proof -O --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
 ┌─[WARNING]─
 │
-│  [A.y] This variable might return an empty error:
+│  [A.y] At least two exceptions overlap for this variable:
 ─➤ tests-extra/proof/bad/optimize_if_then_else-overlap.catala_en:8.10-11:
   │
 8 │   output y content integer

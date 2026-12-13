@@ -22,15 +22,7 @@ $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterex
 
 ```catala-test-cli
 $ catala proof -O --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
-┌─[WARNING]─
-│
-│  [A.y] This variable might return an empty error:
-─➤ tests-extra/proof/good/optimize_if_then_else.catala_en:9.10-11:
-  │
-9 │   output y content integer
-  │          ‾
-Test
-Counterexample generation is disabled so none was generated.
-│
+┌─[RESULT]─
+│ No errors found during the proof mode run.
 └─
 ```
