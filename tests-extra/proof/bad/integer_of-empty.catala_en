@@ -23,24 +23,24 @@ scope B:
 $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
 ┌─[WARNING]─
 │
-│  [A.y] The translation to Z3 failed:
-│  [Z3 encoding] Unsupported operator: to_int d
-│  ─➤ tests-extra/proof/bad/integer_of-empty.catala_en:12.32-39:
-│     │
-│  12 │   definition y under condition integer of d != 2 consequence equals 42
-│     │                                ‾‾‾‾‾‾‾
-│  Test
+│  [A.y] This variable might return an empty error:
+─➤ tests-extra/proof/bad/integer_of-empty.catala_en:9.10-11:
+  │
+9 │   output y content integer
+  │          ‾
+Test
+Counterexample generation is disabled so none was generated.
 │
 └─
 ┌─[WARNING]─
 │
-│  [B.y] The translation to Z3 failed:
-│  [Z3 encoding] Unsupported operator: to_int m
-│  ─➤ tests-extra/proof/bad/integer_of-empty.catala_en:19.32-39:
-│     │
-│  19 │   definition y under condition integer of m != 3 consequence equals 42
-│     │                                ‾‾‾‾‾‾‾
-│  Test
+│  [B.y] This variable might return an empty error:
+─➤ tests-extra/proof/bad/integer_of-empty.catala_en:16.10-11:
+   │
+16 │   output y content integer
+   │          ‾
+Test
+Counterexample generation is disabled so none was generated.
 │
 └─
 ```

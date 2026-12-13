@@ -457,6 +457,15 @@ let round_half_away (z3 : Z3.context) (x : Expr.expr) : Expr.expr =
     (floor (mk_add z3 [x; half]))
     (mk_unary_minus z3 (floor (mk_sub z3 [half; x])))
 
+(** [truncate z3 x] truncates the real [x] towards zero, as [Q.to_bigint] does **)
+let truncate (z3 : Z3.context) (x : Expr.expr) : Expr.expr =
+  let open Arithmetic in
+  let floor = Real.mk_real2int z3 in
+  Boolean.mk_ite z3
+    (mk_ge z3 x (Real.mk_numeral_i z3 0))
+    (floor x)
+    (mk_unary_minus z3 (floor (mk_unary_minus z3 x)))
+
 (** [translate_op] returns the Z3 expression corresponding to the application of
     [op] to the arguments [args] **)
 let rec translate_op :
@@ -583,6 +592,12 @@ let rec translate_op :
           mk_div z3 (Integer.mk_int2real z3 m) (Real.mk_numeral_i z3 100)))
   | ToMoney_int, _ ->
     app1 (fun z3 i -> Arithmetic.(mk_mul z3 [i; Integer.mk_numeral_i z3 100]))
+  | ToInt_rat, _ -> app1 truncate
+  | ToInt_mon, _ ->
+    app1 (fun z3 m ->
+        round_half_away z3
+          Arithmetic.(
+            mk_div z3 (Integer.mk_int2real z3 m) (Real.mk_numeral_i z3 100)))
   | ToMoney_rat, _ ->
     Io.unsupported ~pos
       "[Z3 encoding] application of unary operator ToMoney_rat not supported"

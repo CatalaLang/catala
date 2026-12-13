@@ -36,48 +36,7 @@ $ catala Typecheck --check-invariants
 
 ```catala-test-cli
 $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
-┌─[WARNING]─
-│
-│  [A.y] The translation to Z3 failed:
-│  [Z3 encoding] Unsupported operator: to_int d
-│  ─➤ tests-extra/proof/good/integer_of.catala_en:13.32-39:
-│     │
-│  13 │   definition y under condition integer of d = -2 consequence equals 1
-│     │                                ‾‾‾‾‾‾‾
-│  Test
-│
-└─
-┌─[WARNING]─
-│
-│  [A.y] The translation to Z3 failed:
-│  [Z3 encoding] Unsupported operator: to_int d
-│  ─➤ tests-extra/proof/good/integer_of.catala_en:13.32-39:
-│     │
-│  13 │   definition y under condition integer of d = -2 consequence equals 1
-│     │                                ‾‾‾‾‾‾‾
-│  Test
-│
-└─
-┌─[WARNING]─
-│
-│  [B.y] The translation to Z3 failed:
-│  [Z3 encoding] Unsupported operator: to_int m
-│  ─➤ tests-extra/proof/good/integer_of.catala_en:22.32-39:
-│     │
-│  22 │   definition y under condition integer of m = -3 consequence equals 1
-│     │                                ‾‾‾‾‾‾‾
-│  Test
-│
-└─
-┌─[WARNING]─
-│
-│  [B.y] The translation to Z3 failed:
-│  [Z3 encoding] Unsupported operator: to_int m
-│  ─➤ tests-extra/proof/good/integer_of.catala_en:22.32-39:
-│     │
-│  22 │   definition y under condition integer of m = -3 consequence equals 1
-│     │                                ‾‾‾‾‾‾‾
-│  Test
-│
+┌─[RESULT]─
+│ No errors found during the proof mode run.
 └─
 ```
