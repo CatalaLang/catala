@@ -35,26 +35,7 @@ $ catala Typecheck --check-invariants
 
 ```catala-test-cli
 $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
-┌─[WARNING]─
-│
-│  [A.y] This variable might return an empty error:
-─➤ tests-extra/proof/good/money_mult.catala_en:10.10-11:
-   │
-10 │   output y content integer
-   │          ‾
-Test
-Counterexample generation is disabled so none was generated.
-│
-└─
-┌─[WARNING]─
-│
-│  [B.y] This variable might return an empty error:
-─➤ tests-extra/proof/good/money_mult.catala_en:18.10-11:
-   │
-18 │   output y content integer
-   │          ‾
-Test
-Counterexample generation is disabled so none was generated.
-│
+┌─[RESULT]─
+│ No errors found during the proof mode run.
 └─
 ```

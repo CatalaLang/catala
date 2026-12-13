@@ -446,6 +446,17 @@ let find_or_create_funcdecl (ctx : context) (v : typed expr Var.t) (ty : typ) :
 let _is_leap_year = Runtime.is_leap_year
 (* Replace with [Dates_calc.Dates.is_leap_year] when existing *)
 
+(** [round_half_away z3 x] rounds the real [x] to the nearest integer, half away
+    from zero, as [Runtime.round] does **)
+let round_half_away (z3 : Z3.context) (x : Expr.expr) : Expr.expr =
+  let open Arithmetic in
+  let half = Real.mk_numeral_nd z3 1 2 in
+  let floor = Real.mk_real2int z3 in
+  Boolean.mk_ite z3
+    (mk_ge z3 x (Real.mk_numeral_i z3 0))
+    (floor (mk_add z3 [x; half]))
+    (mk_unary_minus z3 (floor (mk_sub z3 [half; x])))
+
 (** [translate_op] returns the Z3 expression corresponding to the application of
     [op] to the arguments [args] **)
 let rec translate_op :
@@ -523,9 +534,11 @@ let rec translate_op :
       | Sub_dur_dur ),
       _ ) ->
     app Arithmetic.mk_sub
-  | ( (Mult_int_int | Mult_rat_rat | Mult_mon_rat | Mult_mon_int | Mult_dur_int),
-      _ ) ->
+  | (Mult_int_int | Mult_rat_rat | Mult_mon_int | Mult_dur_int), _ ->
     app Arithmetic.mk_mul
+  | Mult_mon_rat, _ ->
+    app2 (fun z3 m r ->
+        round_half_away z3 Arithmetic.(mk_mul z3 [Integer.mk_int2real z3 m; r]))
   | (Div_rat_rat | Div_mon_rat), _ -> app2 Arithmetic.mk_div
   | (Div_int_int | Div_mon_mon | Div_dur_dur), _ ->
     (* The result is a decimal: divide as reals, not as integers *)
