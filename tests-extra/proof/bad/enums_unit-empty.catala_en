@@ -33,3 +33,13 @@ Counterexample generation is disabled so none was generated.
 │
 └─
 ```
+
+```catala-test-cli
+$ catala proof -O --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[WARNING]─
+│
+│  [A.y] The translation to Z3 failed:
+│  [Z3 encoding] TDefault type not supported
+│
+└─
+```

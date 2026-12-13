@@ -1,0 +1,36 @@
+## Test
+
+With `-O`, the definitions of `y` become `if c then ⟨42⟩ else ∅` and
+`if not c then ⟨24⟩ else ∅`; the two conditions cover every case.
+
+```catala
+declaration scope A:
+  input c content boolean
+  output y content integer
+
+scope A:
+  definition y under condition c consequence equals 42
+  definition y under condition not c consequence equals 24
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[RESULT]─
+│ No errors found during the proof mode run.
+└─
+```
+
+```catala-test-cli
+$ catala proof -O --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[WARNING]─
+│
+│  [A.y] This variable might return an empty error:
+─➤ tests-extra/proof/good/optimize_if_then_else.catala_en:9.10-11:
+  │
+9 │   output y content integer
+  │          ‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+```
