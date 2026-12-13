@@ -3,6 +3,9 @@
 One line per change, be concise and explicit. Document only external changes
 in behavior visible for the end-users of the tooling.
 
+* [#1230](https://github.com/CatalaLang/catala/pull/1230) `catala proof -O` handles
+  conditional definitions: it no longer warns that they might be empty when
+  they cannot be, and reports their overlaps.
 * [#1230](https://github.com/CatalaLang/catala/pull/1230) `catala proof` no
   longer prints a counterexample in which a decimal is irrational: it says
   the counterexample could not be printed.

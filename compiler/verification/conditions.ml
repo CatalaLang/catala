@@ -33,6 +33,12 @@ type ctx = {
   scope_variables_typs : (typed expr, typ) Var.Map.t;
 }
 
+(** The mark of [e], with type [bool]: the optimizer keeps the mark of the nodes
+    it reduces, so a VC node built with the mark of a non-boolean [e] could pass
+    its type on to a subterm, e.g. [c] from [true && c]. *)
+let bool_mark (e : typed expr) : typed mark =
+  Expr.with_ty (Mark.get e) (TLit TBool, Expr.pos e)
+
 let rec conjunction_exprs (exprs : typed expr list) (mark : typed mark) :
     typed expr =
   match exprs with
@@ -171,20 +177,35 @@ let rec generate_vc_must_not_return_empty (ctx : ctx) (e : typed expr) :
                         translation preventing any default terms to appear in
                         justifications.*)
                      etrue = vc_just_expr;
-                     efalse = ELit (LBool false), Mark.get e;
+                     efalse = ELit (LBool false), bool_mark e;
                    },
-                 Mark.get e ));
+                 bool_mark e ));
             ]
-            (Mark.get e);
+            (bool_mark e);
         ])
-      (Mark.get e)
-  | EEmpty -> Mark.copy e (ELit (LBool false))
+      (bool_mark e)
+  | EIfThenElse { cond; etrue; efalse } ->
+    (* With [-O], [<c :- e>] becomes [if c then e else ∅]: only the branch
+       selected by [c] matters. *)
+    conjunction
+      [
+        generate_vc_must_not_return_empty ctx cond;
+        ( EIfThenElse
+            {
+              cond;
+              etrue = generate_vc_must_not_return_empty ctx etrue;
+              efalse = generate_vc_must_not_return_empty ctx efalse;
+            },
+          bool_mark e );
+      ]
+      (bool_mark e)
+  | EEmpty -> ELit (LBool false), bool_mark e
   | EVar _
   (* Per default calculus semantics, you cannot call a function with an argument
      that evaluates to the empty error. Thus, all variable evaluate to
      non-empty-error terms. *)
   | ELit _ ->
-    Mark.copy e (ELit (LBool true))
+    ELit (LBool true), bool_mark e
   | EApp { f; args; _ } ->
     (* Invariant: For the [EApp] case, we assume here that function calls never
        return empty error, which implies all functions have been checked never
@@ -209,23 +230,23 @@ let rec generate_vc_must_not_return_empty (ctx : ctx) (e : typed expr) :
                            can be ignored *)
                         let _vars, body = Bindlib.unmbind binder in
                         match Mark.remove body with
-                        | EEmpty -> Mark.copy field (ELit (LBool true))
+                        | EEmpty -> ELit (LBool true), bool_mark field
                         | _ ->
                           (* same as basic [EAbs case]*)
                           generate_vc_must_not_return_empty ctx field)
-                      | EEmpty -> Mark.copy field (ELit (LBool true))
-                      | EPureDefault _ -> Mark.copy field (ELit (LBool false))
+                      | EEmpty -> ELit (LBool true), bool_mark field
+                      | EPureDefault _ -> ELit (LBool false), bool_mark field
                       | _ -> generate_vc_must_not_return_empty ctx field)
                     (StructField.Map.values fields)
                 | _ -> [generate_vc_must_not_return_empty ctx arg])
               args))
-      (Mark.get e)
+      (bool_mark e)
   | _ ->
     conjunction
       (Expr.shallow_fold
          (fun e acc -> generate_vc_must_not_return_empty ctx e :: acc)
          e [])
-      (Mark.get e)
+      (bool_mark e)
 
 (** [generate_vc_must_not_return_conflict e] returns the dcalc boolean
     expression [b] such that if [b] is true, then [e] will never return a
@@ -239,7 +260,7 @@ let rec generate_vc_must_not_return_conflict (ctx : ctx) (e : typed expr) :
   | EAbs { binder; _ } ->
     let _vars, body = Bindlib.unmbind binder in
     (generate_vc_must_not_return_conflict ctx) body
-  | EVar _ | ELit _ -> Mark.copy e (ELit (LBool true))
+  | EVar _ | ELit _ -> ELit (LBool true), bool_mark e
   | EDefault { excepts; just; cons } ->
     (* <e1 ... en | ejust :- econs > never returns conflict if and only if: -
        neither e1 nor ... nor en nor ejust nor econs return conflict - there is
@@ -254,24 +275,24 @@ let rec generate_vc_must_not_return_conflict (ctx : ctx) (e : typed expr) :
                     generate_vc_must_not_return_empty ctx e1;
                     generate_vc_must_not_return_empty ctx e2;
                   ]
-                  (Mark.get e))
+                  (bool_mark e))
               (half_product excepts excepts))
-           (Mark.get e))
-        (Mark.get e)
+           (bool_mark e))
+        (bool_mark e)
     in
     let others =
       List.map
         (generate_vc_must_not_return_conflict ctx)
         (just :: cons :: excepts)
     in
-    let out = conjunction (quadratic :: others) (Mark.get e) in
+    let out = conjunction (quadratic :: others) (bool_mark e) in
     out
   | _ ->
     conjunction
       (Expr.shallow_fold
          (fun e acc -> generate_vc_must_not_return_conflict ctx e :: acc)
          e [])
-      (Mark.get e)
+      (bool_mark e)
 
 (** {1 Interface}*)
 
@@ -288,7 +309,7 @@ type verification_condition = {
   vc_variable : typed expr Var.t Mark.pos;
 }
 
-let trivial_assert e = Mark.copy e (ELit (LBool true))
+let trivial_assert e = ELit (LBool true), bool_mark e
 
 let rec generate_verification_conditions_scope_body_expr
     (ctx : ctx)
@@ -329,7 +350,7 @@ let rec generate_verification_conditions_scope_body_expr
         let vc_list =
           [
             {
-              vc_guard = Mark.copy e (Mark.remove vc_confl);
+              vc_guard = Mark.remove vc_confl, bool_mark e;
               vc_kind = NoOverlappingExceptions;
               (* Placeholder until we add all assertions in scope once
                * we finished traversing it *)
@@ -350,7 +371,7 @@ let rec generate_verification_conditions_scope_body_expr
               else vc_empty
             in
             {
-              vc_guard = Mark.copy e (Mark.remove vc_empty);
+              vc_guard = Mark.remove vc_empty, bool_mark e;
               vc_kind = NoEmptyError;
               vc_asserts = trivial_assert e;
               vc_scope = ctx.current_scope_name;
