@@ -539,7 +539,10 @@ let rec translate_op :
   | Mult_mon_rat, _ ->
     app2 (fun z3 m r ->
         round_half_away z3 Arithmetic.(mk_mul z3 [Integer.mk_int2real z3 m; r]))
-  | (Div_rat_rat | Div_mon_rat), _ -> app2 Arithmetic.mk_div
+  | Div_rat_rat, _ -> app2 Arithmetic.mk_div
+  | Div_mon_rat, _ ->
+    app2 (fun z3 m r ->
+        round_half_away z3 Arithmetic.(mk_div z3 (Integer.mk_int2real z3 m) r))
   | (Div_int_int | Div_mon_mon | Div_dur_dur), _ ->
     (* The result is a decimal: divide as reals, not as integers *)
     app2 (fun z3 a b ->

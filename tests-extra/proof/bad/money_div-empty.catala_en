@@ -23,7 +23,7 @@ $ catala proof --plugin-dir=_build/default/compiler/plugins/
   │          ‾
 Test
 The solver generated the following counterexample to explain the faulty behavior:
---> m : 2.00 $
+--> m : 3.00 $
 
 │
 └─
