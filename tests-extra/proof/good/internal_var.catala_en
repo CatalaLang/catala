@@ -1,0 +1,140 @@
+## Test
+
+In `A`, the conditions on `y` use the internal variable `c`, so in dcalc they
+read `error_empty c` rather than `c`. `B` and `C` need an assertion on an
+internal variable to prove `y`; in `C` the assertion is the bare variable.
+`D` defines a context function for every argument.
+
+```catala
+declaration scope A:
+  internal c content boolean
+  output y content integer
+
+scope A:
+  definition c equals true
+  definition y under condition c consequence equals 11
+  definition y under condition not c consequence equals 23
+
+declaration scope B:
+  input x content integer
+  internal z content integer
+  output y content integer
+
+scope B:
+  definition z equals x + 1
+  assertion z > 0
+  definition y under condition z >= 1 consequence equals 1
+
+declaration scope C:
+  input x content integer
+  internal c content boolean
+  output y content integer
+
+scope C:
+  definition c equals x > 0
+  assertion c
+  definition y under condition c consequence equals 1
+
+declaration scope D:
+  context g content integer depends on n content integer
+  output y content integer
+
+scope D:
+  definition g of n under condition n > 0 consequence equals 1
+  definition g of n under condition n <= 0 consequence equals 2
+  definition y equals g of 0
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[WARNING]─
+│
+│  [A.y] The translation to Z3 failed:
+│  [Z3 encoding] ErrorOnEmpty unsupported
+│  ─➤ tests-extra/proof/good/internal_var.catala_en:16.36-37:
+│     │
+│  16 │   definition y under condition not c consequence equals 23
+│     │                                    ‾
+│  Test
+│
+└─
+┌─[WARNING]─
+│
+│  [A.y] The translation to Z3 failed:
+│  [Z3 encoding] ErrorOnEmpty unsupported
+│  ─➤ tests-extra/proof/good/internal_var.catala_en:16.36-37:
+│     │
+│  16 │   definition y under condition not c consequence equals 23
+│     │                                    ‾
+│  Test
+│
+└─
+┌─[WARNING]─
+│
+│  [B.y] The translation to Z3 failed:
+│  [Z3 encoding] ErrorOnEmpty unsupported
+│  ─➤ tests-extra/proof/good/internal_var.catala_en:25.13-14:
+│     │
+│  25 │   assertion z > 0
+│     │             ‾
+│  Test
+│
+└─
+┌─[WARNING]─
+│
+│  [B.y] The translation to Z3 failed:
+│  [Z3 encoding] ErrorOnEmpty unsupported
+│  ─➤ tests-extra/proof/good/internal_var.catala_en:25.13-14:
+│     │
+│  25 │   assertion z > 0
+│     │             ‾
+│  Test
+│
+└─
+┌─[WARNING]─
+│
+│  [B.z] The translation to Z3 failed:
+│  [Z3 encoding] ErrorOnEmpty unsupported
+│  ─➤ tests-extra/proof/good/internal_var.catala_en:25.13-14:
+│     │
+│  25 │   assertion z > 0
+│     │             ‾
+│  Test
+│
+└─
+┌─[WARNING]─
+│
+│  [B.z] The translation to Z3 failed:
+│  [Z3 encoding] ErrorOnEmpty unsupported
+│  ─➤ tests-extra/proof/good/internal_var.catala_en:25.13-14:
+│     │
+│  25 │   assertion z > 0
+│     │             ‾
+│  Test
+│
+└─
+┌─[WARNING]─
+│
+│  [C.c] The translation to Z3 failed:
+│  [Z3 encoding] TDefault type not supported
+│
+└─
+┌─[WARNING]─
+│
+│  [C.c] The translation to Z3 failed:
+│  [Z3 encoding] TDefault type not supported
+│
+└─
+┌─[WARNING]─
+│
+│  [C.y] The translation to Z3 failed:
+│  [Z3 encoding] TDefault type not supported
+│
+└─
+┌─[WARNING]─
+│
+│  [C.y] The translation to Z3 failed:
+│  [Z3 encoding] TDefault type not supported
+│
+└─
+```

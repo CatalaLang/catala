@@ -1,0 +1,126 @@
+## Test
+
+A context argument of a scope call can be empty: the callee then falls back to
+its own definition. In `CallerC` and `CallerG`, a context variable and a context
+function are defined for some cases only; in `Direct`, a context variable is
+given by value; in `Omitted`, a context function is left undefined.
+
+```catala
+declaration scope Sub:
+  input x content integer
+  context c content boolean
+  context g content integer depends on n content integer
+  output y content integer
+
+scope Sub:
+  definition c equals x > 0
+  definition g of n equals n
+  definition y under condition c consequence equals g of x
+  definition y under condition not c consequence equals 0
+
+declaration scope CallerC:
+  input x content integer
+  sub scope Sub
+  output y content integer
+
+scope CallerC:
+  definition sub.x equals x
+  definition sub.c under condition x < 0 consequence equals false
+  definition y equals sub.y
+
+declaration scope CallerG:
+  input x content integer
+  sub scope Sub
+  output y content integer
+
+scope CallerG:
+  definition sub.x equals x
+  definition sub.g of n under condition n > 0 consequence equals 1
+  definition y equals sub.y
+
+declaration scope Direct:
+  input x content integer
+  output y content integer
+
+scope Direct:
+  definition y equals (output of Sub with { -- x: x -- c: x < 0 }).y
+
+declaration scope Omitted:
+  input x content integer
+  sub scope Sub
+  output y content integer
+
+scope Omitted:
+  definition sub.x equals x
+  definition y equals sub.y
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[WARNING]─
+│
+│  [CallerC.sub] This variable might return an empty error:
+─➤ tests-extra/proof/good/context_arguments.catala_en:23.3-6:
+   │
+23 │   sub scope Sub
+   │   ‾‾‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [CallerG.sub] This variable might return an empty error:
+─➤ tests-extra/proof/good/context_arguments.catala_en:33.3-6:
+   │
+33 │   sub scope Sub
+   │   ‾‾‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [Direct.y] This variable might return an empty error:
+─➤ tests-extra/proof/good/context_arguments.catala_en:43.10-11:
+   │
+43 │   output y content integer
+   │          ‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [Omitted.sub] This variable might return an empty error:
+─➤ tests-extra/proof/good/context_arguments.catala_en:50.3-6:
+   │
+50 │   sub scope Sub
+   │   ‾‾‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [Sub.y] The translation to Z3 failed:
+│  [Z3 encoding] ErrorOnEmpty unsupported
+│  ─➤ tests-extra/proof/good/context_arguments.catala_en:19.36-37:
+│     │
+│  19 │   definition y under condition not c consequence equals 0
+│     │                                    ‾
+│  Test
+│
+└─
+┌─[WARNING]─
+│
+│  [Sub.y] The translation to Z3 failed:
+│  [Z3 encoding] ErrorOnEmpty unsupported
+│  ─➤ tests-extra/proof/good/context_arguments.catala_en:19.36-37:
+│     │
+│  19 │   definition y under condition not c consequence equals 0
+│     │                                    ‾
+│  Test
+│
+└─
+```
