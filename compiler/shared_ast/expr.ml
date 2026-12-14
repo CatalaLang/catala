@@ -463,11 +463,12 @@ let shallow_fold
 (* Like [map], but also allows to gather a result bottom-up. *)
 let map_gather
     (type a)
+    ?(typ = Fun.id)
     ~(acc : 'acc)
     ~(join : 'acc -> 'acc -> 'acc)
     ~(f : (a, 'm1) gexpr -> 'acc * (a, 'm2) boxed_gexpr)
     (e : ((a, 'm1) naked_gexpr, 'm2) marked) : 'acc * (a, 'm2) boxed_gexpr =
-  let m = Mark.get e in
+  let m = map_ty typ (Mark.get e) in
   let lfoldmap es =
     let acc, r_es =
       List.fold_left
@@ -483,10 +484,14 @@ let map_gather
   | EApp { f = e1; args; tys } ->
     let acc1, f = f e1 in
     let acc2, args = lfoldmap args in
-    join acc1 acc2, eapp ~f ~args ~tys m
+    join acc1 acc2, eapp ~f ~args ~tys:(List.map typ tys) m
+  | EAppOp { op = Op.ValueFromJson (ty, str), pos; args; tys } ->
+    let acc, args = lfoldmap args in
+    let op = Op.ValueFromJson (typ ty, str), pos in
+    acc, eappop ~op ~args ~tys:(List.map typ tys) m
   | EAppOp { op; args; tys } ->
     let acc, args = lfoldmap args in
-    acc, eappop ~op ~args ~tys m
+    acc, eappop ~op ~args ~tys:(List.map typ tys) m
   | EArray args ->
     let acc, args = lfoldmap args in
     acc, earray args m
@@ -496,7 +501,7 @@ let map_gather
     let vars, body = unbind_subst binder in
     let acc, body = f body in
     let binder = bind vars body in
-    acc, eabs binder tys m
+    acc, eabs binder (List.map typ tys) m
   | EIfThenElse { cond; etrue; efalse } ->
     let acc1, cond = f cond in
     let acc2, etrue = f etrue in
@@ -579,7 +584,7 @@ let map_gather
         args (acc, ScopeVar.Map.empty)
     in
     acc, escopecall ~scope ~args m
-  | ECustom { obj; targs; tret } -> acc, ecustom obj targs tret m
+  | ECustom { obj; targs; tret } -> acc, ecustom obj (List.map typ targs) (typ tret) m
   | EBad -> acc, ebad m
 
 (* - *)

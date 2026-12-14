@@ -48,6 +48,16 @@ module Make (Arg : Arg) () : sig
 
   type var = t
 
+  module Names : sig
+    type t
+    val empty : t
+    val single : string -> t
+    val reserve : t -> string -> t
+    val refresh : t -> string -> t * string
+    val merge : t -> t -> t
+    val free : t -> string -> t
+  end
+
   module Subst : sig
     type t
 
@@ -58,7 +68,11 @@ module Make (Arg : Arg) () : sig
     val apply : t -> var -> var
     val check_capture : t -> Set.t -> unit
     val reserve_name : t -> string -> t
+    val add_fresh_var : t -> ?pos:Pos.t -> string -> t * var
+    val reserved_names : t -> Names.t
+    val reserve_names : t -> Names.t -> t
   end
 
   val refresh : Subst.t -> var -> Subst.t * var
+  val refresh_with_rename : Subst.t -> var -> Subst.t * var
 end

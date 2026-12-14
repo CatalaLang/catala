@@ -344,6 +344,7 @@ val shallow_fold :
     ]} *)
 
 val map_gather :
+  ?typ:(typ -> typ) ->
   acc:'acc ->
   join:('acc -> 'acc -> 'acc) ->
   f:(('a, 'm1) gexpr -> 'acc * ('a, 'm2) boxed_gexpr) ->

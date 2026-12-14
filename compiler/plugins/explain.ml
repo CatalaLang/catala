@@ -706,7 +706,7 @@ let program_to_graph
           let e = Scope.to_expr ctx body in
           let e = customize (Expr.unbox e) in
           let e = Expr.remove_tags (Expr.unbox e) in
-          let e =
+          let _, e =
             Renaming.expr
               (Renaming.get_ctx
                  {
