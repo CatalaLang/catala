@@ -3,6 +3,11 @@
 One line per change, be concise and explicit. Document only external changes
 in behavior visible for the end-users of the tooling.
 
+* [#1230](https://github.com/CatalaLang/catala/pull/1230) `catala proof`
+  handles internal and context variables: it checks conditions that use
+  them, reports context variables and functions that can be empty or have
+  no definition, and no longer raises false alarms on context arguments of
+  scope calls.
 * [#1230](https://github.com/CatalaLang/catala/pull/1230) `catala proof -O` handles
   conditional definitions: it no longer warns that they might be empty when
   they cannot be, and reports their overlaps.

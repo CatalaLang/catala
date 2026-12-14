@@ -763,6 +763,10 @@ and translate_expr (ctx : context) (vc : typed expr) : context * Expr.expr =
   | EEmpty ->
     Io.unsupported ~pos:(Shared_ast.Expr.pos vc)
       "[Z3 encoding] 'Empty' literals not supported"
+  | EErrorOnEmpty ((EVar _, _) as e) ->
+    (* Use of a variable [c : ⟪t⟫] that may be empty, encoded at type [t]:
+       whether [c] can be empty is checked by its own VCs. *)
+    translate_expr ctx (Shared_ast.Expr.set_ty (Shared_ast.Expr.ty vc) e)
   | EErrorOnEmpty _ ->
     Io.unsupported ~pos:(Shared_ast.Expr.pos vc)
       "[Z3 encoding] ErrorOnEmpty unsupported"

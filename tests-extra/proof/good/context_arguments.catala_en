@@ -57,70 +57,7 @@ scope Omitted:
 
 ```catala-test-cli
 $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
-┌─[WARNING]─
-│
-│  [CallerC.sub] This variable might return an empty error:
-─➤ tests-extra/proof/good/context_arguments.catala_en:23.3-6:
-   │
-23 │   sub scope Sub
-   │   ‾‾‾
-Test
-Counterexample generation is disabled so none was generated.
-│
-└─
-┌─[WARNING]─
-│
-│  [CallerG.sub] This variable might return an empty error:
-─➤ tests-extra/proof/good/context_arguments.catala_en:33.3-6:
-   │
-33 │   sub scope Sub
-   │   ‾‾‾
-Test
-Counterexample generation is disabled so none was generated.
-│
-└─
-┌─[WARNING]─
-│
-│  [Direct.y] This variable might return an empty error:
-─➤ tests-extra/proof/good/context_arguments.catala_en:43.10-11:
-   │
-43 │   output y content integer
-   │          ‾
-Test
-Counterexample generation is disabled so none was generated.
-│
-└─
-┌─[WARNING]─
-│
-│  [Omitted.sub] This variable might return an empty error:
-─➤ tests-extra/proof/good/context_arguments.catala_en:50.3-6:
-   │
-50 │   sub scope Sub
-   │   ‾‾‾
-Test
-Counterexample generation is disabled so none was generated.
-│
-└─
-┌─[WARNING]─
-│
-│  [Sub.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/good/context_arguments.catala_en:19.36-37:
-│     │
-│  19 │   definition y under condition not c consequence equals 0
-│     │                                    ‾
-│  Test
-│
-└─
-┌─[WARNING]─
-│
-│  [Sub.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/good/context_arguments.catala_en:19.36-37:
-│     │
-│  19 │   definition y under condition not c consequence equals 0
-│     │                                    ‾
-│  Test
-│
+┌─[RESULT]─
+│ No errors found during the proof mode run.
 └─
 ```

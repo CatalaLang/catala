@@ -80,13 +80,13 @@ scope F:
 $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
 ┌─[WARNING]─
 │
-│  [A.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:17.32-33:
-│     │
-│  17 │   definition y under condition c consequence equals 11
-│     │                                ‾
-│  Test
+│  [A.y] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:13.10-11:
+   │
+13 │   output y content integer
+   │          ‾
+Test
+Counterexample generation is disabled so none was generated.
 │
 └─
 ┌─[WARNING]─
@@ -102,68 +102,46 @@ Counterexample generation is disabled so none was generated.
 └─
 ┌─[WARNING]─
 │
-│  [B.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:27.36-37:
-│     │
-│  27 │   definition y under condition not c consequence equals 23
-│     │                                    ‾
-│  Test
+│  [F.g] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:71.11-12:
+   │
+71 │   context g content integer depends on n content integer
+   │           ‾
+Test
+Counterexample generation is disabled so none was generated.
 │
 └─
 ┌─[WARNING]─
 │
-│  [B.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:27.36-37:
-│     │
-│  27 │   definition y under condition not c consequence equals 23
-│     │                                    ‾
-│  Test
+│  [K.c] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:31.11-12:
+   │
+31 │   context c content boolean
+   │           ‾
+Test
+Counterexample generation is disabled so none was generated.
 │
 └─
 ┌─[WARNING]─
 │
-│  [K.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:37.36-37:
-│     │
-│  37 │   definition y under condition not c consequence equals 23
-│     │                                    ‾
-│  Test
+│  [N.c] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:63.11-12:
+   │
+63 │   context c content boolean
+   │           ‾
+Test
+Counterexample generation is disabled so none was generated.
 │
 └─
 ┌─[WARNING]─
 │
-│  [K.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:37.36-37:
-│     │
-│  37 │   definition y under condition not c consequence equals 23
-│     │                                    ‾
-│  Test
-│
-└─
-┌─[WARNING]─
-│
-│  [N.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:68.36-37:
-│     │
-│  68 │   definition y under condition not c consequence equals 23
-│     │                                    ‾
-│  Test
-│
-└─
-┌─[WARNING]─
-│
-│  [N.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:68.36-37:
-│     │
-│  68 │   definition y under condition not c consequence equals 23
-│     │                                    ‾
-│  Test
+│  [O.c] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:54.18-19:
+   │
+54 │   context output c content boolean
+   │                  ‾
+Test
+Counterexample generation is disabled so none was generated.
 │
 └─
 ┌─[WARNING]─
@@ -175,28 +153,6 @@ Counterexample generation is disabled so none was generated.
    │           ‾‾‾‾‾
 Test
 Counterexample generation is disabled so none was generated.
-│
-└─
-┌─[WARNING]─
-│
-│  [S.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:50.36-37:
-│     │
-│  50 │   definition y under condition not c consequence equals 23
-│     │                                    ‾
-│  Test
-│
-└─
-┌─[WARNING]─
-│
-│  [S.y] The translation to Z3 failed:
-│  [Z3 encoding] ErrorOnEmpty unsupported
-│  ─➤ tests-extra/proof/bad/internal_var-empty.catala_en:50.36-37:
-│     │
-│  50 │   definition y under condition not c consequence equals 23
-│     │                                    ‾
-│  Test
 │
 └─
 ```

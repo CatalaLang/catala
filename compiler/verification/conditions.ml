@@ -200,16 +200,24 @@ let rec generate_vc_must_not_return_empty (ctx : ctx) (e : typed expr) :
       ]
       (bool_mark e)
   | EEmpty -> ELit (LBool false), bool_mark e
+  | EErrorOnEmpty (EVar _, _) ->
+    (* Raises rather than returns empty; whether the variable can be empty is
+       checked by its own VCs. *)
+    ELit (LBool true), bool_mark e
+  | (EVar _ | EApp _)
+    when match Expr.ty e with TDefault _, _ -> true | _ -> false ->
+    (* The caller's value of a context variable, or a call of the caller's
+       value of a context function: the caller may leave either undefined. *)
+    ELit (LBool false), bool_mark e
   | EVar _
-  (* Per default calculus semantics, you cannot call a function with an argument
-     that evaluates to the empty error. Thus, all variable evaluate to
-     non-empty-error terms. *)
+  (* A variable of a non-default type never holds empty: per default calculus
+     semantics, a function cannot be called with an argument that evaluates to
+     empty. *)
   | ELit _ ->
     ELit (LBool true), bool_mark e
   | EApp { f; args; _ } ->
-    (* Invariant: For the [EApp] case, we assume here that function calls never
-       return empty error, which implies all functions have been checked never
-       to return empty errors. *)
+    (* Invariant: a call of a non-default type never returns empty, which
+       implies all functions have been checked never to return empty errors. *)
     conjunction
       (generate_vc_must_not_return_empty ctx f
       :: List.flatten
@@ -219,23 +227,12 @@ let rec generate_vc_must_not_return_empty (ctx : ctx) (e : typed expr) :
                 | EStruct { fields; _ } ->
                   List.map
                     (fun field ->
-                      match Mark.remove field with
-                      | EAbs { binder; pos = _; tys = [(TLit TUnit, _)] } -> (
-                        (* Invariant: when calling a function with a thunked
-                           emptyerror, this means we're in a direct scope call
-                           with a context argument. In that case, we don't apply
-                           the standard [EAbs] rule and suppose, in coherence
-                           with the [EApp] invariant, that the subscope will
-                           never return empty error so the thunked emptyerror
-                           can be ignored *)
-                        let _vars, body = Bindlib.unmbind binder in
-                        match Mark.remove body with
-                        | EEmpty -> ELit (LBool true), bool_mark field
-                        | _ ->
-                          (* same as basic [EAbs case]*)
-                          generate_vc_must_not_return_empty ctx field)
-                      | EEmpty -> ELit (LBool true), bool_mark field
-                      | EPureDefault _ -> ELit (LBool false), bool_mark field
+                      match Expr.ty field with
+                      | TDefault _, _ | TArrow (_, (TDefault _, _)), _ ->
+                        (* A context argument of a scope call: when it is empty,
+                           the callee falls back to its own definition, whose
+                           VCs check it. *)
+                        ELit (LBool true), bool_mark field
                       | _ -> generate_vc_must_not_return_empty ctx field)
                     (StructField.Map.values fields)
                 | _ -> [generate_vc_must_not_return_empty ctx arg])
@@ -265,6 +262,10 @@ let rec generate_vc_must_not_return_conflict (ctx : ctx) (e : typed expr) :
     (* <e1 ... en | ejust :- econs > never returns conflict if and only if: -
        neither e1 nor ... nor en nor ejust nor econs return conflict - there is
        no two differents ei ej that are not empty. *)
+    (* [generate_vc_must_not_return_empty] serves here as "is not empty". It
+       takes a variable or call of a default type as possibly empty, which would
+       hide an overlap with such an exception; this does not happen, as only
+       [merge_defaults] builds one, and always alone. *)
     let quadratic =
       negation
         (disjunction
@@ -324,9 +325,7 @@ let rec generate_verification_conditions_scope_body_expr
       | Assertion -> (
         let e = Expr.unbox (Expr.remove_tags scope_let.scope_let_expr) in
         match Mark.remove e with
-        | EAssert e ->
-          let e = match_and_ignore_outer_reentrant_default ctx e in
-          ctx, [], [e]
+        | EAssert e -> ctx, [], [e]
         | _ ->
           Message.error ~pos:(Expr.pos e)
             "Internal error: this assertion does not have the structure \
