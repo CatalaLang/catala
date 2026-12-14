@@ -208,7 +208,7 @@ let rec transform_closures_expr : type m.
         (fun cons e1 (free_vars, new_cases) ->
           match Mark.remove e1 with
           | EAbs { binder; tys } ->
-            let vars, body = Expr.unbind_nosubst binder in
+            let vars, body = Expr.unbind_subst binder in
             let new_free_vars, new_body = (transform_closures_expr ctx) body in
             let new_free_vars =
               Array.fold_left
@@ -227,7 +227,7 @@ let rec transform_closures_expr : type m.
     free_vars, Expr.ematch ~e:new_e ~name ~cases:new_cases m
   | EApp { f = EAbs { binder; tys }, e1_pos; args; _ } ->
     (* let-binding, we should not close these *)
-    let vars, body = Expr.unbind_nosubst binder in
+    let vars, body = Expr.unbind_subst binder in
     let free_vars, new_body = (transform_closures_expr ctx) body in
     let free_vars =
       Array.fold_left (fun acc v -> Var.Map.remove v acc) free_vars vars
@@ -246,7 +246,7 @@ let rec transform_closures_expr : type m.
         ~args:new_args ~tys m )
   | EAbs { binder; tys } ->
     (* Converting the closure. *)
-    let vars, body = Expr.unbind_nosubst binder in
+    let vars, body = Expr.unbind_subst binder in
     (* t *)
     let free_vars, body = (transform_closures_expr ctx) body in
     (* [[t]] *)
@@ -386,7 +386,7 @@ let transform_closures_program ~flags (p : 'm program) : 'm program box =
                 ScopeDef (name, { body with scope_body_expr }))
               new_scope_body_expr )
         | Topdef (name, ty, vis, (EAbs { binder; tys }, m)) ->
-          let v, expr = Expr.unbind_nosubst binder in
+          let v, expr = Expr.unbind_subst binder in
           let ctx =
             {
               decl_ctx = p.decl_ctx;
@@ -502,7 +502,7 @@ let rec hoist_closures_expr : type m.
         (fun cons e1 (collected_closures, new_cases) ->
           match Mark.remove e1 with
           | EAbs { binder; tys } ->
-            let vars, body = Expr.unbind_nosubst binder in
+            let vars, body = Expr.unbind_subst binder in
             let new_collected_closures, new_body =
               (hoist_closures_expr flags name_context) body
             in
@@ -518,7 +518,7 @@ let rec hoist_closures_expr : type m.
     collected_closures, Expr.ematch ~e:new_e ~name ~cases:new_cases m
   | EApp { f = EAbs { binder; tys }, e1_pos; args; _ } ->
     (* let-binding, we should not close these *)
-    let vars, body = Expr.unbind_nosubst binder in
+    let vars, body = Expr.unbind_subst binder in
     let collected_closures, new_body =
       (hoist_closures_expr flags name_context) body
     in
@@ -546,7 +546,7 @@ let rec hoist_closures_expr : type m.
           let m_arg = Mark.get arg in
           match Mark.remove arg with
           | EAbs { binder; tys } ->
-            let vars, arg = Expr.unbind_nosubst binder in
+            let vars, arg = Expr.unbind_subst binder in
             let new_collected_closures, new_arg =
               (hoist_closures_expr flags name_context) arg
             in
@@ -567,7 +567,7 @@ let rec hoist_closures_expr : type m.
     let closure_var = new_var ~pfx:"closure_" name_context in
     let pos = Expr.mark_pos m in
     let ty = Expr.maybe_ty ~typ:(TArrow (tys, Type.any pos)) m in
-    let vars, body = Expr.unbind_nosubst binder in
+    let vars, body = Expr.unbind_subst binder in
     let collected_closures, new_body =
       (hoist_closures_expr flags name_context) body
     in
@@ -690,7 +690,7 @@ let rec hoist_closures_code_item_list
               ScopeDef (name, { body with scope_body_expr }))
             new_scope_body_expr )
       | Topdef (name, ty, vis, (EAbs { binder; tys }, m)) ->
-        let v, expr = Expr.unbind_nosubst binder in
+        let v, expr = Expr.unbind_subst binder in
         let new_hoisted_closures, new_expr =
           hoist_closures_expr flags (new_context (TopdefName.base name)) expr
         in
