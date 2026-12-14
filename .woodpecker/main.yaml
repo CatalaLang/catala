@@ -10,7 +10,7 @@ when:
     evaluate: 'not("REBUILD_IMAGE" in $env)'
 
 variables:
-  - &catala_image registry.gitlab.inria.fr/catala/registry:1794503989
+  - &catala_image registry.gitlab.inria.fr/catala/registry:1797253587
   - &build_env
     DUNE_PROFILE: check
     COLUMNS: "165"
