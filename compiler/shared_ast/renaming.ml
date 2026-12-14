@@ -167,7 +167,7 @@ let new_id ctx name =
 let new_var_id ctx name = new_id ctx (ctx.vars name)
 
 let reserve_name ctx name =
-  { ctx with bcontext = DefaultBindlibCtxRename.reserve_name name ctx.bcontext }
+  { ctx with bcontext = DefaultBindlibCtxRename.reserve_name name ctx.bcontext; subst = Var.Subst.reserve_name ctx.subst name }
 
 let get_ctx cfg =
   let module BindCtx = Bindlib.Ctxt (struct
