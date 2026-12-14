@@ -280,7 +280,11 @@ let detect_unused_local_variables (p : program) : unit =
     ~f:(fun () e ->
       let rec aux = function
         | EVar v, _ -> Var.Set.singleton v
-        | EApp { f = EAbs { binder; _ }, _; _ }, _ ->
+        | EApp { f = EAbs { binder; _ }, _; args; _ }, _ ->
+          let free_vars_args =
+            List.fold_left (fun vars arg -> Var.Set.union vars (aux arg))
+              Var.Set.empty args
+          in
           let vars, body = Expr.unbind_nosubst binder in
           let free_vars = aux body in
           let () =
@@ -303,7 +307,8 @@ let detect_unused_local_variables (p : program) : unit =
                        (Var.name v))
                 vars
           in
-          Array.fold_left (fun set v -> Var.Set.remove v set) free_vars vars
+          Var.Set.union free_vars_args
+            (Array.fold_left (fun set v -> Var.Set.remove v set) free_vars vars)
         | e -> Expr.shallow_fold (fun e acc -> Var.Set.union (aux e) acc) e Var.Set.empty
       in
       let _free_vars = aux e in ())
