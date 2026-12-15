@@ -153,8 +153,8 @@ let scope S (S_in: S_in): S =
   let set r2 : list of (money, decimal) =
     map2
       (λ (x: decimal) (zip: (money, money)) →
-       let x1 : (decimal, money, money) = (x, zip.0, zip.1) in
-       grok x1.0 x1.1 x1.2)
+       let x__1 : (decimal, money, money) = (x, zip.0, zip.1) in
+       grok x__1.0 x__1.1 x__1.2)
       lis1
       map2 (λ (x: money) (zip: money) → (x, zip)) lis2 lis3
   in
