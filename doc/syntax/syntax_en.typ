@@ -277,6 +277,10 @@ definition var1 state before
 assertion var1 > 0
 ```, [Scope-level assertion],
 ```catala-en-code
+#[trace.check = (sub1.Scope0.var1 = 3)]
+assertion ...
+```, [Trace assertion],
+```catala-en-code
 date round down·up
 ```, [Date rounding mode]
 )

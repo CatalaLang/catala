@@ -209,6 +209,9 @@ scope Scope1
 
   assertion 0
 
+  #[trace.check = (sub1.Scope0.var1 = 3)]
+  assertion 0
+
   date round down
   date round up
 ```

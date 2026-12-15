@@ -281,6 +281,10 @@ définition var1 état avant égal à ...
 assertion var1 > 0
 ```, [Assertion de champ],
 ```catala-fr-code
+#[trace.check = (sub1.Chp0.var1 = 3)]
+assertion ...
+```, [Assertion sur la trace],
+```catala-fr-code
 date arrondi inf·supérieur
 ```, [Mode arrondi dates]
 )
