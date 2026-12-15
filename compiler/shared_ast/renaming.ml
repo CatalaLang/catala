@@ -269,6 +269,11 @@ let rec boundlist_map_ctx ~f ~last ~ctx = function
   | Last l -> BoundList.box_apply (fun l -> Last l) (last ctx l)
   | Cons (item, next_bind) ->
     let var, next, ctx = unbind_in_scope ctx next_bind in
+ let item =
+   { item with
+     scope_let_expr =
+       Expr.stage_subst Var.Subst.(reserve_name empty (Var.name var)) item.scope_let_expr }
+ in
     let item = f ctx item in
     let next = boundlist_map_ctx ~f ~last ~ctx next in
     let next_bind = BoundList.bind var next in
