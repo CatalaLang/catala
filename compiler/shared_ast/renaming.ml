@@ -224,6 +224,10 @@ let rec expr : type k. context -> (k, 'm) gexpr -> (k, 'm) gexpr boxed =
     let vars, body, ctx = unmbind_in ctx binder in
     let body = expr ctx body in
     let binder = Expr.bind vars body in
+    let args =
+      let subst = Array.fold_left (fun s v -> Var.Subst.reserve_name s (Var.name v)) Var.Subst.empty vars in
+      List.map (Expr.stage_subst subst) args
+    in
     Expr.eapp
       ~f:(Expr.eabs binder (List.map (typ ctx) tyabs) (fm mabs))
       ~args:(List.map (expr ctx) args)
