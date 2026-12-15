@@ -41,6 +41,9 @@ type translation_config = {
       (** Split scope's variable definitions into multiple functions to ensure
           small function size. Necessary in Java to prevent 'code too large'
           errors. *)
+  function_scoped_vars : bool;
+      (** Make local names unique per function rather than per block, as needed
+          by Python's function-scoped variables. *)
 }
 
 val translate_program :

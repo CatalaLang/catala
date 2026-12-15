@@ -758,7 +758,7 @@ let format_ctx (type_ordering : TypeIdent.t list) (fmt : Format.formatter) ctx :
       (fun struct_or_enum ->
         match struct_or_enum with
         | TypeIdent.Enum _ | TypeIdent.Abstract _ -> false
-        | TypeIdent.Struct s' -> s = s')
+        | TypeIdent.Struct s' -> StructName.equal s s')
       type_ordering
   in
   let scope_structs =

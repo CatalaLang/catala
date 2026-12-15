@@ -42,4 +42,5 @@ let () =
     [ "empty", Stdlib.Obj.repr empty;
       "store", Stdlib.Obj.repr store;
       "find", Stdlib.Obj.repr find ]
+    ~types:["Text_dict", (module Text_dict)]
     "*external*"

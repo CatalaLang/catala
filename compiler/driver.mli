@@ -85,6 +85,7 @@ module Passes : sig
     monomorphize_types:bool ->
     split_threshold:int option ->
     split_scope_var_defs:bool ->
+    function_scoped_vars:bool ->
     renaming:Shared_ast.Renaming.t option ->
     lift_pos:
       (Shared_ast.lcalc Shared_ast.Op.t -> Shared_ast.naked_typ -> bool) option ->

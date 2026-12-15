@@ -27,6 +27,7 @@ type translation_config = {
   keep_module_names : bool;
   renaming_context : Renaming.context;
   split_scope_var_defs : bool;
+  function_scoped_vars : bool;
 }
 
 type 'm ctxt = {
@@ -78,6 +79,9 @@ let get_name ctxt s =
 let fresh_var ~pos ctxt name =
   let v, ctxt = get_name ctxt name in
   A.VarName.fresh (v, pos), ctxt
+
+let after_branch ctxt branch_ren_ctx =
+  if ctxt.config.function_scoped_vars then branch_ren_ctx else ctxt.ren_ctx
 
 let register_fresh_var ~pos ctxt x =
   let v = A.VarName.fresh (Bindlib.name_of x, pos) in
@@ -438,26 +442,28 @@ and translate_assignment
           v,
           ctxt )
     in
-    let new_cases =
+    let new_cases, ren_ctx =
       EnumConstructor.Map.fold
-        (fun _ arg new_args ->
+        (fun _ arg (new_args, ren_ctx) ->
           match Mark.remove arg with
           | EAbs { binder; pos = _; tys = typ :: _ } ->
-            let vars, body, ctxt = unmbind ctxt binder in
+            let case_ctxt = { ctxt with ren_ctx } in
+            let vars, body, ctxt = unmbind case_ctxt binder in
             assert (Array.length vars = 1);
             let var = vars.(0) in
             let scalc_var, ctxt =
               register_fresh_var ctxt var ~pos:(Expr.pos arg)
             in
-            let new_arg, _ren_ctx = translate_assignment ctxt assign_to body in
-            {
-              A.case_block = RevBlock.rebuild new_arg;
-              payload_var_name = scalc_var;
-              payload_var_typ = typ;
-            }
-            :: new_args
+            let new_arg, ren_ctx = translate_assignment ctxt assign_to body in
+            ( {
+                A.case_block = RevBlock.rebuild new_arg;
+                payload_var_name = scalc_var;
+                payload_var_typ = typ;
+              }
+              :: new_args,
+              after_branch case_ctxt ren_ctx )
           | _ -> assert false)
-        cases []
+        cases ([], ctxt.ren_ctx)
     in
     ( e1_stmts
       +> ( A.SSwitch
@@ -468,12 +474,14 @@ and translate_assignment
                switch_cases = List.rev new_cases;
              },
            Expr.pos block_expr ),
-      ctxt.ren_ctx )
+      ren_ctx )
   | EIfThenElse { cond; etrue; efalse } ->
     let cond_stmts, s_cond, ren_ctx = translate_expr ctxt cond in
     let ctxt = { ctxt with ren_ctx } in
-    let s_e_true, _ = translate_assignment ctxt assign_to etrue in
-    let s_e_false, _ = translate_assignment ctxt assign_to efalse in
+    let s_e_true, ren_ctx = translate_assignment ctxt assign_to etrue in
+    let ctxt = { ctxt with ren_ctx = after_branch ctxt ren_ctx } in
+    let s_e_false, ren_ctx = translate_assignment ctxt assign_to efalse in
+    let ren_ctx = after_branch ctxt ren_ctx in
     ( cond_stmts
       +> ( A.SIfThenElse
              {

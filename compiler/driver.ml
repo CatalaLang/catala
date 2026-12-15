@@ -238,6 +238,7 @@ module Passes = struct
       ~monomorphize_types
       ~split_threshold
       ~split_scope_var_defs
+      ~function_scoped_vars
       ~renaming
       ~lift_pos : Scalc.Ast.program * TypeIdent.t list * Renaming.context =
     let prg, type_ordering, renaming_context =
@@ -260,6 +261,7 @@ module Passes = struct
             keep_module_names;
             renaming_context;
             split_scope_var_defs;
+            function_scoped_vars;
           }
         prg,
       type_ordering,
@@ -1063,7 +1065,7 @@ module Commands = struct
       Passes.scalc options ~includes ~stdlib ~optimize ~check_invariants
         ~autotest ~closure_conversion ~keep_special_ops ~dead_value_assignment
         ~no_struct_literals ~keep_module_names:false ~monomorphize_types
-        ~split_threshold ~split_scope_var_defs:false
+        ~split_threshold ~split_scope_var_defs:false ~function_scoped_vars:false
         ~renaming:(Some Renaming.default)
         ~lift_pos:(Some Lcalc.To_ocaml.op_needs_pos)
     in
@@ -1126,7 +1128,7 @@ module Commands = struct
         ~keep_module_names:false ~monomorphize_types:false
         ~renaming:(Some Scalc.To_python.renaming)
         ~lift_pos:(Some Scalc.To_python.op_needs_pos) ~split_threshold
-        ~split_scope_var_defs:false
+        ~split_scope_var_defs:false ~function_scoped_vars:true
     in
     Message.debug "Compiling program into Python...";
     get_output_format options output
@@ -1193,7 +1195,7 @@ module Commands = struct
         ~keep_module_names:true ~monomorphize_types:false
         ~renaming:(Some (Scalc.To_java.renaming ~class_name))
         ~lift_pos:(Some Scalc.To_java.op_needs_pos) ~split_threshold
-        ~split_scope_var_defs:true
+        ~split_scope_var_defs:true ~function_scoped_vars:false
     in
     let is_stdlib = stdlib = None in
     Scalc.To_java.format_program ~is_stdlib ~class_name output_file ppf prg
@@ -1231,7 +1233,7 @@ module Commands = struct
         ~keep_module_names:false ~monomorphize_types:false
         ~renaming:(Some Scalc.To_c.renaming)
         ~lift_pos:(Some Scalc.To_c.op_needs_pos) ~split_threshold
-        ~split_scope_var_defs:false
+        ~split_scope_var_defs:false ~function_scoped_vars:false
     in
     Message.debug "Compiling program into C...";
     get_output_format options output
