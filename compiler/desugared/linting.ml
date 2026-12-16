@@ -18,6 +18,29 @@ open Shared_ast
 open Ast
 open Catala_utils
 
+type Global.warning +=
+  | EmptyDefinition
+  | IdenticalRules
+  | StateIgnoresPrevious
+  | UnusedEnumConstructor
+  | UnusedLocalVariable
+  | UnusedStructField
+  | UnusedVariable
+
+let () =
+  let lint_warnings =
+    [
+      EmptyDefinition, "empty-definition";
+      IdenticalRules, "identical-rules";
+      StateIgnoresPrevious, "state-ignores-previous";
+      UnusedEnumConstructor, "unused-enum-constructor";
+      UnusedLocalVariable, "unused-local-variable";
+      UnusedStructField, "unused-struct-field";
+      UnusedVariable, "unused-variable";
+    ]
+  in
+  List.iter (fun (w, n) -> Global.new_warning w n) lint_warnings
+
 (** If the variable is not an input, then it should be defined somewhere. *)
 let detect_empty_definitions (p : program) : unit =
   ScopeName.Map.iter
@@ -37,7 +60,7 @@ let detect_empty_definitions (p : program) : unit =
             | NoInput -> true
             | _ -> false
           then
-            Message.warning
+            Message.warning ~id:EmptyDefinition
               ~pos:(ScopeDef.get_position scope_def_key)
               "In scope \"%a\",@ the@ variable@ \"%a\"@ is@ declared@ but@ \
                never@ defined;@ did you forget something?"
@@ -94,7 +117,7 @@ let detect_identical_rules (p : program) : unit =
           RuleExpressionsMap.iter
             (fun _ pos ->
               if List.length pos > 1 then
-                Message.warning ~extra_pos:pos
+                Message.warning ~id:IdenticalRules ~extra_pos:pos
                   "These %s have identical justifications@ and@ consequences;@ \
                    is it a mistake?"
                   (if scope_def.scope_def_is_condition then "rules"
@@ -153,7 +176,7 @@ let detect_unused_struct_fields (p : program) : unit =
                  && not (StructField.Set.mem field scope_out_structs_fields))
                fields
         then
-          Message.warning
+          Message.warning ~id:UnusedStructField
             ~pos:(snd (StructName.get_info s_name))
             "The structure@ \"%a\"@ is@ never@ used;@ maybe it's unnecessary?"
             StructName.format s_name
@@ -164,7 +187,7 @@ let detect_unused_struct_fields (p : program) : unit =
                 (not (StructField.Set.mem field struct_fields_used))
                 && not (StructField.Set.mem field scope_out_structs_fields)
               then
-                Message.warning
+                Message.warning ~id:UnusedStructField
                   ~pos:(snd (StructField.get_info field))
                   "The field@ \"%a\"@ of@ struct@ @{<yellow>\"%a\"@}@ is@ \
                    never@ used;@ maybe it's unnecessary?"
@@ -214,7 +237,7 @@ let detect_unused_enum_constructors (p : program) : unit =
               not (EnumConstructor.Set.mem cons enum_constructors_used))
             constructors
         then
-          Message.warning
+          Message.warning ~id:UnusedEnumConstructor
             ~pos:(snd (EnumName.get_info e_name))
             "The enumeration@ \"%a\"@ is@ never@ used;@ maybe it's unnecessary?"
             EnumName.format e_name
@@ -224,7 +247,7 @@ let detect_unused_enum_constructors (p : program) : unit =
               if
                 not (EnumConstructor.Set.mem constructor enum_constructors_used)
               then
-                Message.warning
+                Message.warning ~id:UnusedEnumConstructor
                   ~pos:(snd (EnumConstructor.get_info constructor))
                   "The constructor@ \"%a\"@ of@ enumeration@ \"%a\"@ is@ \
                    never@ used;@ maybe it's unnecessary?"
@@ -269,7 +292,7 @@ let detect_dead_code deps (p : program) : unit =
       in
       let is_alive = Reachability.analyze is_alive scope_dependencies in
       let emit_unused_warning vx =
-        Message.warning
+        Message.warning ~id:UnusedVariable
           ~pos:(Mark.get (Dependency.Vertex.info vx))
           "@[<hov>Unused variable:@ %a@ does@ not@ contribute@ to@ computing@ \
            any@ of@ scope@ %a@ outputs.@]@ Did you forget something?"
@@ -312,7 +335,7 @@ let detect_unused_local_variables (p : program) : unit =
                   && (not (Pos.equal vpos Pos.void))
                   && names.(i).[0] <> '_'
                 then
-                  Message.warning ~pos:vpos
+                  Message.warning ~id:UnusedLocalVariable ~pos:vpos
                     "The local variable@ \"@{<cyan>%s@}\"@ is@ never@ used;@ \
                      maybe it's unnecessary?"
                     names.(i))
@@ -354,7 +377,7 @@ let detect_states_ignoring_previous deps (p : program) : unit =
           && prev_is_used
           && not (DependencyPath.check_path path prev_vertex state_vertex)
         then
-          Message.warning
+          Message.warning ~id:StateIgnoresPrevious
             ~pos:(Mark.get (StateName.get_info state))
             "In scope \"%a\",@ %a@ never@ uses@ the@ previous@ state@ %a.@ Did \
              you forget something?"
@@ -380,7 +403,7 @@ let lint_program (p : program) : unit =
       p.program_root.module_scopes
   in
   (* All available lints, with whether they are enabled by default *)
-  let lints : (Global.lint * bool * (program -> unit)) list =
+  let lints : (Global.warning * bool * (program -> unit)) list =
     [
       EmptyDefinition, true, detect_empty_definitions;
       IdenticalRules, true, detect_identical_rules;
@@ -393,6 +416,6 @@ let lint_program (p : program) : unit =
   in
   List.iter
     (fun (l, default, lint) ->
-      let setting = Global.lint_setting Global.options.lints l in
+      let setting = List.assoc_opt l Global.options.warnings in
       if Option.value ~default setting then lint p)
     lints

@@ -28,7 +28,7 @@ scope Test:
 
 ```catala-test-cli
 $ catala test-scope Test
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "remaining" is never used; maybe it's unnecessary?
 │
@@ -53,7 +53,7 @@ $ catala test-scope Test
 
 ```catala-test-cli
 $ catala interpret --lcalc --closure-conversion
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "remaining" is never used; maybe it's unnecessary?
 │

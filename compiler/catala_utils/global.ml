@@ -17,16 +17,8 @@
 type file = string
 type raw_file = file
 type backend_lang = Languages.code
-
-type lint =
-  | EmptyDefinition
-  | IdenticalRules
-  | StateIgnoresPrevious
-  | UnusedEnumConstructor
-  | UnusedLocalVariable
-  | UnusedStructField
-  | UnusedVariable
-
+type warning = ..
+type warning += Generic
 type when_enum = Auto | Always | Never
 type message_format_enum = Human | GNU | Lsp
 type format_enum = Human | JSON
@@ -47,8 +39,7 @@ type options = {
   mutable trace_format : format_enum;
   mutable output_format : format_enum;
   mutable plugins_dirs : file list;
-  mutable disable_warnings : bool;
-  mutable lints : (lint * bool) list;
+  mutable warnings : (warning * bool) list;
   mutable max_prec_digits : int;
   mutable path_rewrite : raw_file -> file;
   mutable stop_on_error : bool;
@@ -76,8 +67,7 @@ let options =
     trace_format = Human;
     output_format = Human;
     plugins_dirs = [];
-    disable_warnings = false;
-    lints = [];
+    warnings = [];
     max_prec_digits = 20;
     path_rewrite = (fun _ -> assert false);
     stop_on_error = false;
@@ -99,8 +89,7 @@ let enforce_options
     ?trace_format
     ?output_format
     ?plugins_dirs
-    ?disable_warnings
-    ?lints
+    ?warnings
     ?max_prec_digits
     ?path_rewrite
     ?stop_on_error
@@ -120,8 +109,7 @@ let enforce_options
   Option.iter (fun x -> options.trace_format <- x) trace_format;
   Option.iter (fun x -> options.output_format <- x) output_format;
   Option.iter (fun x -> options.plugins_dirs <- x) plugins_dirs;
-  Option.iter (fun x -> options.disable_warnings <- x) disable_warnings;
-  Option.iter (fun x -> options.lints <- x) lints;
+  Option.iter (fun x -> options.warnings <- x) warnings;
   Option.iter (fun x -> options.max_prec_digits <- x) max_prec_digits;
   Option.iter (fun x -> options.path_rewrite <- x) path_rewrite;
   Option.iter (fun x -> options.stop_on_error <- x) stop_on_error;
@@ -136,4 +124,18 @@ let enforce_options
 let input_src_file = function FileName f | Contents (_, f) | Stdin f -> f
 let raw_file f = f
 let has_localised_stdlib = function English.T | French.T -> true | _ -> false
-let lint_setting settings l = List.assoc_opt l (List.rev settings)
+
+let warning_enabled w =
+  Option.value ~default:true (List.assoc_opt w (List.rev options.warnings))
+
+let warnings_ref = ref [Generic, "generic"]
+let new_warning w name = warnings_ref := (w, name) :: !warnings_ref
+
+let warning_name w =
+  try List.assoc w !warnings_ref
+  with Not_found ->
+    failwith
+      "Unregistered warning triggered, `Global.new_warning` was not called \
+       correctly."
+
+let all_warnings () = List.map fst !warnings_ref

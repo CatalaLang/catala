@@ -19,7 +19,7 @@ scope B:
 
 ```catala-test-cli
 $ catala Typecheck --check-invariants
-┌─[WARNING]─
+┌─[WARNING unused-variable]─
 │
 │  Unused variable: a does not contribute to computing any of scope B outputs.
 │  Did you forget something?
@@ -39,7 +39,7 @@ $ catala Typecheck --check-invariants
 
 ```catala-test-cli
 $ catala Scopelang -s B
-┌─[WARNING]─
+┌─[WARNING unused-variable]─
 │
 │  Unused variable: a does not contribute to computing any of scope B outputs.
 │  Did you forget something?
@@ -56,7 +56,7 @@ let scope B (b: bool|input) (a: A|internal) =
 
 ```catala-test-cli
 $ catala Dcalc -s A
-┌─[WARNING]─
+┌─[WARNING unused-variable]─
 │
 │  Unused variable: a does not contribute to computing any of scope B outputs.
 │  Did you forget something?
@@ -78,7 +78,7 @@ let scope A (A_in: A_in): A =
 
 ```catala-test-cli
 $ catala Dcalc -s B
-┌─[WARNING]─
+┌─[WARNING unused-variable]─
 │
 │  Unused variable: a does not contribute to computing any of scope B outputs.
 │  Did you forget something?

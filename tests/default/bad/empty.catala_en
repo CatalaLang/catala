@@ -11,7 +11,7 @@ scope A:
 
 ```catala-test-cli
 $ catala test-scope A
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "A", the variable "y" is declared but never defined;
 │  did you forget something?

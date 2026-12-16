@@ -207,7 +207,6 @@ let () =
           Global.enforce_options
             ~input_src:(Contents (main_contents, main_filename))
             ~language:(Some language) ~debug:false ~color:Never ~trace:None
-            ~disable_warnings:false
             ~path_rewrite:(fun f -> (f :> File.t))
             ~whole_program:true ()
         in
@@ -275,7 +274,6 @@ let () =
           Global.enforce_options
             ~input_src:(Contents (main_contents, main_filename))
             ~language:(Some language) ~debug:false ~color:Never
-            ~disable_warnings:false
             ~trace:(if trace then Some (lazy Format.std_formatter) else None)
             ~path_rewrite:(fun f -> (f :> File.t))
             ~whole_program:true ()
@@ -341,7 +339,6 @@ let () =
           Global.enforce_options
             ~input_src:(Contents (main_contents, main_filename))
             ~language:(Some language) ~debug:false ~color:Never ~trace:None
-            ~disable_warnings:false
             ~path_rewrite:(fun f -> (f :> File.t))
             ~whole_program:true ()
         in

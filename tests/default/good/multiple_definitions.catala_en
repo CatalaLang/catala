@@ -13,7 +13,7 @@ scope A:
 
 ```catala-test-cli
 $ catala Typecheck --check-invariants
-┌─[WARNING]─
+┌─[WARNING identical-rules]─
 │
 │  These definitions have identical justifications and consequences;
 │  is it a mistake?
@@ -38,7 +38,7 @@ $ catala Typecheck --check-invariants
 
 ```catala-test-cli
 $ catala test-scope A
-┌─[WARNING]─
+┌─[WARNING identical-rules]─
 │
 │  These definitions have identical justifications and consequences;
 │  is it a mistake?

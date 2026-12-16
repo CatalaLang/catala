@@ -6,7 +6,7 @@ declaration foo content integer
 
 ```catala-test-cli
 $ catala typecheck
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "a" is never used; maybe it's unnecessary?
 │

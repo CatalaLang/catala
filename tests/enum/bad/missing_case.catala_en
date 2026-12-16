@@ -18,7 +18,7 @@ scope A:
 
 ```catala-test-cli
 $ catala test-scope A
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The constructor "Case3" of enumeration "E" is never used;
 │  maybe it's unnecessary?

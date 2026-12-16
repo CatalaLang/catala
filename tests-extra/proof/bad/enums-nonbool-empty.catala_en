@@ -21,7 +21,7 @@ scope A:
 
 ```catala-test-cli
 $ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The constructor "C" of enumeration "T" is never used;
 │  maybe it's unnecessary?

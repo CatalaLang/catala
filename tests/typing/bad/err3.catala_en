@@ -12,7 +12,7 @@ scope S:
 
 ```catala-test-cli
 $ catala Typecheck
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The constructor "Dec" of enumeration "Enum" is never used;
 │  maybe it's unnecessary?
@@ -47,7 +47,7 @@ Re-putting the same check again, to ensure that the `Typecheck` and `ocaml` subc
 
 ```catala-test-cli
 $ catala ocaml
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The constructor "Dec" of enumeration "Enum" is never used;
 │  maybe it's unnecessary?

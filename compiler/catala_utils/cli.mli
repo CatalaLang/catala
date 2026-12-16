@@ -29,8 +29,7 @@ val file_lang : file -> backend_lang
 (** {2 CLI flags and options} *)
 
 val when_opt : when_enum Cmdliner.Arg.conv
-val lint_opt : lint list Cmdliner.Arg.conv
-val lint_name : lint -> string
+val warning_opt : unit -> warning list Cmdliner.Arg.conv
 
 val enum_list :
   ?sep:char ->
@@ -40,28 +39,26 @@ val enum_list :
 (** Cmdliner converter for a list of enumeration cases, with completion support.
     ['a] must support polymorphic equality *)
 
-val all_lints : lint list
-(** All lints, [All] included *)
-
-val lint_args : (lint * bool) list -> string list
-(** Turns lint settings back into catala arguments, e.g.
+val warning_args : (warning * bool) list -> string list
+(** Turns warning settings back into catala arguments, e.g.
     [[UnusedVariable, true; IdenticalRules, false]] gives
-    [["--enable-lint=unused-variable"; "--disable-lint=identical-rules"]] *)
+    [["--enable-warning=unused-variable"; "--disable-warning=identical-rules"]]
+*)
 
 module Flags : sig
   open Cmdliner
 
   module Global : sig
-    val flags : options Term.t
+    val flags : unit -> options Term.t
     (** Global flags available to all commands. Note that parsing this term also
         performs some side-effects into [GlobalRefs] and sets up signal/error
         processing. Sets [input_src] to [Stdin "-stdin-"], use [options] for the
         full parser *)
 
-    val options : options Term.t
+    val options : unit -> options Term.t
     (** [flags] plus an additional positional argument for the input file *)
 
-    val lints : (lint * bool) list Term.t
+    val warnings : unit -> (warning * bool) list Term.t
   end
 
   (** Parsers for all flags and options that commands can use *)

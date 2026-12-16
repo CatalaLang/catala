@@ -20,7 +20,7 @@ scope A:
 
 ```catala-test-cli
 $ catala Typecheck --check-invariants
-┌─[WARNING]─
+┌─[WARNING unused-struct-field]─
 │
 │  The structure "Bar" is never used; maybe it's unnecessary?
 │
@@ -39,7 +39,7 @@ $ catala Typecheck --check-invariants
 
 ```catala-test-cli
 $ catala test-scope A
-┌─[WARNING]─
+┌─[WARNING unused-struct-field]─
 │
 │  The structure "Bar" is never used; maybe it's unnecessary?
 │

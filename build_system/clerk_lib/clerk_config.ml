@@ -40,7 +40,7 @@ type global = {
   target_dir : File.t;
   catala_exe : File.t option;
   catala_opts : string list;
-  lints : (Global.lint * bool) list;
+  warnings : (Global.warning * bool) list;
   default_targets : string list;
   include_sources : bool;
 }
@@ -104,7 +104,7 @@ let default_global =
     exclude_dirs = [];
     catala_exe = None;
     catala_opts = [];
-    lints = [];
+    warnings = [];
     default_targets = [];
     build_dir = "_build";
     target_dir = "_targets";
@@ -123,10 +123,13 @@ let default_config =
 
 let project_encoding () =
   let open Clerk_toml_encoding in
-  let lints =
+  let warnings =
     list
       (union
-         (string_cases (List.map (fun l -> Cli.lint_name l, l) Cli.all_lints)))
+         (string_cases
+            (List.map
+               (fun l -> Global.warning_name l, l)
+               (Global.all_warnings ()))))
   in
   conv
     (fun {
@@ -135,14 +138,16 @@ let project_encoding () =
            exclude_dirs;
            catala_exe;
            catala_opts;
-           lints;
+           warnings;
            default_targets;
            build_dir;
            target_dir;
            include_sources;
          } ->
       let enabled, disabled =
-        List.partition_map (fun (l, b) -> if b then Left l else Right l) lints
+        List.partition_map
+          (fun (l, b) -> if b then Left l else Right l)
+          warnings
       in
       ( project_name,
         (if include_dirs = default_global.include_dirs then None
@@ -161,8 +166,8 @@ let project_encoding () =
            exclude_dirs,
            catala_exe,
            catala_opts,
-           enable_lints,
-           disable_lints,
+           enable_warnings,
+           disable_warnings,
            default_targets,
            build_dir,
            target_dir,
@@ -179,7 +184,7 @@ let project_encoding () =
         catala_exe;
         catala_opts = inj_empty_list catala_opts;
         (* Disabling comes last, so that it takes precedence *)
-        lints = set true enable_lints @ set false disable_lints;
+        warnings = set true enable_warnings @ set false disable_warnings;
         default_targets = inj_empty_list default_targets;
         build_dir;
         target_dir;
@@ -191,8 +196,8 @@ let project_encoding () =
        (opt_field ~name:"exclude_dirs" @@ list string)
        (opt_field ~name:"catala_exe" @@ string)
        (opt_field ~name:"catala_opts" @@ list string)
-       (opt_field ~name:"enable_lints" lints)
-       (opt_field ~name:"disable_lints" lints)
+       (opt_field ~name:"enable_warnings" warnings)
+       (opt_field ~name:"disable_warnings" warnings)
        (opt_field ~name:"default_targets" @@ list string)
        (dft_field ~name:"build_dir" ~default:default_global.build_dir string)
        (dft_field ~name:"target_dir" ~default:default_global.target_dir string)

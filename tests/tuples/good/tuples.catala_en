@@ -35,7 +35,7 @@ scope Test:
 
 ```catala-test-cli
 $ catala typecheck --check-invariants
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "w" is never used; maybe it's unnecessary?
 │
@@ -44,7 +44,7 @@ $ catala typecheck --check-invariants
 │ 20 │      let (b, w) equals str1.x1 in
 │    │              ‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "z2" is never used; maybe it's unnecessary?
 │
@@ -63,7 +63,7 @@ $ catala typecheck --check-invariants
 
 ```catala-test-cli
 $ catala test-scope Test
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "w" is never used; maybe it's unnecessary?
 │
@@ -72,7 +72,7 @@ $ catala test-scope Test
 │ 20 │      let (b, w) equals str1.x1 in
 │    │              ‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "z2" is never used; maybe it's unnecessary?
 │

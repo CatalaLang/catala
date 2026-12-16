@@ -21,7 +21,7 @@ scope Test:
 
 ```catala-test-cli
 $ catala test-scope Test
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "A", the variable "y" is declared but never defined;
 │  did you forget something?
@@ -31,7 +31,7 @@ $ catala test-scope Test
 │ 4 │   internal y content integer
 │   │            ‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-variable]─
 │
 │  Unused variable: y does not contribute to computing any of scope A outputs.
 │  Did you forget something?

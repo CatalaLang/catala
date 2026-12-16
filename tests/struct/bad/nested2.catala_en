@@ -15,7 +15,7 @@ declaration scope A:
 
 ```catala-test-cli
 $ catala test-scope A
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The enumeration "E" is never used; maybe it's unnecessary?
 │
@@ -24,7 +24,7 @@ $ catala test-scope A
 │ 8 │ declaration enumeration E:
 │   │                         ‾
 └─ Article
-┌─[WARNING]─
+┌─[WARNING unused-struct-field]─
 │
 │  The structure "S" is never used; maybe it's unnecessary?
 │

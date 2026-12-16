@@ -36,7 +36,7 @@ $ catala scopelang
 │ 8 │   #[attr_def]
 │   │   ‾‾‾‾‾‾‾‾‾‾‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The enumeration "E" is never used; maybe it's unnecessary?
 │
@@ -45,7 +45,7 @@ $ catala scopelang
 │ 11 │ declaration enumeration E:
 │    │                         ‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The enumeration "F" is never used; maybe it's unnecessary?
 │
