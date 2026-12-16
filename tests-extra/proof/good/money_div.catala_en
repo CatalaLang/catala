@@ -1,0 +1,51 @@
+## Test
+
+Money divided by a decimal is rounded to the cent, half away from zero: in
+`A`, `m / 1.5` is never strictly between $2 and $2.01; in `B`, `m / 2.0` is
+-$0.01 exactly when `m` is -$0.01 or -$0.02; in `C`, `m / 3.0` is -$0.01
+exactly when `m` is -$0.02, -$0.03 or -$0.04.
+
+```catala
+declaration scope A:
+  input m content money
+  output y content integer
+
+scope A:
+  definition y under condition m / 1.5 <= $2 consequence equals 42
+  definition y under condition m / 1.5 >= $2.01 consequence equals 24
+
+declaration scope B:
+  input m content money
+  output y content integer
+
+scope B:
+  definition y under condition m / 2.0 = -$0.01 consequence equals 1
+  definition y under condition not (m = -$0.01 or m = -$0.02)
+    consequence equals 2
+
+declaration scope C:
+  input m content money
+  output y content integer
+
+scope C:
+  definition y under condition m / 3.0 = -$0.01 consequence equals 1
+  definition y under condition not (m = -$0.02 or m = -$0.03 or m = -$0.04)
+    consequence equals 2
+```
+
+```catala-test-cli
+$ catala Typecheck --check-invariants
+┌─[RESULT]─
+│ All invariant checks passed
+└─
+┌─[RESULT]─
+│ Typechecking successful!
+└─
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[RESULT]─
+│ No errors found during the proof mode run.
+└─
+```

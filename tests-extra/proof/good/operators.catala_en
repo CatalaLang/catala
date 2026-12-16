@@ -1,0 +1,32 @@
+## Unary minus, conversions, money times integer and duration division
+
+```catala
+declaration scope A:
+  input i content integer
+  input d content decimal
+  input m content money
+  input u content duration
+  output x content boolean
+
+scope A:
+  definition x under condition
+    - i = 0 - 2 and
+    - d = 0.0 - 0.5 and
+    - m = $0 - $1.50 and
+    - u = 0 day - 3 day and
+    m * 3 = $4.50 and
+    money of i = $2 and
+    decimal of i = 2.0 and
+    decimal of m = 1.5 and
+    u / 2 day = 1.5
+  consequence equals true
+  definition x under condition not (i = 2 and d = 0.5 and m = $1.50 and u = 3 day)
+  consequence equals false
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[RESULT]─
+│ No errors found during the proof mode run.
+└─
+```

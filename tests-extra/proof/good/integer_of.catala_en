@@ -1,0 +1,42 @@
+## Test
+
+`integer of` truncates a decimal towards zero, but rounds money to the nearest
+unit, half away from zero: in `A`, `integer of d` is -2 exactly when `d` is in
+]-3, -2]; in `B`, `integer of m` is -3 exactly when `m` is in [-$3.49, -$2.50].
+
+```catala
+declaration scope A:
+  input d content decimal
+  output y content integer
+
+scope A:
+  definition y under condition integer of d = -2 consequence equals 1
+  definition y under condition not (d > -3.0 and d <= -2.0)
+    consequence equals 2
+
+declaration scope B:
+  input m content money
+  output y content integer
+
+scope B:
+  definition y under condition integer of m = -3 consequence equals 1
+  definition y under condition not (m >= -$3.49 and m <= -$2.50)
+    consequence equals 2
+```
+
+```catala-test-cli
+$ catala Typecheck --check-invariants
+┌─[RESULT]─
+│ All invariant checks passed
+└─
+┌─[RESULT]─
+│ Typechecking successful!
+└─
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[RESULT]─
+│ No errors found during the proof mode run.
+└─
+```
