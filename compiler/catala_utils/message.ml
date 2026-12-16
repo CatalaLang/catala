@@ -201,13 +201,13 @@ let pad n s ppf = Pos.pad_fmt n s ppf
 
 (** {2 Message types and output helpers} *)
 
-type level = Error | Warning | Debug | Log | Result
+type level = Error | Warning of Global.warning | Debug | Log | Result
 
 let get_ppf = function
   | Result -> std_ppf ()
   | Debug when not Global.options.debug -> ignore_ppf ()
-  | Warning when Global.options.disable_warnings -> ignore_ppf ()
-  | Error | Log | Debug | Warning -> err_ppf ()
+  | Warning w when not (Global.warning_enabled w) -> ignore_ppf ()
+  | Error | Log | Debug | Warning _ -> err_ppf ()
 
 (**{3 Markers}*)
 
@@ -228,18 +228,22 @@ let print_time_marker =
 
 let pp_marker ?extra_label target ppf =
   let open Ocolor_types in
-  let color, str =
+  let color, str, id =
     match target with
-    | Debug -> magenta, "DEBUG"
-    | Error -> red, "ERROR"
-    | Warning -> yellow, "WARNING"
-    | Result -> green, "RESULT"
-    | Log -> black, "LOG"
+    | Debug -> magenta, "DEBUG", None
+    | Error -> red, "ERROR", None
+    | Warning Global.Generic -> yellow, "WARNING", None
+    | Warning w -> yellow, "WARNING", Some (Global.warning_name w)
+    | Result -> green, "RESULT", None
+    | Log -> black, "LOG", None
   in
   Format.pp_open_stag ppf (Ocolor_format.Ocolor_style_tag (Fg (C4 color)));
   Format.pp_open_stag ppf (Ocolor_format.Ocolor_style_tag Bold);
   Format.pp_print_string ppf str;
   Format.pp_close_stag ppf ();
+  (match id with
+  | None -> ()
+  | Some id -> Format.fprintf ppf " @{<reset;faint;italic;grey>%s@}" id);
   extra_label
   |> Option.iter (fun lbl ->
       Format.pp_print_char ppf ' ';
@@ -503,7 +507,7 @@ module Content = struct
     | Global.Human -> (
       match target with
       | Debug | Log -> basic_msg ?header ppf target content
-      | Result | Warning | Error -> fancy_msg ?header ppf target content)
+      | Result | Warning _ | Error -> fancy_msg ?header ppf target content)
     | GNU -> gnu_msg ?header ppf target content
     | Lsp -> lsp_msg ppf content
 
@@ -594,7 +598,7 @@ let make
   match level with
   | Debug when not Global.options.debug ->
     Format.ikfprintf (fun _ -> cont [] level) (ignore_ppf ())
-  | Warning when Global.options.disable_warnings ->
+  | Warning w when not (Global.warning_enabled w) ->
     Format.ikfprintf (fun _ -> cont [] level) (ignore_ppf ())
   | _ ->
     Format.kdprintf
@@ -656,6 +660,7 @@ let join_pos ~main_pos ~pos ~fmt_pos ~extra_pos =
   | _ -> None
 
 let warning
+    ?(id = Global.Generic)
     ?header
     ?internal
     ?main_pos
@@ -667,10 +672,10 @@ let warning
     ?suggestion
     fmt =
   make ?header ?internal ?pos ?pos_msg ?extra_pos ?fmt_pos ?outcome ?suggestion
-    fmt ~level:Warning ~cont:(fun m x ->
+    fmt ~level:(Warning id) ~cont:(fun m x ->
       Option.iter
         (fun f ->
-          let message ppf = Content.emit ~ppf m Warning in
+          let message ppf = Content.emit ~ppf m (Warning id) in
           let pos = join_pos ~main_pos ~pos ~fmt_pos ~extra_pos in
           ignore (f { kind = Warning; message; pos; suggestion }))
         !global_error_hook;

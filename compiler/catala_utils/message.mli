@@ -27,7 +27,7 @@
 
 (** {1 Message content} *)
 
-type level = Error | Warning | Debug | Log | Result
+type level = Error | Warning of Global.warning | Debug | Log | Result
 
 module Content : sig
   (** {2 Types}*)
@@ -163,7 +163,7 @@ type ('a, 'b) emitter =
 val log : ('a, unit) emitter
 val debug : ('a, unit) emitter
 val result : ('a, unit) emitter
-val warning : ('a, unit) emitter
+val warning : ?id:Global.warning -> ('a, unit) emitter
 val error : ?kind:lsp_error_kind -> ('a, 'exn) emitter
 
 val results :

@@ -670,7 +670,7 @@ let rec handle_assert : type d r.
           bt
       else Message.delayed_error ~kind:AssertFailure () ~pos "%t." msg
     | _ ->
-      (if Global.options.no_fail_on_assert then Message.warning
+      (if Global.options.no_fail_on_assert then Message.warning ?id:None
        else if Global.options.trace <> None then
          let bt = Printexc.get_raw_backtrace () in
          let msg = Format.asprintf "%t" msg in

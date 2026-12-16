@@ -42,7 +42,7 @@ $ catala typecheck
 │ 12 │  ```
 │    │ ‾‾‾‾
 └─
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "IncomeTaxComputation", the variable "fixed_percentage" is
 │  declared but never defined; did you forget something?
@@ -52,7 +52,7 @@ $ catala typecheck
 │ 10 │    internal fixed_percentage content decimal
 │    │             ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
 └─ Title
-┌─[WARNING]─
+┌─[WARNING unused-struct-field]─
 │
 │  The field "number_of_children" of struct "Individual" is never used;
 │  maybe it's unnecessary?

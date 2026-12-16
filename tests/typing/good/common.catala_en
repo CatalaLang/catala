@@ -19,7 +19,7 @@ declaration scope S:
 
 ```catala-test-cli
 $ catala Typecheck --check-invariants
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "S", the variable "z" is declared but never defined;
 │  did you forget something?
@@ -29,7 +29,7 @@ $ catala Typecheck --check-invariants
 │ 14 │   output z content list of Structure
 │    │          ‾
 └─
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "S", the variable "a" is declared but never defined;
 │  did you forget something?
@@ -39,7 +39,7 @@ $ catala Typecheck --check-invariants
 │ 15 │   output a content decimal
 │    │          ‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The enumeration "Enum" is never used; maybe it's unnecessary?
 │
@@ -48,7 +48,7 @@ $ catala Typecheck --check-invariants
 │ 2 │ declaration enumeration Enum:
 │   │                         ‾‾‾‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-struct-field]─
 │
 │  The structure "Structure" is never used; maybe it's unnecessary?
 │
@@ -57,7 +57,7 @@ $ catala Typecheck --check-invariants
 │ 7 │ declaration structure Structure:
 │   │                       ‾‾‾‾‾‾‾‾‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-variable]─
 │
 │  Unused variable: x does not contribute to computing any of scope S outputs.
 │  Did you forget something?

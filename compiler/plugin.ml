@@ -24,7 +24,7 @@ let backend_plugins : (string, t) Hashtbl.t = Hashtbl.create 17
 let register info term =
   let name = String.lowercase_ascii (Cmd.name (Cmd.v info (Term.const ()))) in
   Hashtbl.replace backend_plugins name
-    (Cmd.v info Term.(term $ Cli.Flags.Global.options))
+    (Cmd.v info Term.(term $ Cli.Flags.Global.options ()))
 
 let register_subcommands info cmds =
   let name = String.lowercase_ascii (Cmd.name (Cmd.v info (Term.const ()))) in

@@ -10,7 +10,7 @@ Should be "catala Typecheck", see test err3
 
 ```catala-test-cli
 $ catala ocaml
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The constructor "Dec" of enumeration "Enum" is never used;
 │  maybe it's unnecessary?
@@ -20,7 +20,7 @@ $ catala ocaml
 │ 4 │   -- Dec content decimal
 │   │      ‾‾‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The constructor "Dat" of enumeration "Enum" is never used;
 │  maybe it's unnecessary?
@@ -30,7 +30,7 @@ $ catala ocaml
 │ 5 │   -- Dat content date
 │   │      ‾‾‾
 └─
-┌─[WARNING]─
+┌─[WARNING unused-struct-field]─
 │
 │  The structure "Structure" is never used; maybe it's unnecessary?
 │

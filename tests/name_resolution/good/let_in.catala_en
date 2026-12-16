@@ -69,7 +69,7 @@ scope S2:
 
 ```catala-test-cli
 $ catala test-scope S2
-┌─[WARNING]─
+┌─[WARNING unused-variable]─
 │
 │  Unused variable: x does not contribute to computing any of scope S2
 │  outputs. Did you forget something?

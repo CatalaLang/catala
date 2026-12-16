@@ -556,7 +556,7 @@ let init
     ninja_file
     catala_exe
     catala_opts
-    lints
+    warnings
     build_dir
     target_dir
     include_dirs
@@ -635,17 +635,17 @@ let init
       let _ = Global.enforce_options ~output_format:JSON () in
       ["--output-format"; "json"] @ catala_opts
   in
-  let lints =
+  let warnings =
     List.filter_map
       (function
-        | l ->
+        | w ->
           let setting =
-            match Global.lint_setting lints l with
-            | None -> Global.lint_setting config.global.lints l
+            match List.assoc_opt w warnings with
+            | None -> List.assoc_opt w config.global.warnings
             | s -> s
           in
-          Option.map (fun b -> l, b) setting)
-      Cli.all_lints
+          Option.map (fun b -> w, b) setting)
+      (Global.all_warnings ())
   in
   (* The command line argument has priority over field in config *)
   let catala_exe =
@@ -663,7 +663,7 @@ let init
             target_dir;
             catala_exe;
             catala_opts = config.global.catala_opts @ catala_opts;
-            lints;
+            warnings;
             include_dirs;
           };
       };
@@ -681,7 +681,7 @@ let init_term0 ~allow_test_flags =
     $ ninja_output
     $ catala_exe
     $ catala_opts
-    $ Cli.Flags.Global.lints
+    $ Cli.Flags.Global.warnings ()
     $ build_dir
     $ target_dir
     $ scan_dirs

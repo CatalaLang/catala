@@ -14,7 +14,7 @@ scope Foo:
 
 ```catala-test-cli
 $ catala Typecheck --check-invariants
-┌─[WARNING]─
+┌─[WARNING identical-rules]─
 │
 │  These definitions have identical justifications and consequences;
 │  is it a mistake?
@@ -40,7 +40,7 @@ $ catala Typecheck --check-invariants
 
 ```catala-test-cli
 $ catala Scopelang -s Foo
-┌─[WARNING]─
+┌─[WARNING identical-rules]─
 │
 │  These definitions have identical justifications and consequences;
 │  is it a mistake?
@@ -69,7 +69,7 @@ Dcalc translation below.
 
 ```catala-test-cli
 $ catala Dcalc -s Foo
-┌─[WARNING]─
+┌─[WARNING identical-rules]─
 │
 │  These definitions have identical justifications and consequences;
 │  is it a mistake?

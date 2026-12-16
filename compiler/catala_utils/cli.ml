@@ -32,39 +32,21 @@ let message_format_opt = ["human", (Human : message_format_enum); "gnu", GNU]
 let trace_format_opt = ["human", (Human : format_enum); "json", JSON]
 let output_format_opt = ["human", (Human : format_enum); "json", JSON]
 
-let lint_name = function
-  | EmptyDefinition -> "empty-definition"
-  | IdenticalRules -> "identical-rules"
-  | StateIgnoresPrevious -> "state-ignores-previous"
-  | UnusedEnumConstructor -> "unused-enum-constructor"
-  | UnusedLocalVariable -> "unused-local-variable"
-  | UnusedStructField -> "unused-struct-field"
-  | UnusedVariable -> "unused-variable"
-
-let all_lints =
-  [
-    EmptyDefinition;
-    IdenticalRules;
-    StateIgnoresPrevious;
-    UnusedEnumConstructor;
-    UnusedLocalVariable;
-    UnusedStructField;
-    UnusedVariable;
-  ]
-
-let lint_args lints =
-  let enable, disable = List.partition snd lints in
+let warning_args warnings =
+  let enable, disable = List.partition snd warnings in
   (if enable <> [] then
      [
-       "--enable-lint="
-       ^ String.concat "," (List.map (fun (l, _) -> lint_name l) enable);
+       "--enable-warning="
+       ^ String.concat ","
+           (List.map (fun (l, _) -> Global.warning_name l) enable);
      ]
    else [])
   @
   if disable <> [] then
     [
-      "--disable-lint="
-      ^ String.concat "," (List.map (fun (l, _) -> lint_name l) disable);
+      "--disable-warning="
+      ^ String.concat ","
+          (List.map (fun (l, _) -> Global.warning_name l) disable);
     ]
   else []
 
@@ -126,9 +108,10 @@ let enum_list =
     ~pp:(fun ppf x -> Conv.pp base_conv ppf [x])
     ~docv:(Conv.docv base_conv) ~completion
 
-let lint_opt =
-  enum_list ~docv:"LINT"
-    (("all", all_lints) :: List.map (fun l -> lint_name l, [l]) all_lints)
+let warning_opt () =
+  enum_list ~docv:"WARN"
+    (("all", Global.all_warnings ())
+    :: List.map (fun l -> Global.warning_name l, [l]) (Global.all_warnings ()))
 
 (* Some helpers for catala sources *)
 
@@ -317,27 +300,34 @@ module Flags = struct
       value
       & flag
       & info ["disable-warnings"]
-          ~doc:"Disable all the warnings emitted by the compiler."
+          ~doc:
+            "Disable all warnings by default. This is equivalent to \
+             $(b,--disable-warning=all), except that $(b,--enable-warning) \
+             takes precedence."
 
-    let lints =
-      let names flag ~doc = value & opt_all lint_opt [] & info [flag] ~doc in
+    let warnings () =
+      let names flag ~doc =
+        value & opt_all (warning_opt ()) [] & info [flag] ~doc
+      in
       (* Disabling comes last, so that it takes precedence *)
       let make enable disable =
         List.concat_map (List.map (fun l -> l, true)) enable
         @ List.concat_map (List.map (fun l -> l, false)) disable
       in
-      let alts = Arg.doc_alts (List.map lint_name all_lints) in
+      let alts =
+        Arg.doc_alts (List.map warning_name (Global.all_warnings ()))
+      in
       Term.(
         const make
-        $ names "enable-lint"
+        $ names "enable-warning"
             ~doc:
-              (Format.sprintf "Enable the given lints. $(docv) must be %s." alts)
-        $ names "disable-lint"
+              (Format.sprintf "Enable the given warnings. $(docv) must be %s."
+                 alts)
+        $ names "disable-warning"
             ~doc:
               (Format.sprintf
-                 "Disable the given lints. $(docv) must be %s. Takes \
-                  precedence over $(b,--enable-lint), and named lints take \
-                  precedence over $(b,all)."
+                 "Disable the given warnings. $(docv) must be %s. Takes \
+                  precedence over $(b,--enable-warning)."
                  alts))
 
     let max_prec_digits =
@@ -418,7 +408,7 @@ module Flags = struct
       in
       Term.(const List.flatten $ arg)
 
-    let flags =
+    let flags () =
       let make
           language
           debug
@@ -429,7 +419,7 @@ module Flags = struct
           output_format
           plugins_dirs
           disable_warnings
-          lints
+          warnings
           max_prec_digits
           directory
           stop_on_error
@@ -439,6 +429,16 @@ module Flags = struct
           gen_external
           dynlink : options =
         if debug then Printexc.record_backtrace true;
+        let warnings =
+          if disable_warnings then
+            List.filter_map
+              (fun w ->
+                if not (List.mem_assoc w warnings) then Some (w, false)
+                else None)
+              (Global.all_warnings ())
+            @ warnings
+          else warnings
+        in
         let path_rewrite =
           match directory with
           | None -> fun (f : Global.raw_file) -> (f :> file)
@@ -478,9 +478,9 @@ module Flags = struct
         (* This sets some global refs for convenience, but most importantly
            returns the options record. *)
         Global.enforce_options ~language ~debug ~color ~message_format ~trace
-          ~trace_format ~output_format ~plugins_dirs ~disable_warnings ~lints
-          ~max_prec_digits ~path_rewrite ~stop_on_error ~no_fail_on_assert
-          ~whole_program ~bin_dir ~gen_external ~dynlink ()
+          ~trace_format ~output_format ~plugins_dirs ~warnings ~max_prec_digits
+          ~path_rewrite ~stop_on_error ~no_fail_on_assert ~whole_program
+          ~bin_dir ~gen_external ~dynlink ()
       in
       Term.(
         const make
@@ -493,7 +493,7 @@ module Flags = struct
         $ output_format
         $ plugins_dirs
         $ disable_warnings
-        $ lints
+        $ warnings ()
         $ max_prec_digits
         $ directory
         $ stop_on_error
@@ -503,7 +503,7 @@ module Flags = struct
         $ gen_external
         $ dynlink)
 
-    let options =
+    let options () =
       let make input_src name directory options : options =
         (* Set some global refs for convenience *)
         let input_src =
@@ -518,7 +518,7 @@ module Flags = struct
         Option.iter Sys.chdir directory;
         Global.enforce_options ~input_src ()
       in
-      Term.(const make $ input_src $ name_flag $ directory $ flags)
+      Term.(const make $ input_src $ name_flag $ directory $ flags ())
   end
 
   let stdlib_dir =

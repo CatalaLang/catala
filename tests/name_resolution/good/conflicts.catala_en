@@ -25,7 +25,7 @@ scope Assert:
 
 ```catala-test-cli
 $ catala dcalc
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "assert" is never used; maybe it's unnecessary?
 │
@@ -80,7 +80,7 @@ code hoists a closure or not)
 
 ```catala-test-cli
 $ catala lcalc --closure-conversion
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "assert" is never used; maybe it's unnecessary?
 │
@@ -141,7 +141,7 @@ let topval closure_assert__1 : (Assert_in__1, Assert__1) =
 
 ```catala-test-cli
 $ catala ocaml --closure-conversion
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "assert" is never used; maybe it's unnecessary?
 │
@@ -294,7 +294,7 @@ let _ : (Assert_in__1.t * Assert__1.t) =
 
 ```catala-test-cli
 $ catala test-scope Assert
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "assert" is never used; maybe it's unnecessary?
 │

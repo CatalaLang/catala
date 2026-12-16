@@ -31,7 +31,7 @@ scope A:
 
 ```catala-test-cli
 $ catala test-scope A
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "dead" is never used; maybe it's unnecessary?
 │
@@ -40,7 +40,7 @@ $ catala test-scope A
 │ 16 │     let dead equals 1 in
 │    │         ‾‾‾‾
 └─ Unused local variables
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "dropped" is never used; maybe it's unnecessary?
 │
@@ -49,7 +49,7 @@ $ catala test-scope A
 │ 24 │     let (kept, dropped) equals (1, 2) in
 │    │                ‾‾‾‾‾‾‾
 └─ Unused local variables
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "dead_top" is never used; maybe it's unnecessary?
 │

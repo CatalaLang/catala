@@ -89,7 +89,7 @@ let default ~code_coverage ~(trace : bool) ~inplace ~config ~include_dirs =
        :: Expr.Word ("--directory=" ^ Var.(!builddir))
        :: (if trace then [Expr.Word "--trace"] else [])
       @ List.map word options.global.catala_opts
-      @ List.map word (Cli.lint_args options.global.lints))
+      @ List.map word (Cli.warning_args options.global.warnings))
   in
   let includes = lazy (List.map word (includes include_dirs)) in
   let test_flags = config.Clerk_cli.test_flags in

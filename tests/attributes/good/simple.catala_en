@@ -55,7 +55,7 @@ $ catala scopelang
 │    │   ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
 └─ Some simple attribute tests
    └─ First tests
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "S", the variable "x" is declared but never defined;
 │  did you forget something?
@@ -66,7 +66,7 @@ $ catala scopelang
 │    │          ‾
 └─ Some simple attribute tests
    └─ First tests
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "S", the variable "o" is declared but never defined;
 │  did you forget something?
@@ -77,7 +77,7 @@ $ catala scopelang
 │    │          ‾
 └─ Some simple attribute tests
    └─ First tests
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "S", the variable "o2" is declared but never defined;
 │  did you forget something?
@@ -88,7 +88,7 @@ $ catala scopelang
 │    │          ‾‾
 └─ Some simple attribute tests
    └─ First tests
-┌─[WARNING]─
+┌─[WARNING empty-definition]─
 │
 │  In scope "S2", the variable "x" is declared but never defined;
 │  did you forget something?
@@ -99,7 +99,7 @@ $ catala scopelang
 │    │          ‾
 └─ Some simple attribute tests
    └─ First tests
-┌─[WARNING]─
+┌─[WARNING unused-enum-constructor]─
 │
 │  The enumeration "Enu" is never used; maybe it's unnecessary?
 │
@@ -109,7 +109,7 @@ $ catala scopelang
 │    │                         ‾‾‾
 └─ Some simple attribute tests
    └─ First tests
-┌─[WARNING]─
+┌─[WARNING unused-struct-field]─
 │
 │  The structure "Str" is never used; maybe it's unnecessary?
 │

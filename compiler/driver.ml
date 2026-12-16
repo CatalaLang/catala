@@ -290,7 +290,7 @@ module Commands = struct
       Catala_runtime.Print.set_lang rlang;
       options
     in
-    Term.(const setup $ Cli.Flags.Global.options)
+    Term.(const setup $ Cli.Flags.Global.options ())
 
   let get_lang () =
     match Global.options.language with
@@ -1444,7 +1444,8 @@ let raise_help cmdname cmds =
 let catala_t extra_commands =
   let open Cmdliner in
   let default =
-    Term.(const raise_help $ main_name $ choice_names $ Cli.Flags.Global.flags)
+    Term.(
+      const raise_help $ main_name $ choice_names $ Cli.Flags.Global.flags ())
   in
   Cmd.group ~default Cli.info (Commands.commands @ extra_commands)
 
@@ -1468,7 +1469,8 @@ let main () =
       ignore (Global.enforce_options ~debug:false ());
     let plugins_dirs =
       match
-        Cmdliner.Cmd.eval_peek_opts ~argv Cli.Flags.Global.flags
+        Cmdliner.Cmd.eval_peek_opts ~argv
+          (Cli.Flags.Global.flags ())
           ~version_opt:true
       with
       | Some opts, _ -> opts.Global.plugins_dirs

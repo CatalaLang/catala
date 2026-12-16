@@ -27,7 +27,7 @@ champ d'application Test:
 
 ```catala-test-cli
 $ catala Exceptions -s Test -v x
-┌─[WARNING]─
+┌─[WARNING unused-variable]─
 │
 │  Unused variable: x does not contribute to computing any of scope Test
 │  outputs. Did you forget something?

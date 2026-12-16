@@ -28,7 +28,7 @@ scope Tsort1:
 
 ```catala-test-cli
 $ catala test-scope Tsort1
-┌─[WARNING]─
+┌─[WARNING unused-local-variable]─
 │
 │  The local variable "bla" is never used; maybe it's unnecessary?
 │
