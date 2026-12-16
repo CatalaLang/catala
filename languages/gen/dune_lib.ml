@@ -19,9 +19,7 @@ let () =
  (mode promote)
  (action
   (with-stdout-to %s.ml
-   (pipe-stdout
-    (run %%{exe:../gen/ocaml.exe} %%{dep:%s})
-    (run ocamlformat - --impl)))))
+    (run %%{exe:../gen/ocaml.exe} %%{dep:%s}))))
 |dune}
       lang_name json_file
   in

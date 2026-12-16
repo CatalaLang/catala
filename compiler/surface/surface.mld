@@ -19,8 +19,8 @@ that offers full support for UTF-8. This support enables users of non-English
 languages to use their favorite diacritics and symbols in their code.
 
 While the parser of Catala is unique, the lexer has a general structure in
-[lexer.cppo.ml] that is parametrised with the cppo macros defined for English,
-French and Polish in the respective [lexer_*.cppo.ml].
+[lexer.cppo.ml] that is parametrised with the macros defined through the
+mechanisms in /languages/gen/macros.ml.
 
 Relevant modules:
 

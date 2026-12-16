@@ -1,3 +1,4 @@
+[@@@ocamlformat "disable"]
 (* This file was automatically generated from the corresponding JSON file: do not edit manually. *)
 
 open Locale
@@ -71,55 +72,56 @@ let keywords =
     with_ = "with pattern";
     with_v = "with";
     xor = "xor";
-    year = "year";
+    year = "year"
   }
 
-let specific_delimiters =
-  {
-    decimal_separator = ".";
-    money_unit = "$";
-    money_unit_position = `Left;
-    money_delim = ",";
-  }
+let specific_delimiters = {
+  decimal_separator = ".";
+  money_unit = "$";
+  money_unit_position = `Left;
+  money_delim = ",";
+}
+
 
 let builtins =
-  let types =
-    {
-      boolean = "boolean";
-      date = "date";
-      decimal = "decimal";
-      duration = "duration";
-      integer = "integer";
-      money = "money";
-      position = "code_location";
-    }
-  in
-  let optionals = { present = "Present"; absent = "Absent" } in
-  let functions =
-    { round = "round"; impossible = "impossible"; cardinal = "number" }
-  in
-  { types; optionals; functions }
+  let types = {
+                boolean = "boolean";
+                date = "date";
+                decimal = "decimal";
+                duration = "duration";
+                integer = "integer";
+                money = "money";
+                position = "code_location"
+              } in
+  let optionals = {
+                    present = "Present";
+                    absent = "Absent"
+                  } in
+  let functions = {
+                    round = "round";
+                    impossible = "impossible";
+                    cardinal = "number"
+                  } in
+  { types ; optionals ; functions }
 
-let directives =
-  {
-    external_ = "external";
-    law_include = "Include";
-    module_alias = "as";
-    module_def = "Module";
-    module_use = "Using";
-  }
+let directives = {
+  external_  = "external";
+  law_include = "Include";
+  module_alias = "as";
+  module_def = "Module";
+  module_use = "Using";
+}
+let language = {
+  name = "english";
+  code = "en";
+  keywords;
+  specific_delimiters;
+  builtins;
+  directives;
+}
 
-let language =
-  {
-    name = "english";
-    code = "en";
-    keywords;
-    specific_delimiters;
-    builtins;
-    directives;
-  }
+
 
 type Languages.t += T
-
 let runtime_lang : Catala_runtime.Print.lang = `En
 let () = Languages.register_language (T, language)
