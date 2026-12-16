@@ -125,8 +125,9 @@ module Make (Arg : Arg) () = struct
       {
         subst =
           Map.union
-            (fun _ _ _ ->
-              Message.error ~internal:true "Variable substitution error")
+            (fun _ v1 v2 ->
+               if equal v1 v2 then Some v1 else
+                 Message.error ~internal:true "Variable substitution error")
             subst1.subst subst2.subst;
         rev = Map.union (fun _ x _ -> Some x) subst1.rev subst2.rev;
         names =
@@ -142,6 +143,14 @@ module Make (Arg : Arg) () = struct
       let keys = Map.fold (fun k _ -> Set.add k) subst Set.empty in
       assert (Set.disjoint keys set)
 
+    let add_fresh_var t ?pos name =
+      let base, i = refresh_suffix t name in
+      { t with
+        names =
+          String.Map.update base
+            (function None -> Some i | Some j -> Some (max i j))
+            t.names },
+      make ?pos (join_name base i)
   end
 
   let refresh subst x =

@@ -114,7 +114,7 @@ let unbind_gen stage_subst ctx b =
         Var.refresh subst (Var.rename v (ctx.vars (Var.name v))))
       subst vars
   in
-  vars1, stage_subst subst body, ctx
+  vars1, stage_subst subst body, { ctx with subst = Var.Subst.merge ctx.subst subst }
 
 let unmbind_in ctx b = unbind_gen Expr.stage_subst ctx b
 
@@ -160,10 +160,9 @@ let set_rewriters
 
 let new_id ctx name =
   let module BindCtx = (val ctx.bindCtx) in
-  let var, bcontext =
-    BindCtx.new_var_in ctx.bcontext (fun _ -> assert false) name
-  in
-  Bindlib.name_of var, { ctx with bcontext; subst = Var.Subst.reserve_name ctx.subst (Bindlib.name_of var) }
+  let subst, var = Var.Subst.add_fresh_var ctx.subst name in
+  let bcontext = DefaultBindlibCtxRename.reserve_name (Var.name var) ctx.bcontext in
+  Var.name var, { ctx with bcontext; subst }
 
 let new_var_id ctx name = new_id ctx (ctx.vars name)
 
@@ -349,10 +348,10 @@ let code_items ctx fty (items : 'e code_item_list) =
              (expr ctx) exports),
         ctx )
     | Cons (ScopeDef (name, body), next_bind) ->
+      let scope_input_var, scope_lets, ctx =
+        unbind_in_scope ctx body.scope_body_expr
+      in
       let scope_body =
-        let scope_input_var, scope_lets, ctx =
-          unbind_in_scope ctx body.scope_body_expr
-        in
         let scope_lets = rename_vars_in_lets ctx scope_lets in
         let scope_input_var =
           let is_constant = not (Var.Set.mem scope_input_var scope_lets.free_vars) in
@@ -384,7 +383,7 @@ let code_items ctx fty (items : 'e code_item_list) =
           let next =
             Scope.CodeItemList.stage_subst (Var.Subst.add subst v0 v) body
           in
-          v, next, ctx
+          v, next, { ctx with subst = Var.Subst.merge ctx.subst subst }
         | Private ->
           (* Otherwise, it is treated as a normal variable *)
           unbind_in_program ctx next_bind
@@ -396,8 +395,6 @@ let code_items ctx fty (items : 'e code_item_list) =
           scope_body next_bind,
         ctx )
     | Cons (Topdef (name, ty, visibility, e), next_bind) ->
-      let e = expr ctx e in
-      let ty = fty ty in
       let topdef_var, next, ctx =
         match visibility with
         | Public ->
@@ -408,11 +405,13 @@ let code_items ctx fty (items : 'e code_item_list) =
           let next =
             Scope.CodeItemList.stage_subst (Var.Subst.add subst v0 v) body
           in
-          v, next, ctx
+          v, next, { ctx with subst = Var.Subst.merge ctx.subst subst }
         | Private ->
           (* Otherwise, it is treated as a normal variable *)
           unbind_in_program ctx next_bind
       in
+      let e = expr ctx e in
+      let ty = fty ty in
       let next_body, ctx = aux ctx next in
       let next_bind = BoundList.bind topdef_var next_body in
       ( BoundList.box_apply2
