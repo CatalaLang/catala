@@ -294,7 +294,7 @@ let format_lang_macro_file ppf (language : language) =
     |> List.map (fun (n, s) -> n, string_to_regexp s)
   in
   (pp_print_list ~pp_sep:pp_print_newline format_regexp_macro) ppf dt;
-  Format.pp_print_newline Format.std_formatter ()
+  Format.pp_print_newline ppf ()
 
 let () =
   let code = Sys.argv.(1) in

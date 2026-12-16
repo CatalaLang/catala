@@ -1,3 +1,4 @@
+[@@@ocamlformat "disable"]
 (* This file was automatically generated from the corresponding JSON file: do not edit manually. *)
 
 open Locale
@@ -71,59 +72,56 @@ let keywords =
     with_ = "ze wzorem";
     with_v = "wraz z";
     xor = "albo";
-    year = "rok";
+    year = "rok"
   }
 
-let specific_delimiters =
-  {
-    decimal_separator = ".";
-    money_unit = "PLN";
-    money_unit_position = `Right;
-    money_delim = ",";
-  }
+let specific_delimiters = {
+  decimal_separator = ".";
+  money_unit = "PLN";
+  money_unit_position = `Right;
+  money_delim = ",";
+}
+
 
 let builtins =
-  let types =
-    {
-      boolean = "zerojedynkowy";
-      date = "czas";
-      decimal = "dziesi\196\153tny";
-      duration = "czastrwania";
-      integer = "ca\197\130kowita";
-      money = "pieni\196\133dze";
-      position = "code_location";
-    }
-  in
-  let optionals = { present = "Obecny"; absent = "Nieobecny" } in
-  let functions =
-    {
-      round = "zaokr\196\133glony";
-      impossible = "niemo\197\188liwe";
-      cardinal = "liczba";
-    }
-  in
-  { types; optionals; functions }
+  let types = {
+                boolean = "zerojedynkowy";
+                date = "czas";
+                decimal = "dziesi\196\153tny";
+                duration = "czastrwania";
+                integer = "ca\197\130kowita";
+                money = "pieni\196\133dze";
+                position = "code_location"
+              } in
+  let optionals = {
+                    present = "Obecny";
+                    absent = "Nieobecny"
+                  } in
+  let functions = {
+                    round = "zaokr\196\133glony";
+                    impossible = "niemo\197\188liwe";
+                    cardinal = "liczba"
+                  } in
+  { types ; optionals ; functions }
 
-let directives =
-  {
-    external_ = "external";
-    law_include = "Include";
-    module_alias = "as";
-    module_def = "Module";
-    module_use = "Using";
-  }
+let directives = {
+  external_  = "external";
+  law_include = "Include";
+  module_alias = "as";
+  module_def = "Module";
+  module_use = "Using";
+}
+let language = {
+  name = "polish";
+  code = "pl";
+  keywords;
+  specific_delimiters;
+  builtins;
+  directives;
+}
 
-let language =
-  {
-    name = "polish";
-    code = "pl";
-    keywords;
-    specific_delimiters;
-    builtins;
-    directives;
-  }
+
 
 type Languages.t += T
-
 let runtime_lang : Catala_runtime.Print.lang = `Pl
 let () = Languages.register_language (T, language)

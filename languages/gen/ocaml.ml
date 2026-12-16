@@ -117,6 +117,8 @@ let () =
     pp_print_newline ppf ();
     pp_print_newline ppf ()
   in
+  pp_print_string ppf "[@@@ocamlformat \"disable\"]";
+  pp_print_newline ppf ();
   fprintf ppf
     "(* This file was automatically generated from the corresponding JSON \
      file: do not edit manually. *)";
