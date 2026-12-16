@@ -2,7 +2,7 @@
  (mode promote)
  (action
   (with-stdout-to english.ml
-   (run %{exe:../gen/ocaml.exe} %{dep:../english.json}))))
+    (run %{exe:../gen/ocaml.exe} %{dep:../english.json}))))
 
 (rule
  (mode promote)

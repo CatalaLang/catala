@@ -14,7 +14,6 @@ depends: [
   "bindlib" {= "6.0.0"}
   "cmdliner" {= "1.3.0"}
   "conf-ninja" {= "1"}
-  "cppo" {= "1.6.8"}
   "crunch" {= "4.0.0"}
   "dune" {= "3.20.2"}
   "menhir" {= "20250912"}
