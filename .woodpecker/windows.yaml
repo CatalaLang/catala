@@ -50,7 +50,7 @@ steps:
     commands:
       # - mkdir $env:HOME/.opam # Workaround a bug in opam
       # - opam switch create . --empty
-      - OPAMVAR_cataladevmode=1 opam install ./catala.opam; if ($$LASTEXITCODE) { exit $$LASTEXITCODE }
+      - opam install ./catala.opam; if ($$LASTEXITCODE) { exit $$LASTEXITCODE }
 
   - name: test
     image: powershell
