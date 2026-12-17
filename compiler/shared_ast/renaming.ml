@@ -383,7 +383,7 @@ let code_items ctx fty (items : 'e code_item_list) =
           let next =
             Scope.CodeItemList.stage_subst (Var.Subst.add subst v0 v) body
           in
-          v, next, { ctx with subst = Var.Subst.merge ctx.subst subst }
+          v, next, ctx
         | Private ->
           (* Otherwise, it is treated as a normal variable *)
           unbind_in_program ctx next_bind
@@ -405,7 +405,7 @@ let code_items ctx fty (items : 'e code_item_list) =
           let next =
             Scope.CodeItemList.stage_subst (Var.Subst.add subst v0 v) body
           in
-          v, next, { ctx with subst = Var.Subst.merge ctx.subst subst }
+          v, next, ctx
         | Private ->
           (* Otherwise, it is treated as a normal variable *)
           unbind_in_program ctx next_bind
