@@ -171,9 +171,9 @@ module To_jsoo = struct
       format_of_js fmt typ
     | TAbstract _ | TArrow _ | TClosureEnv | TError -> ()
 
-  let format_var_camel_case (fmt : Format.formatter) (v : 'm Var.t) : unit =
+  let format_var_camel_case (fmt : Format.formatter) (v : Var.t) : unit =
     let lowercase_name =
-      Bindlib.name_of v
+      Var.name v
       |> String.to_camel_case
       |> Re.Pcre.substitute ~rex:(Re.Pcre.regexp "\\.") ~subst:(fun _ ->
           "_dot_")
@@ -181,7 +181,7 @@ module To_jsoo = struct
     in
     if
       List.mem lowercase_name ["handle_default"; "handle_default_opt"]
-      || String.begins_with_uppercase (Bindlib.name_of v)
+      || String.begins_with_uppercase (Var.name v)
     then Format.fprintf fmt "%s" lowercase_name
     else if lowercase_name = "_" then Format.fprintf fmt "%s" lowercase_name
     else Format.fprintf fmt "%s_" lowercase_name
@@ -415,7 +415,7 @@ module To_jsoo = struct
       (fmt : Format.formatter)
       (scopes : 'e code_item_list) =
     ignore
-    @@ BoundList.iter
+    @@ Scope.CodeItemList.iter
          ~f:(fun var code_item ->
            match code_item with
            | Topdef _ -> ()
@@ -438,7 +438,7 @@ module To_jsoo = struct
       (fmt : Format.formatter)
       (scopes : 'e code_item_list) : unit =
     ignore
-    @@ BoundList.iter
+    @@ Scope.CodeItemList.iter
          ~f:(fun var code_item ->
            match code_item with
            | Topdef _ -> ()
