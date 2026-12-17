@@ -108,7 +108,7 @@ module MakeBackendIO (B : Backend) = struct
           "@[<v>@{<yellow>[%a.%s]@} This variable might return an empty error:@,\
            %a@]"
           ScopeName.format vc.vc_scope
-          (Bindlib.name_of (Mark.remove vc.vc_variable))
+          (Var.name (Mark.remove vc.vc_variable))
           (Pos.format_loc_text ()) (Mark.get vc.vc_variable)
       | Conditions.NoOverlappingExceptions ->
         Format.asprintf
@@ -116,7 +116,7 @@ module MakeBackendIO (B : Backend) = struct
            variable:@,\
            %a@]"
           ScopeName.format vc.vc_scope
-          (Bindlib.name_of (Mark.remove vc.vc_variable))
+          (Var.name (Mark.remove vc.vc_variable))
           (Pos.format_loc_text ()) (Mark.get vc.vc_variable)
     in
     let counterexample : string option =
@@ -180,7 +180,7 @@ module MakeBackendIO (B : Backend) = struct
       Message.warning
         "@[<v>@{<yellow>[%a.%s]@} The translation to Z3 failed:@,%s%a@]"
         ScopeName.format vc.vc_scope
-        (Bindlib.name_of (Mark.remove vc.vc_variable))
+        (Var.name (Mark.remove vc.vc_variable))
         msg
         (Format.pp_print_option (fun fmt p ->
              Format.fprintf fmt "@,%a" (Pos.format_loc_text ()) p))
