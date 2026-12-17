@@ -1,0 +1,158 @@
+## Test
+
+In `A`, no definition of `y` applies when the internal variable `c` is false.
+In `B`, `c` can be empty, which is reported on `c`; `y` covers both values of
+`c`. `K`, `O` and `S` are the same as `B` with a context variable, a context
+output variable, and states; `N` leaves a context variable undefined. In `F`,
+the context function `g` can be empty when `n <= 0`.
+
+```catala
+declaration scope A:
+  input x content integer
+  internal c content boolean
+  output y content integer
+
+scope A:
+  definition c equals x > 0
+  definition y under condition c consequence equals 11
+
+declaration scope B:
+  input x content integer
+  internal c content boolean
+  output y content integer
+
+scope B:
+  definition c under condition x > 0 consequence equals true
+  definition y under condition c consequence equals 11
+  definition y under condition not c consequence equals 23
+
+declaration scope K:
+  input x content integer
+  context c content boolean
+  output y content integer
+
+scope K:
+  definition c under condition x > 0 consequence equals true
+  definition y under condition c consequence equals 11
+  definition y under condition not c consequence equals 23
+
+declaration scope S:
+  input x content integer
+  internal c content boolean
+    state first
+    state second
+  output y content integer
+
+scope S:
+  definition c state first under condition x > 0 consequence equals true
+  definition c state second equals c
+  definition y under condition c consequence equals 11
+  definition y under condition not c consequence equals 23
+
+declaration scope O:
+  input x content integer
+  context output c content boolean
+  output y content integer
+
+scope O:
+  definition c under condition x > 0 consequence equals true
+  definition y under condition c consequence equals 11
+  definition y under condition not c consequence equals 23
+
+declaration scope N:
+  context c content boolean
+  output y content integer
+
+scope N:
+  definition y under condition c consequence equals 11
+  definition y under condition not c consequence equals 23
+
+declaration scope F:
+  context g content integer depends on n content integer
+  output y content integer
+
+scope F:
+  definition g of n under condition n > 0 consequence equals 1
+  definition y equals g of 1
+```
+
+```catala-test-cli
+$ catala proof --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[WARNING]─
+│
+│  [A.y] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:13.10-11:
+   │
+13 │   output y content integer
+   │          ‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [B.c] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:21.12-13:
+   │
+21 │   internal c content boolean
+   │            ‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [F.g] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:71.11-12:
+   │
+71 │   context g content integer depends on n content integer
+   │           ‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [K.c] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:31.11-12:
+   │
+31 │   context c content boolean
+   │           ‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [N.c] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:63.11-12:
+   │
+63 │   context c content boolean
+   │           ‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [O.c] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:54.18-19:
+   │
+54 │   context output c content boolean
+   │                  ‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+┌─[WARNING]─
+│
+│  [S.c#first] This variable might return an empty error:
+─➤ tests-extra/proof/bad/internal_var-empty.catala_en:42.11-16:
+   │
+42 │     state first
+   │           ‾‾‾‾‾
+Test
+Counterexample generation is disabled so none was generated.
+│
+└─
+```

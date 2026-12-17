@@ -33,3 +33,18 @@ Counterexample generation is disabled so none was generated.
 │
 └─
 ```
+
+```catala-test-cli
+$ catala proof -O --plugin-dir=_build/default/compiler/plugins/ --disable-counterexamples
+┌─[WARNING]─
+│
+│  [A.y] This variable might return an empty error:
+─➤ tests-extra/proof/bad/enums_unit-empty.catala_en:10.10-11:
+   │
+10 │   output y content integer
+   │          ‾
+Article
+Counterexample generation is disabled so none was generated.
+│
+└─
+```
