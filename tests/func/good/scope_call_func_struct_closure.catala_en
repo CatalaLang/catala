@@ -94,13 +94,13 @@ let scope sub_foo1 (sub_foo1_in: SubFoo1_in): SubFoo1 =
 let topval closure_y__1 : (closure_env, integer) → integer =
   λ (env: closure_env) (z: integer) →
   let env__1 : (integer, integer) = from_closure_env env in
-  ((env__1.1 + env__1.0 + z))
+  ((env__1.0 + env__1.1 + z))
 
 let scope sub_foo2 (sub_foo2_in: SubFoo2_in): SubFoo2 =
   let get x1 : integer = sub_foo2_in.x1_in in
   let get x2 : integer = sub_foo2_in.x2_in in
   let set y : ((closure_env, integer) → integer, closure_env) =
-    (closure_y__1, to_closure_env (x2, x1))
+    (closure_y__1, to_closure_env (x1, x2))
   in
   return { SubFoo2 x1 = x1; y = y; }
 

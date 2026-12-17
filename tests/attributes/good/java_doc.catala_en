@@ -223,9 +223,9 @@ public class AnonymousClass {
                        Globals.loc.get(3)));
         }
         
-        private S s_def(final CatalaOption<CatalaTuple> i,
-                        final CatalaOption<CatalaTuple> c1, final E e,
-                        final CatalaInteger x) {
+        private S s_def(final CatalaInteger x, final E e,
+                        final CatalaOption<CatalaTuple> c1,
+                        final CatalaOption<CatalaTuple> i) {
             final S T__2;
             final CatalaInteger T2;
             switch (e.kind) {
@@ -298,7 +298,7 @@ public class AnonymousClass {
             final CatalaOption<CatalaTuple> c = c_in;
             final CatalaOption<CatalaTuple> c1 = c1_def(c);
             final CatalaOption<CatalaTuple> i = i_def();
-            final S s = s_def(i, c1, e, x);
+            final S s = s_def(x, e, c1, i);
             final U u = u_def(x);
             this.s = s;
             this.u = u;

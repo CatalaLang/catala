@@ -87,8 +87,8 @@ def b(b_in:BIn) -> B:
     else:
         raise NoValue(loc[2])
     result = (some_name(SomeNameIn(i_in = result__1)))
-    result__3 = (SomeName(o = result.o))
-    some_name__1 = (result__3)
+    result__1 = (SomeName(o = result.o))
+    some_name__1 = (result__1)
     return B(some_name = some_name__1)
 
 # Automatic Catala tests
