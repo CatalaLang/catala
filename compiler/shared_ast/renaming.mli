@@ -60,9 +60,10 @@ val set_rewriters :
 
 val typ : context -> typ -> typ
 
-val expr : context -> ('a any, 'm) gexpr -> ('a, 'm) boxed_gexpr
-(** Disambiguates all variable names in [e], and renames structs, fields, enums
-    and constrs according to the given context configuration *)
+val expr : context -> ('a any, 'm) gexpr -> Var.Subst.t * ('a, 'm) boxed_gexpr
+(** Disambiguates all variable names in [e], and renames structs, fields, enums and
+    constrs according to the given context configuration. The returned subst can
+    be useful to check the namespace of variables used by the expr *)
 
 val scope_name : context -> ScopeName.t -> ScopeName.t
 val topdef_name : context -> TopdefName.t -> TopdefName.t
