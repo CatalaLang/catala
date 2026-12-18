@@ -152,9 +152,61 @@ let handle_extra_attributes context plugin path value pos =
         None
       | Some (_, _, _, callback) -> callback ~pos value))
 
+type Pos.attr += TraceCheck of string list * Surface.Ast.expression
+
 let translate_attr ~context = function
   | Src ((p1 :: ps, ppos), v, pos) -> (
     match p1 with
+    | "trace" -> (
+      match ps with
+      | ["check"] -> (
+        match context with
+        | Assertion -> (
+          let open Surface in
+          let bad_format pos =
+            Message.warning ~pos
+              "Attribute @{<magenta>#[trace.check]@} is not well formed.@ \
+               Expected@ `@{<bold>(path = value)@}`,@ where@ states@ in@ the@ \
+               path@ can@ be@ marked@ with@ `@{<bold>var/state@}`."
+          in
+          match v with
+          | Ast.Expression
+              ( Binop ((Eq, _), path, expr), _
+              | Paren (Binop ((Eq, _), path, expr), _), _ ) -> (
+            let rec get_path = function
+              | Ast.Ident (path, (lident, _), state), _ ->
+                List.map Mark.remove path
+                @ [
+                    (lident
+                    ^ match state with None -> "" | Some (st, _) -> "#" ^ st);
+                  ]
+              | Dotted (e, ((path, lident), _)), _ ->
+                get_path e @ List.map Mark.remove (path @ [lident])
+              | Binop ((Div KPoly, _), e1, e2), _ -> (
+                match List.rev (get_path e1), get_path e2 with
+                | last :: p1, fst :: p2 ->
+                  List.rev_append p1 ((last ^ "#" ^ fst) :: p2)
+                | _ -> assert false)
+              | _, pos ->
+                bad_format pos;
+                raise Exit
+            in
+            match get_path path with
+            | path -> Some (TraceCheck (path, expr))
+            | exception Exit -> None)
+          | _ ->
+            bad_format pos;
+            None)
+        | _ ->
+          Message.warning ~pos
+            "Attribute @{<magenta>#[trace.check]@} is not allowed in this \
+             context.@ It must be placed upon an @{<bold>assertion@} directive \
+             at the top-level of a scope.";
+          None)
+      | ps ->
+        Message.warning ~pos:ppos ~suggestion:["check"]
+          "Unknown debug attribute \"%s\"" (String.concat "." ps);
+        None)
     | "debug" -> (
       match ps with
       | ["print"] -> (

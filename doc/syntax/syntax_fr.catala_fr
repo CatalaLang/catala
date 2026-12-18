@@ -209,6 +209,9 @@ champ d'application Chp1
 
   assertion 0
 
+  #[trace.check = (sub1.Chp0.var1 = 3)]
+  assertion 0
+
   date arrondi inférieur
   date arrondi supérieur
 ```

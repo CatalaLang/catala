@@ -23,3 +23,10 @@ in behavior visible for the end-users of the tooling.
   helpers the runtime imports for itself (`json`, `math`, `copy`, `List`,
   `Callable`...); external Python modules must import them explicitly.
 * [#1176](https://github.com/CatalaLang/catala/pull/1176) Or-patterns
+* [#1101](https://github.com/CatalaLang/catala/pull/1101) New
+  `#[trace.check = (path = value)]` attribute on scope assertions, to check
+  the value of any variable recorded in the execution trace (including
+  internal variables of sub-scopes, with `var/state` for states). Checks are
+  enabled with the new `--trace-checks` option of `catala interpret`, or with
+  `trace_checks = true` in the `[project]` section of `clerk.toml` for
+  `clerk test`.
