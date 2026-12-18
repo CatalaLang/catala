@@ -58,67 +58,98 @@ module Make (Arg : Arg) () = struct
     let id = fresh_id () in
     { v1 with id }, { v2 with id }
 
-  let split_name =
-    let re =
-      Re.(
-        compile
-          (whole_string
-             (seq
-                [
-                  group (non_greedy (rep any));
-                  opt (seq [str "__"; group (rep1 digit)]);
-                ])))
-    in
-    fun name ->
-      let gr = Re.exec re name in
-      ( Re.Group.get gr 1,
-        match Re.Group.get_opt gr 2 with
-        | None -> 0
-        | Some nb -> int_of_string nb )
-
-  let join_name base i = if i = 0 then base else base ^ "__" ^ string_of_int i
-
   type var = t
 
+  module Name = struct
+    type t = string * int
+
+    let split =
+      let re =
+        Re.(
+          compile
+            (whole_string
+               (seq
+                  [
+                    group (non_greedy (rep any));
+                    opt (seq [str "__"; group (rep1 digit)]);
+                  ])))
+      in
+      fun name ->
+        let gr = Re.exec re name in
+        ( Re.Group.get gr 1,
+          match Re.Group.get_opt gr 2 with
+          | None -> 0
+          | Some nb -> int_of_string nb )
+
+    let join (base,i) = if i = 0 then base else base ^ "__" ^ string_of_int i
+  end
+
+  module Names = struct
+    type t = int String.Map.t
+
+    let empty = String.Map.empty
+
+    let single name =
+      let base, i = Name.split name in
+      String.Map.singleton base i
+
+    let reserve t name =
+      let base, i = Name.split name in
+      String.Map.update base
+        (function None -> Some i | Some j -> Some (max i j))
+        t
+
+    let refresh t name =
+      let base, i = Name.split name in
+      let i =
+        match String.Map.find_opt base t with
+        | None -> i
+        | Some n -> max i (n + 1)
+      in
+      String.Map.add base i t, Name.join (base, i)
+
+    let merge =
+      String.Map.union (fun _ i1 i2 -> Some (max i1 i2))
+
+    (* Note: only works if removing the last added name first... *)
+    let free t name =
+      let base, i = Name.split name in
+      String.Map.update base
+        (function
+          | None -> None
+          | Some j ->
+            let j = if i = j then j - 1 else j in
+            if j < 0 then None else Some j)
+        t
+  end
+
   module Subst = struct
-    type t = { subst : var Map.t; rev : var Map.t; names : int String.Map.t }
+
+    type t = { subst : var Map.t; rev : var Map.t; names : Names.t }
 
     let empty = { subst = Map.empty; rev = Map.empty; names = String.Map.empty }
 
     let single x y =
-      let base, i = split_name y.name in
       {
         subst = Map.singleton x y;
         rev = Map.singleton y x;
-        names = String.Map.singleton base i;
+        names = Names.single (name y);
       }
 
-    let refresh_suffix subst name =
-      let base, i = split_name name in
-      match String.Map.find_opt base subst.names with
-      | None -> base, i
-      | Some n -> base, max i (n + 1)
-
-    let reserve_name t name =
-      let base, i = split_name name in
-      { t with
-        names =
-          String.Map.update base
-            (function None -> Some i | Some j -> Some (max i j))
-            t.names }
+    let reserve_name t name = { t with names = Names.reserve t.names name }
 
     let add ({ subst; rev; names } as t) x y =
       if equal x y then { subst; rev; names }
       else
-        let t = reserve_name t y.name in
+        let names = Names.reserve t.names y.name in
         match Map.find_opt x rev with
-        | None -> { t with subst = Map.add x y subst; rev = Map.add y x rev }
+        | None -> { subst = Map.add x y subst; rev = Map.add y x rev; names }
         | Some x0 ->
           (* we already have x0->x and add x->y: replace with x0->y instead *)
           {
-            t with
             subst = Map.add x0 y subst;
             rev = Map.add y x0 (Map.remove x rev);
+            names;
           }
 
     let merge subst1 subst2 =
@@ -144,17 +175,16 @@ module Make (Arg : Arg) () = struct
       assert (Set.disjoint keys set)
 
     let add_fresh_var t ?pos name =
-      let base, i = refresh_suffix t name in
-      { t with
-        names =
-          String.Map.update base
-            (function None -> Some i | Some j -> Some (max i j))
-            t.names },
-      make ?pos (join_name base i)
+      let names, name = Names.refresh t.names name in
+      { t with names }, make ?pos name
+
+    let reserved_names t = t.names
+
+    let reserve_names t names = { t with names = Names.merge t.names names }
   end
 
   let refresh subst x =
-    let base, i = Subst.refresh_suffix subst x.name in
-    let y = { x with id = fresh_id (); name = join_name base i } in
-    Subst.add subst x y, y
+    let names, name = Names.refresh subst.Subst.names (name x) in
+    let y = { x with id = fresh_id (); name } in
+    Subst.add {subst with names} x y, y
 end
