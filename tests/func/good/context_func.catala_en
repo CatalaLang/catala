@@ -68,12 +68,12 @@ $ catala Dcalc -s A
 └─ Test
 let scope A (A_in: A_in): A =
   let get f : integer → ⟪integer⟫ = A_in.f_in in
-  let set f : integer → integer =
+  let set f__1 : integer → integer =
     λ (x: integer) →
     error_empty
       ⟨ f x | true ⊢ ⟨error_empty ⟨ ⟨true ⊢ ⟨x + 1⟩⟩ | false ⊢ ∅ ⟩⟩ ⟩
   in
-  return { A f = f; }
+  return { A f = f__1; }
 ```
 
 ```catala-test-cli
@@ -97,8 +97,8 @@ let scope B (B_in: B_in): B =
           f_in = λ (x: integer) → ⟨ ⟨b && x > 0 ⊢ ⟨x - 1⟩⟩ | false ⊢ ∅ ⟩;
         }
     in
-    let result1 : A = { A f = λ (param0: integer) → result.f param0; } in
-    result1
+    let result__1 : A = { A f = λ (param0: integer) → result.f param0; } in
+    result__1
   in
   return {B}
 ```

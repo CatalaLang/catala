@@ -40,15 +40,16 @@ let scope A (A_in: A_in): A =
   let set b : integer =
     error_empty ⟨ ⟨true ⊢ ⟨(error_empty a) + 1⟩⟩ | false ⊢ ∅ ⟩
   in
-  let set e : ⟪integer⟫ =
+  let set e__1 : ⟪integer⟫ =
     ⟨ e | true ⊢ ⟨ ⟨true ⊢ ⟨b + c + d + 1⟩⟩ | false ⊢ ∅ ⟩ ⟩
   in
-  let set f : integer =
+  let set f__1 : integer =
     error_empty
       ⟨ f
-      | true ⊢ ⟨error_empty ⟨ ⟨true ⊢ ⟨(error_empty e) + 1⟩⟩ | false ⊢ ∅ ⟩⟩ ⟩
+      | true
+        ⊢ ⟨error_empty ⟨ ⟨true ⊢ ⟨(error_empty e__1) + 1⟩⟩ | false ⊢ ∅ ⟩⟩ ⟩
   in
-  return { A b = b; d = d; f = f; }
+  return { A b = b; d = d; f = f__1; }
 ```
 
 ```catala-test-cli

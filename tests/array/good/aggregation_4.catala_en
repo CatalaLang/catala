@@ -74,23 +74,23 @@ type Section121SinglePerson = { requirements_ownership_met: bool; }
 
 let topval closure_aggregate_periods_from_last_five_years :
   (closure_env, Period) → duration =
-  λ (env: closure_env) (period: Period) →
-  let env__1 : (date) = from_closure_env env in
-  let date_of_sale_or_exchange : date = env__1.0 in
+  λ (env__2: closure_env) (period: Period) →
+  let env__3 : (date) = from_closure_env env__2 in
+  let date_of_sale_or_exchange__2 : date = env__3.0 in
   if
-    date_of_sale_or_exchange ≤ period.begin + [5 years, 0 months, 0 days]
+    date_of_sale_or_exchange__2 ≤ period.begin + [5 years, 0 months, 0 days]
   then
     period.end - period.begin
   else if
-    date_of_sale_or_exchange ≥ period.end + [5 years, 0 months, 0 days]
+    date_of_sale_or_exchange__2 ≥ period.end + [5 years, 0 months, 0 days]
   then
     [0 years, 0 months, 0 days]
-  else period.end + [5 years, 0 months, 0 days] - date_of_sale_or_exchange
+  else period.end + [5 years, 0 months, 0 days] - date_of_sale_or_exchange__2
 
 let topval closure_aggregate_periods_from_last_five_years__1 :
   (closure_env, duration, duration) → duration =
-  λ (env: closure_env) (sum1: duration) (sum2: duration) →
-  let env__1 : () = from_closure_env env in
+  λ (env__2: closure_env) (sum1: duration) (sum2: duration) →
+  let env__3 : () = from_closure_env env__2 in
   
   ((sum1 + sum2))
 
@@ -98,7 +98,7 @@ let topval closure_aggregate_periods_from_last_five_years__2 :
   (closure_env, (list of Period)) → duration =
   λ (env: closure_env) (periods: list of Period) →
   let env__1 : (date) = from_closure_env env in
-  let date_of_sale_or_exchange : date = env__1.0 in
+  let date_of_sale_or_exchange__1 : date = env__1.0 in
   match
     Present
       (match
@@ -112,7 +112,7 @@ let topval closure_aggregate_periods_from_last_five_years__2 :
                         closure_aggregate_periods_from_last_five_years
                       in
                       (aggregate_periods_from_last_five_years,
-                       to_closure_env (date_of_sale_or_exchange)))
+                       to_closure_env (date_of_sale_or_exchange__1)))
                    periods)
        with
        | Absent → [0 years, 0 months, 0 days]

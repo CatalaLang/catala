@@ -85,8 +85,10 @@ type config = {
 }
 
 type context = {
+  config : config;
   bindCtx : (module BindlibCtxt);
   bcontext : DefaultBindlibCtxRename.ctxt;
+  reserved : Var.Names.t;
   vars : string -> string;
   scopes : ScopeName.t -> ScopeName.t;
   topdefs : TopdefName.t -> TopdefName.t;
@@ -105,33 +107,26 @@ let default_config =
     constant_binder_name = None;
   }
 
-let patch_binder_name fname b =
-  let name = fname (Bindlib.binder_name b) in
-  let occurs = Bindlib.binder_occur b in
-  let rank = Bindlib.binder_rank b in
-  let mkfree v = EVar v in
-  let subst = Bindlib.subst b in
-  Bindlib.raw_binder name occurs rank mkfree subst
+let unbind_gen stage_subst ctx b =
+  let vars, body, subst = Expr.binder_elements b in
+  let subst, vars1 =
+    Array.fold_left_map (fun subst v ->
+        Var.refresh subst (Var.rename v (ctx.vars (Var.name v))))
+      (Var.Subst.reserve_names subst ctx.reserved) vars
+  in
+  vars1, stage_subst subst body, { ctx with reserved = Var.Subst.reserved_names subst }
 
-let patch_mbinder_names fname b =
-  let names = Array.map fname (Bindlib.mbinder_names b) in
-  let occurs = Bindlib.mbinder_occurs b in
-  let rank = Bindlib.mbinder_rank b in
-  let mkfree v = EVar v in
-  let msubst = Bindlib.msubst b in
-  Bindlib.raw_mbinder names occurs rank mkfree msubst
+let unmbind_in ctx b = unbind_gen Expr.stage_subst ctx b
 
-let unbind_in ctx b =
-  let module BindCtx = (val ctx.bindCtx) in
-  let b = patch_binder_name ctx.vars b in
-  let v, e, bcontext = BindCtx.unbind_in ctx.bcontext b in
-  v, e, { ctx with bcontext }
+let unbind_in_scope ctx b =
+  match unbind_gen Scope.ScopeLetList.stage_subst ctx b with
+  | [|var|], body, ctx -> var, body, ctx
+  | _ -> assert false
 
-let unmbind_in ctx b =
-  let module BindCtx = (val ctx.bindCtx) in
-  let b = patch_mbinder_names ctx.vars b in
-  let vs, e, bcontext = BindCtx.unmbind_in ctx.bcontext b in
-  vs, e, { ctx with bcontext }
+let unbind_in_program ctx b =
+  match unbind_gen Scope.CodeItemList.stage_subst ctx b with
+  | [|var|], body, ctx -> var, body, ctx
+  | _ -> assert false
 
 let set_rewriters
     ?scopes
@@ -165,30 +160,34 @@ let set_rewriters
 
 let new_id ctx name =
   let module BindCtx = (val ctx.bindCtx) in
-  let var, bcontext =
-    BindCtx.new_var_in ctx.bcontext (fun _ -> assert false) name
-  in
-  Bindlib.name_of var, { ctx with bcontext }
+  let reserved, name = Var.Names.refresh ctx.reserved name in
+  let bcontext = DefaultBindlibCtxRename.reserve_name name ctx.bcontext in
+  name, { ctx with bcontext; reserved }
 
 let new_var_id ctx name = new_id ctx (ctx.vars name)
 
 let reserve_name ctx name =
-  { ctx with bcontext = DefaultBindlibCtxRename.reserve_name name ctx.bcontext }
+  { ctx with
+    bcontext = DefaultBindlibCtxRename.reserve_name name ctx.bcontext;
+    reserved = Var.Names.reserve ctx.reserved name }
 
-let get_ctx cfg =
+let get_ctx config =
   let module BindCtx = Bindlib.Ctxt (struct
     include DefaultBindlibCtxRename
 
-    let skip_constant_binders = cfg.skip_constant_binders
-    let constant_binder_name = cfg.constant_binder_name
+    let skip_constant_binders = config.skip_constant_binders
+    let constant_binder_name = config.constant_binder_name
   end) in
   {
+    config;
     bindCtx = (module BindCtx);
     bcontext =
       List.fold_left
         (fun ctx name -> DefaultBindlibCtxRename.reserve_name name ctx)
-        BindCtx.empty_ctxt cfg.reserved;
-    vars = cfg.sanitize_varname;
+        BindCtx.empty_ctxt config.reserved;
+    reserved =
+      List.fold_left Var.Names.reserve Var.Names.empty config.reserved;
+    vars = config.sanitize_varname;
     scopes = Fun.id;
     topdefs = Fun.id;
     structs = Fun.id;
@@ -209,52 +208,106 @@ let typ ctx ty =
 
 (* {2 Handling expressions} *)
 
-let rec expr : type k. context -> (k, 'm) gexpr -> (k, 'm) gexpr boxed =
+let rec expr : type k. context -> (k, 'm) gexpr -> Var.Names.t * (k, 'm) gexpr boxed =
  fun ctx e ->
   let fm m = Expr.map_ty (typ ctx) m in
   match e with
   | EExternal { name = External_scope s, pos }, m ->
-    Expr.eexternal ~name:(External_scope (ctx.scopes s), pos) (fm m)
+    ctx.reserved, Expr.eexternal ~name:(External_scope (ctx.scopes s), pos) (fm m)
   | EExternal { name = External_value d, pos }, m ->
-    Expr.eexternal ~name:(External_value (ctx.topdefs d), pos) (fm m)
-  | EAbs { binder; tys; pos }, m ->
+    ctx.reserved, Expr.eexternal ~name:(External_value (ctx.topdefs d), pos) (fm m)
+  | EAbs { binder; tys }, m ->
     let vars, body, ctx = unmbind_in ctx binder in
-    let body = expr ctx body in
+    let reserved, body = expr ctx body in
+    let reserved, vars =
+      Array.fold_left_map (fun reserved v ->
+          let is_constant = not (Var.Set.mem v body.free_vars) in
+          match ctx.config.constant_binder_name with
+          | Some underscore when is_constant ->
+            Var.Names.free reserved (Var.name v),
+            Var.make ~pos:(Var.pos v) underscore
+          | _ -> reserved, v)
+        reserved
+        vars
+    in
     let binder = Expr.bind vars body in
-    Expr.eabs binder pos (List.map (typ ctx) tys) (fm m)
-  | ( EApp { f = EAbs { binder; pos; tys = tyabs }, mabs; args; tys = tyapp },
+    reserved, Expr.eabs binder (List.map (typ ctx) tys) (fm m)
+  | ( EApp { f = EAbs { binder; tys = tyabs }, mabs; args; tys = tyapp },
       mapp ) ->
     (* let-in: forward the context to not reuse the name being defined *)
     let vars, body, ctx = unmbind_in ctx binder in
-    let body = expr ctx body in
+    let reserved, body = expr ctx body in
+    let reserved, vars =
+      (* - handle unused variables specific renaming rules
+         - otherwise reserve the var name within arguments *)
+      let reserved, vars = Array.fold_left_map (fun reserved v ->
+          let is_constant = not (Var.Set.mem v body.free_vars) in
+          match ctx.config.constant_binder_name with
+          | Some underscore when is_constant ->
+            Var.Names.free reserved (Var.name v),
+            Var.make ~pos:(Var.pos v) underscore
+          | _ ->
+            if is_constant && ctx.config.skip_constant_binders then
+              Var.Names.free reserved (Var.name v), v
+            else Var.Names.reserve reserved (Var.name v), v)
+          reserved vars
+      in
+      reserved, vars
+    in
     let binder = Expr.bind vars body in
+    let f = Expr.eabs binder (List.map (typ ctx) tyabs) (fm mabs) in
+    let reserved, args =
+      List.fold_left_map (fun reserved a -> expr { ctx with reserved } a)
+        reserved args
+    in
+    reserved,
     Expr.eapp
-      ~f:(Expr.eabs binder pos (List.map (typ ctx) tyabs) (fm mabs))
-      ~args:(List.map (expr ctx) args)
+      ~f
+      ~args
       ~tys:(List.map (typ ctx) tyapp)
       (fm mapp)
   | EStruct { name; fields }, m ->
+    let reserved, fields =
+      StructField.Map.fold
+        (fun fld e (reserved, map) ->
+           let reserved, e = expr { ctx with reserved } e in
+           reserved, StructField.Map.add (ctx.fields fld) e map)
+        fields (ctx.reserved, StructField.Map.empty)
+    in
+    reserved,
     Expr.estruct ~name:(ctx.structs name)
-      ~fields:
-        (StructField.Map.fold
-           (fun fld e -> StructField.Map.add (ctx.fields fld) (expr ctx e))
-           fields StructField.Map.empty)
+      ~fields
       (fm m)
   | EStructAccess { name; field; e }, m ->
+    let reserved, e = expr ctx e in
+    reserved,
     Expr.estructaccess ~name:(ctx.structs name) ~field:(ctx.fields field)
-      ~e:(expr ctx e) (fm m)
+      ~e (fm m)
   | EInj { name; e; cons }, m ->
-    Expr.einj ~name:(ctx.enums name) ~cons:(ctx.constrs cons) ~e:(expr ctx e)
+    let reserved, e = expr ctx e in
+    reserved,
+    Expr.einj ~name:(ctx.enums name) ~cons:(ctx.constrs cons) ~e
       (fm m)
   | EMatch { name; e; cases }, m ->
+    let reserved, e = expr ctx e in
+    let reserved, cases =
+      EnumConstructor.Map.fold
+        (fun cons e (reserved, map) ->
+           let reserved, e = expr { ctx with reserved } e in
+           reserved, EnumConstructor.Map.add (ctx.constrs cons) e map)
+        cases (reserved, EnumConstructor.Map.empty)
+    in
+    reserved,
     Expr.ematch ~name:(ctx.enums name)
-      ~cases:
-        (EnumConstructor.Map.fold
-           (fun cons e ->
-             EnumConstructor.Map.add (ctx.constrs cons) (expr ctx e))
-           cases EnumConstructor.Map.empty)
-      ~e:(expr ctx e) (fm m)
-  | e -> Expr.map ~typ:(typ ctx) ~f:(expr ctx) ~op:Fun.id e
+      ~cases
+      ~e (fm m)
+  | e ->
+    Expr.map_gather
+      ~typ:(typ ctx)
+      ~acc:ctx.reserved
+      ~join:Var.Names.merge
+      ~f:(expr ctx)
+      e
 
 let scope_name ctx s = ctx.scopes s
 let topdef_name ctx s = ctx.topdefs s
@@ -266,49 +319,81 @@ let abstract_type ctx t = ctx.abstract_types t
 
 (** Maps carrying around a naming context, enriched at each [unbind] *)
 let rec boundlist_map_ctx ~f ~last ~ctx = function
-  | Last l -> Bindlib.box_apply (fun l -> Last l) (last ctx l)
+  | Last l ->
+    let ctx, last_elt = last ctx l in
+    ctx, BoundList.box_apply (fun l -> Last l) last_elt
   | Cons (item, next_bind) ->
-    let var, next, ctx = unbind_in ctx next_bind in
-    let item = f ctx item in
-    let next = boundlist_map_ctx ~f ~last ~ctx next in
-    let next_bind = Bindlib.bind_var var next in
-    Bindlib.box_apply2
+    let var, next, ctx = unbind_in_scope ctx next_bind in
+    let ctx, next = boundlist_map_ctx ~f ~last ~ctx next in
+    let ctx, var =
+      (* The renaming of [var] handled by the unbind ensures consistency within
+         its body (next_bind) ; here we want, in addition, to make sure it
+         doesn't conflict with another name within the item itself.
+
+         Note: with the 'constant_binder' flags, an unused var won't affect
+         renaming within the item itself, but it might still have affected
+         renaming within [next_bind], which was already computed. *)
+      let is_constant = not (Var.Set.mem var next.free_vars) in
+      let reserved, var =
+          match ctx.config.constant_binder_name with
+          | Some underscore when is_constant ->
+            Var.Names.empty, Var.make ~pos:(Var.pos var) underscore
+          | _ ->
+            if is_constant && ctx.config.skip_constant_binders
+            then Var.Names.empty, var
+            else Var.Names.reserve Var.Names.empty (Var.name var), var
+      in
+      { ctx with reserved }, var
+    in
+    let ctx, item = f ctx item in
+    let next_bind = BoundList.bind var next in
+    ctx,
+    BoundList.box_apply2
       (fun item next_bind -> Cons (item, next_bind))
       item next_bind
 
 let rename_vars_in_lets ctx scope_body_expr =
   boundlist_map_ctx scope_body_expr ~ctx
-    ~last:(fun ctx e -> Expr.Box.lift (expr ctx e))
+    ~last:(fun ctx e -> let reserved, e = expr ctx e in { ctx with reserved }, e)
     ~f:(fun ctx scope_let ->
-      Bindlib.box_apply
-        (fun scope_let_expr ->
-          {
-            scope_let with
-            scope_let_expr;
-            scope_let_typ = typ ctx scope_let.scope_let_typ;
-          })
-        (Expr.Box.lift (expr ctx scope_let.scope_let_expr)))
+        let reserved, e = expr ctx scope_let.scope_let_expr in
+        { ctx with reserved },
+        BoundList.box_apply
+          (fun scope_let_expr ->
+             {
+               scope_let with
+               scope_let_expr;
+               scope_let_typ = typ ctx scope_let.scope_let_typ;
+             })
+          (Expr.Box.lift e))
 
 let code_items ctx fty (items : 'e code_item_list) =
   let rec aux ctx = function
     | Last exports ->
-      ( Bindlib.box_apply
+      ( BoundList.box_apply
           (fun e -> Last e)
           (Scope.map_exports
              ~kind:(function
                | KScope s -> KScope (scope_name ctx s)
                | KTopdef d -> KTopdef (topdef_name ctx d)
                | KTest s -> KTest (scope_name ctx s))
-             (expr ctx) exports),
+             (fun e -> snd (expr ctx e)) exports),
         ctx )
     | Cons (ScopeDef (name, body), next_bind) ->
+      let scope_input_var, scope_lets, ctx =
+        unbind_in_scope ctx body.scope_body_expr
+      in
       let scope_body =
-        let scope_input_var, scope_lets, ctx =
-          unbind_in ctx body.scope_body_expr
+        let _ctx, scope_lets = rename_vars_in_lets ctx scope_lets in
+        let scope_input_var =
+          let is_constant = not (Var.Set.mem scope_input_var scope_lets.free_vars) in
+          match ctx.config.constant_binder_name with
+          | Some underscore when is_constant ->
+            Var.make ~pos:(Var.pos scope_input_var) underscore
+          | _ -> scope_input_var
         in
-        let scope_lets = rename_vars_in_lets ctx scope_lets in
-        let scope_body_expr = Bindlib.bind_var scope_input_var scope_lets in
-        Bindlib.box_apply
+        let scope_body_expr = BoundList.bind scope_input_var scope_lets in
+        BoundList.box_apply
           (fun scope_body_expr ->
             {
               scope_body_input_struct =
@@ -324,45 +409,52 @@ let code_items ctx fty (items : 'e code_item_list) =
         match body.scope_body_visibility with
         | Public ->
           (* The scope name is already registered in the bcontext *)
-          let name, _ = ScopeName.get_info (scope_name ctx name) in
-          let v = Bindlib.new_var (fun v -> EVar v) name in
-          let next = Bindlib.subst next_bind (EVar v) in
+          let name, pos = ScopeName.get_info (scope_name ctx name) in
+          let v = Var.make ~pos name in
+          let v0, body, subst = BoundList.binder_elements next_bind in
+          let next =
+            Scope.CodeItemList.stage_subst (Var.Subst.add subst v0 v) body
+          in
           v, next, ctx
         | Private ->
           (* Otherwise, it is treated as a normal variable *)
-          unbind_in ctx next_bind
+          unbind_in_program ctx next_bind
       in
       let next_body, ctx = aux ctx next in
-      let next_bind = Bindlib.bind_var scope_var next_body in
-      ( Bindlib.box_apply2
+      let next_bind = BoundList.bind scope_var next_body in
+      ( BoundList.box_apply2
           (fun body next_bind -> Cons (ScopeDef (name, body), next_bind))
           scope_body next_bind,
         ctx )
     | Cons (Topdef (name, ty, visibility, e), next_bind) ->
-      let e = expr ctx e in
-      let ty = fty ty in
       let topdef_var, next, ctx =
         match visibility with
         | Public ->
           (* The topef name is already registered in the bcontext *)
-          let name, _ = TopdefName.get_info (topdef_name ctx name) in
-          let v = Bindlib.new_var (fun v -> EVar v) name in
-          let next = Bindlib.subst next_bind (EVar v) in
+          let name, pos = TopdefName.get_info (topdef_name ctx name) in
+          let v = Var.make name ~pos in
+          let v0, body, subst = BoundList.binder_elements next_bind in
+          let next =
+            Scope.CodeItemList.stage_subst (Var.Subst.add subst v0 v) body
+          in
           v, next, ctx
         | Private ->
           (* Otherwise, it is treated as a normal variable *)
-          unbind_in ctx next_bind
+          unbind_in_program ctx next_bind
       in
+      let _subst, e = expr ctx e in
+      let ty = fty ty in
       let next_body, ctx = aux ctx next in
-      let next_bind = Bindlib.bind_var topdef_var next_body in
-      ( Bindlib.box_apply2
+      let next_bind = BoundList.bind topdef_var next_body in
+      ( BoundList.box_apply2
           (fun e next_bind ->
             Cons (Topdef (name, ty, visibility, e), next_bind))
           (Expr.Box.lift e) next_bind,
         ctx )
   in
+  (* let items = Scope.CodeItemList.stage_subst {ctx.reserved items in *)
   let items, ctx = aux ctx items in
-  Bindlib.unbox items, ctx
+  items.e, ctx
 
 module PathMap = Map.Make (Uid.Path)
 

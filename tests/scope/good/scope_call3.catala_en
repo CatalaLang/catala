@@ -162,19 +162,19 @@ $ catala Interpret -t -s HousingComputation --debug
 │                {RentComputation_in}
 │              in
 │              let g : integer → integer =
-│                λ (x1: integer) →
-│                error_empty ⟨ ⟨true ⊢ ⟨x1 + 1⟩⟩ | false ⊢ ∅ ⟩
+│                λ (x__1: integer) →
+│                error_empty ⟨ ⟨true ⊢ ⟨x__1 + 1⟩⟩ | false ⊢ ∅ ⟩
 │              in
 │              let f : integer → integer =
-│                λ (x1: integer) →
-│                error_empty ⟨ ⟨true ⊢ ⟨g (x1 + 1)⟩⟩ | false ⊢ ∅ ⟩
+│                λ (x__1: integer) →
+│                error_empty ⟨ ⟨true ⊢ ⟨g (x__1 + 1)⟩⟩ | false ⊢ ∅ ⟩
 │              in
 │              { RentComputation f = f; }
 │            in
-│            let result1 : RentComputation =
+│            let result__1 : RentComputation =
 │              { RentComputation f = λ (param0: integer) → result.f param0; }
 │            in
-│            result1).
+│            result__1).
 │             f
 │             x⟩⟩
 │     | false ⊢ ∅ ⟩

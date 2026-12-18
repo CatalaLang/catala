@@ -540,12 +540,27 @@ type 'a glocation =
     }
       -> < explicitScopes : yes ; .. > glocation
 
+module Var =
+  Var.Make
+    (struct
+      let style = Ocolor_types.Bold
+    end)
+    ()
+
+type var = Var.t
+
+type 'e binder =
+  | Bind of { vars : var array; body : 'e }
+  | Dirty of { vars : var array; body : 'e; subst : Var.Subst.t }
+      (** Appears during alpha-converting traversal: a pending substitution must
+          be applied in order to open the binder *)
+
 type ('a, 'm) gexpr = (('a, 'm) naked_gexpr, 'm) marked
 
 and ('a, 'm) naked_gexpr = ('a, 'a, 'm) base_gexpr
 (** General expressions: groups all expression cases of the different ASTs, and
     uses a GADT to eliminate irrelevant cases for each one. The ['t] annotations
-    are also totally unconstrained at this point. The dcalc exprs, for ex ample,
+    are also totally unconstrained at this point. The dcalc exprs, for example,
     are then defined with [type naked_expr = dcalc naked_gexpr] plus the
     annotations.
 
@@ -581,10 +596,9 @@ and ('a, 'b, 'm) base_gexpr =
     }
       -> ('a, < .. >, 'm) base_gexpr
   | EArray : ('a, 'm) gexpr list -> ('a, < .. >, 'm) base_gexpr
-  | EVar : ('a, 'm) naked_gexpr Bindlib.var -> ('a, _, 'm) base_gexpr
+  | EVar : var -> ('a, _, 'm) base_gexpr
   | EAbs : {
-      binder : (('a, 'a, 'm) base_gexpr, ('a, 'm) gexpr) Bindlib.mbinder;
-      pos : Pos.t list;
+      binder : ('a, 'm) gexpr binder;
       tys : typ list;
     }
       -> ('a, < .. >, 'm) base_gexpr
@@ -695,21 +709,13 @@ and ('a, 'b, 'm) base_gexpr =
 (** Useful for errors and printing, for example *)
 type any_expr = AnyExpr : ('a, _) gexpr -> any_expr
 
-type ('a, 'm) boxed_gexpr = (('a, 'm) naked_gexpr Bindlib.box, 'm) marked
-(** The annotation is lifted outside of the box for expressions *)
+type 'a box = { e : 'a; free_vars : Var.Set.t }
+(** Anything with an attached set of free vars *)
+
+type ('a, 'm) boxed_gexpr = ('a, 'm) gexpr box
 
 type 'e boxed = ('a, 'm) boxed_gexpr constraint 'e = ('a, 'm) gexpr
-(** [('a, 'm) gexpr boxed] is [('a, 'm) boxed_gexpr]. The difference with
-    [('a, 'm) gexpr Bindlib.box] is that the annotations is outside of the box,
-    and can therefore be accessed without the need to resolve the box *)
-
-type ('e, 'b) binder = (('a, 'm) naked_gexpr, 'b) Bindlib.binder
-  constraint 'e = ('a, 'm) gexpr
-(** The expressions use the {{:https://lepigre.fr/ocaml-bindlib/} Bindlib}
-    library, based on higher-order abstract syntax *)
-
-type ('e, 'b) mbinder = (('a, 'm) naked_gexpr, 'b) Bindlib.mbinder
-  constraint 'e = ('a, 'm) gexpr
+(** [('a, 'm) gexpr boxed] is [('a, 'm) boxed_gexpr]. *)
 
 (** {2 Higher-level program structure} *)
 
@@ -721,9 +727,9 @@ type ('e, 'b) mbinder = (('a, 'm) naked_gexpr, 'b) Bindlib.mbinder
 
 (** A linked list, but with a binder for each element into the next:
     [x := let a = e1 in e2] is thus [Cons (e1, {a. Cons (e2, {x. Nil})})] *)
-type ('e, 'elt, 'last) bound_list =
+type ('elt, 'last) bound_list =
   | Last of 'last
-  | Cons of 'elt * ('e, ('e, 'elt, 'last) bound_list) binder
+  | Cons of 'elt * (('elt, 'last) bound_list) binder
 
 (** This kind annotation signals that the let-binding respects a structural
     invariant. These invariants concern the shape of the expression in the
@@ -747,7 +753,7 @@ type 'e scope_let = {
 
 type visibility = Private | Public
 
-type 'e scope_body_expr = ('e, 'e scope_let, 'e) bound_list
+type 'e scope_body_expr = ('e scope_let, 'e) bound_list
   constraint 'e = ('a any, _) gexpr
 (** A scope let-binding has all the information necessary to make a proper
     let-binding expression, plus an annotation for the kind of the let-binding
@@ -756,7 +762,7 @@ type 'e scope_body_expr = ('e, 'e scope_let, 'e) bound_list
 type 'e scope_body = {
   scope_body_input_struct : StructName.t;
   scope_body_output_struct : StructName.t;
-  scope_body_expr : ('e, 'e scope_body_expr) binder;
+  scope_body_expr : 'e scope_body_expr binder;
   scope_body_visibility : visibility;
 }
   constraint 'e = ('a any, _) gexpr
@@ -778,7 +784,7 @@ type 'e code_export = code_export_kind * 'e constraint 'e = ('a any, _) gexpr
 (** Contains the code for the call to registered test scopes (useful e.g. for
     crafting a "main" function) *)
 
-type 'e code_item_list = ('e, 'e code_item, 'e code_export list) bound_list
+type 'e code_item_list = ('e code_item, 'e code_export list) bound_list
 (* The bound_list is terminated with a list of code_exports. These are
    expressions that must contain the corresponding bound variables (so that
    Bindlib correctly understands them as being used), and, in the case of test

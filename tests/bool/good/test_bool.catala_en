@@ -36,17 +36,17 @@ type TestBool = { foo: bool; bar: integer; }
 let scope TestBool (TestBool_in: TestBool_in): TestBool =
   let get foo : ⟪bool⟫ = TestBool_in.foo_in in
   let get bar : ⟪integer⟫ = TestBool_in.bar_in in
-  let set bar : integer =
+  let set bar__1 : integer =
     error_empty ⟨ bar | true ⊢ ⟨error_empty ⟨ ⟨true ⊢ ⟨1⟩⟩ | false ⊢ ∅ ⟩⟩ ⟩
   in
-  let set foo : bool =
+  let set foo__1 : bool =
     error_empty
       ⟨ foo
       | true
         ⊢ ⟨error_empty
-             ⟨ ⟨bar ≥ 0 ⊢ ⟨true⟩⟩, ⟨bar < 0 ⊢ ⟨false⟩⟩ | false ⊢ ∅ ⟩⟩ ⟩
+             ⟨ ⟨bar__1 ≥ 0 ⊢ ⟨true⟩⟩, ⟨bar__1 < 0 ⊢ ⟨false⟩⟩ | false ⊢ ∅ ⟩⟩ ⟩
   in
-  return { TestBool foo = foo; bar = bar; }
+  return { TestBool foo = foo__1; bar = bar__1; }
 
 ```
 

@@ -427,7 +427,12 @@ module Value = struct
       Array.length v1 = Array.length v2
       && Array.for_all2 (equal pos) (Array.map t1 v1) (Array.map t2 v2)
     | V (Tuple t1, v1), V (Tuple t2, v2) ->
-      List.for_all2 (equal pos) (t1 v1) (t2 v2)
+      (match t1 v1, t2 v2 with
+       | [v1; V (Position, _) as p1], [v2; V (Position, _) as p2] -> equal pos v1 v2  && equal pos p1 p2
+       (* Ill-typed cases, see below *)
+       | [ v1; V (Position, _) ], _ -> equal pos v1 rv2
+       | _, [v2; V (Position, _)] -> equal pos rv1 v2
+       | v1, v2 -> List.for_all2 (equal pos) v1 v2)
     | V (Struct str1, v1), V (Struct str2, v2) ->
       str1.name = str2.name
       &&
@@ -446,10 +451,22 @@ module Value = struct
       match E1.T with E2.T -> E1.equal pos v1 v2 | _ -> false)
     | V (Function, _), V (Function, _) -> error UncomparableValues [pos]
     | V (Polymorphic, _), V (Polymorphic, _) -> error UncomparableValues [pos]
+    (* These two cases are ill-typed and won't happen in normal programs.
+       However, when comparing interpreted values from dcalc and lcalc,
+       there is a difference in the encoding of default terms: this bridges
+       that gap *)
+    | V (Tuple t1, v1), v2 ->
+      (match t1 v1 with
+       | [v1; V (Position, _)] -> equal pos v1 v2
+       | _ -> false)
+    | v1, V (Tuple t2, v2) ->
+      (match t2 v2 with
+       | [v2; V (Position, _)] -> equal pos v1 v2
+       | _ -> false)
     (* The follwing shouldn't happen on well-typed terms *)
     | ( V
           ( ( Unit | Bool | Integer | Money | Decimal | Date | Duration
-            | Position | Array _ | Tuple _ | Struct _ | Enum _ | External _
+            | Position | Array _ | Struct _ | Enum _ | External _
             | Function | Polymorphic ),
             _ ),
         _ ) ->

@@ -229,7 +229,7 @@ let build_scope_dependencies (scope : Ast.scope) : ScopeDependencies.t =
             | None -> g
             | Some edge_from ->
               let edge =
-                ScopeDependencies.E.create edge_from (Expr.pos a)
+                ScopeDependencies.E.create edge_from (Expr.pos a.e)
                   (Vertex.Assertion a_name)
               in
               ScopeDependencies.add_edge_e g edge)
@@ -374,7 +374,7 @@ let build_exceptions_graph
                  https://github.com/CatalaLang/catala/issues/194 *)
               Pos.overwrite_law_info
                 (snd (RuleName.get_info rule.rule_id))
-                (Pos.get_law_info (Expr.pos rule.rule_just))
+                (Pos.get_law_info (Expr.pos rule.rule_just.e))
             in
             (* Unconditional rules have a compiler-generated [true]
                justification; treat them as having no condition. *)

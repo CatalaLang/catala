@@ -33,8 +33,8 @@ let scope B (B_in: B_in): B =
     let result : A =
       A { A_in x_in = error_empty ⟨ ⟨true ⊢ ⟨false⟩⟩ | false ⊢ ∅ ⟩; }
     in
-    let result1 : A = { A y = result.y; } in
-    result1
+    let result__1 : A = { A y = result.y; } in
+    result__1
   in
   let assert assert__1 : unit = assert (a.y = 1) in
   return {B}

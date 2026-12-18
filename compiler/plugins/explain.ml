@@ -91,7 +91,7 @@ let error e = Message.error ~pos:(Expr.pos e)
 let noassert = true
 
 module Env = struct
-  type t = Env of (expr, elt) Var.Map.t
+  type t = Env of elt Var.Map.t
   and elt = { base : expr * t; mutable reduced : expr * t }
   and expr = ((yes, no, yes) interpr_kind, annot custom) gexpr
   (* dcalc with Custom nodes *)
@@ -132,7 +132,7 @@ type laziness_level = {
   eval_default : bool;
   (* if false, stop evaluating as soon as you can discriminate with
      `EEmptyError` *)
-  eval_vars : expr Var.t -> bool;
+  eval_vars : Var.t -> bool;
       (* if false, variables are only resolved when they point to another
          unchanged variable *)
 }
@@ -387,7 +387,7 @@ let rec lazy_eval : decl_ctx -> Env.t -> laziness_level -> expr -> expr * Env.t
     else
       match eval_to_value env f with
       | (EAbs { binder; _ }, _), env ->
-        let vars, body = Bindlib.unmbind binder in
+        let vars, body = Expr.unbind_nosubst binder in
         let env =
           Seq.fold_left2
             (fun env1 var e -> Env.add var e env env1)
@@ -521,7 +521,7 @@ let interpret_program (prg : ('dcalc, 'm) gexpr program) (scope : ScopeName.t) :
     ('t, 'm) gexpr * Env.t =
   let ctx = prg.decl_ctx in
   let (all_env, scopes), _ =
-    BoundList.fold_left prg.code_items ~init:(Env.empty, ScopeName.Map.empty)
+    Scope.CodeItemList.fold_left prg.code_items ~init:(Env.empty, ScopeName.Map.empty)
       ~f:(fun (env, scopes) item v ->
         match item with
         | ScopeDef (name, body) ->
@@ -552,10 +552,10 @@ let interpret_program (prg : ('dcalc, 'm) gexpr program) (scope : ScopeName.t) :
    * in *)
   match e with
   | EAbs { binder; _ }, _ ->
-    let _vars, e = Bindlib.unmbind binder in
+    let _vars, e = Expr.unbind_nosubst binder in
     let rec get_vars base_vars env = function
       | EApp { f = EAbs { binder; _ }, _; args = [arg] }, _ ->
-        let vars, e = Bindlib.unmbind binder in
+        let vars, e = Expr.unbind_nosubst binder in
         let var = vars.(0) in
         let base_vars =
           match Expr.skip_wrappers arg with
@@ -689,7 +689,7 @@ let rec is_const e =
 let program_to_graph
     options
     (prg : (dcalc, 'm) gexpr program)
-    (scope : ScopeName.t) : G.t * expr Var.Set.t * Env.t =
+    (scope : ScopeName.t) : G.t * Var.Set.t * Env.t =
   let ctx = prg.decl_ctx in
   let customize e =
     (* Adds both custom terms for typing and explain custom annotations *)
@@ -699,7 +699,7 @@ let program_to_graph
       (Interpreter.addcustom e)
   in
   let (all_env, scopes), _ =
-    BoundList.fold_left prg.code_items ~init:(Env.empty, ScopeName.Map.empty)
+    Scope.CodeItemList.fold_left prg.code_items ~init:(Env.empty, ScopeName.Map.empty)
       ~f:(fun (env, scopes) item v ->
         match item with
         | ScopeDef (name, body) ->
@@ -717,13 +717,13 @@ let program_to_graph
                  })
               (Expr.unbox e)
           in
-          ( Env.add (Var.translate v) (Expr.unbox e) env env,
+          ( Env.add v (Expr.unbox e) env env,
             ScopeName.Map.add name (v, body.scope_body_input_struct) scopes )
         | Topdef (_, _, _, e) ->
-          Env.add (Var.translate v) (Expr.unbox (customize e)) env env, scopes)
+          Env.add v (Expr.unbox (customize e)) env env, scopes)
   in
   let scope_v, _scope_arg_struct = ScopeName.Map.find scope scopes in
-  let e, env = (Env.find (Var.translate scope_v) all_env).base in
+  let e, env = (Env.find scope_v all_env).base in
   let rec find_tested_scope e acc =
     if acc <> None then acc
     else
@@ -750,12 +750,12 @@ let program_to_graph
         ScopeName.format scope
   in
   log "The specified scope is detected to be testing scope %s"
-    (Bindlib.name_of tested_scope_v);
+    (Var.name tested_scope_v);
   let e, env = (Env.find tested_scope_v all_env).base in
   let in_var, e =
     match e with
     | EAbs { binder; _ }, _ ->
-      let vars, e = Bindlib.unmbind binder in
+      let vars, e = Expr.unbind_nosubst binder in
       vars.(0), e
     | _ -> assert false
   in
@@ -770,7 +770,7 @@ let program_to_graph
           },
         _ )
       when StructName.equal name in_struct ->
-      let vars, body = Bindlib.unmbind binder in
+      let vars, body = Expr.unbind_nosubst binder in
       let var = vars.(0) in
       let base_vars = Var.Set.add var base_vars in
       let env = Env.add var (StructField.Map.find field in_fields) env env in
@@ -1222,7 +1222,7 @@ let expr_to_dot_label0 : type a.
   and fallback : type a t. Format.formatter -> (a, t) gexpr -> unit =
    fun ppf e ->
     let module E = Print.ExprGen (struct
-      let var ppf v = String.format ppf (Bindlib.name_of v)
+      let var ppf v = String.format ppf (Var.name v)
       let lit = Print.UserFacing.lit
 
       let operator : type x. Format.formatter -> x operator -> unit =
@@ -1312,7 +1312,7 @@ let expr_to_dot_label0 : type a.
             List.map
               (function
                 | cons, (EAbs { binder; _ }, _) ->
-                  cons, snd (Bindlib.unmbind binder)
+                  cons, snd (Expr.unbind_nosubst binder)
                 | cons, e -> cons, e)
               (EnumConstructor.Map.bindings cases)
           in
@@ -1371,7 +1371,7 @@ let rec expr_to_dot_label (style : Style.theme) lang ctx env ppf e =
       "<table border=\"0\" cellborder=\"0\" cellspacing=\"1\"><tr><td \
        align=\"left\"><b>%a</b></td></tr><tr><td align=\"right\"><b>= <font \
        color=\"#007799\">@[<hv>%a@]</font></b></td></tr></table>"
-      String.format (Bindlib.name_of v)
+      String.format (Var.name v)
       (expr_to_dot_label0 lang ctx env)
       e
   | ( EAppOp { op = Op.Eq, _; args = [(EVar v, _); ((EAppOp _, _) as expr)]; _ },
@@ -1382,7 +1382,7 @@ let rec expr_to_dot_label (style : Style.theme) lang ctx env ppf e =
        align=\"left\"><b>%a</b></td></tr><hr/><tr><td \
        align=\"left\">@[<hv>%a@]</td></tr><tr><td align=\"right\"><b>= <font \
        color=\"#0088aa\">@[<hv>%a@]</font></b></td></tr></table>"
-      String.format (Bindlib.name_of v)
+      String.format (Var.name v)
       (expr_to_dot_label0 lang ctx env)
       expr
       (expr_to_dot_label0 lang ctx env)
@@ -1456,7 +1456,7 @@ let to_dot lang ppf ctx env base_vars g ~base_src_url ~line_format ~theme =
       let print_expr = print_expr lang ctx env in
       (* match G.V.label v with
        * | (EVar v, _) as e ->
-       *   Format.asprintf "%a = %a" String.format (Bindlib.name_of v) print_expr
+       *   Format.asprintf "%a = %a" String.format (Var.name v) print_expr
        *     (fst (lazy_eval ctx env value_level e))
        * | e -> *)
       Format.asprintf "%a" print_expr (G.V.label v)

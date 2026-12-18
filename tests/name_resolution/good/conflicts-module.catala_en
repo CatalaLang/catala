@@ -267,7 +267,7 @@ let closure_scoppe__2 : Obj.t(*closure env*) -> integer -> bool =
     o_not (x > (integer_of_int 2))
 
 (* Scope Closure_scøppe *)
-let closure_scoppe : Closure_scoppe_in.t -> Closure_scoppe.t = fun _ ->
+let closure_scoppe__3 : Closure_scoppe_in.t -> Closure_scoppe.t = fun _ ->
   let scoppe: bool =
     if
       match (o_find (closure_scoppe__2, (o_toclosureenv ()))
@@ -279,7 +279,7 @@ let closure_scoppe : Closure_scoppe_in.t -> Closure_scoppe.t = fun _ ->
   {Closure_scoppe.scoppe = scoppe}
 
 (* Scope Closure_scoppe__1 *)
-let closure_scoppe__1 : Closure_scoppe__1_in.t -> Closure_scoppe__1.t =
+let closure_scoppe__4 : Closure_scoppe__1_in.t -> Closure_scoppe__1.t =
   fun _ ->
   let scoppe: bool = false in
   {Closure_scoppe__1.scoppe = scoppe}
@@ -291,7 +291,8 @@ let () =
                            Obj.t(*closure env*) -> Closure_scoppe_in.t ->
                              Closure_scoppe.t =
                            (fun (_: Obj.t(*closure env*))
-                              (x0: Closure_scoppe_in.t) -> closure_scoppe x0)
+                              (x0: Closure_scoppe_in.t) ->
+                              closure_scoppe__3 x0)
                          in
                          (closure_scoppe__3, (o_toclosureenv ())));
       "Closure_scoppe__1",
@@ -300,7 +301,7 @@ let () =
                              Closure_scoppe__1.t =
                            (fun (_: Obj.t(*closure env*))
                               (x0: Closure_scoppe__1_in.t) ->
-                              closure_scoppe__1 x0)
+                              closure_scoppe__4 x0)
                          in
                          (closure_scoppe__3, (o_toclosureenv ()))) ]
     "CMX|XXXXXXXX|XXXXXXXX|XXXXXXXX"

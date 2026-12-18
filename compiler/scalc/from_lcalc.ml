@@ -30,13 +30,13 @@ type translation_config = {
 }
 
 type 'm ctxt = {
-  func_dict : ('m L.expr, A.FuncName.t) Var.Map.t;
-  var_dict : ('m L.expr, A.VarName.t) Var.Map.t;
+  func_dict : A.FuncName.t Var.Map.t;
+  var_dict : A.VarName.t Var.Map.t;
   context_name : string;
   config : translation_config;
   program_ctx : A.ctx;
   ren_ctx : Renaming.context;
-  poly_funcs : 'm L.expr Var.Set.t;
+  poly_funcs : Var.Set.t;
 }
 
 (** Blocks are constructed as reverse ordered lists. This module abstracts this
@@ -63,13 +63,13 @@ end
 let ( ++ ) = RevBlock.seq
 let ( +> ) = RevBlock.append
 
-let unbind ctxt bnd =
-  let v, body, ren_ctx = Renaming.unbind_in ctxt.ren_ctx bnd in
-  v, body, { ctxt with ren_ctx }
-
 let unmbind ctxt bnd =
   let vs, body, ren_ctx = Renaming.unmbind_in ctxt.ren_ctx bnd in
   vs, body, { ctxt with ren_ctx }
+
+let unbind ctxt bnd =
+  let v, body, ren_ctx = Renaming.unbind_in_scope ctxt.ren_ctx bnd in
+  v, body, { ctxt with ren_ctx }
 
 let get_name ctxt s =
   let name, ren_ctx = Renaming.new_var_id ctxt.ren_ctx s in
@@ -80,12 +80,12 @@ let fresh_var ~pos ctxt name =
   A.VarName.fresh (v, pos), ctxt
 
 let register_fresh_var ~pos ctxt x =
-  let v = A.VarName.fresh (Bindlib.name_of x, pos) in
+  let v = A.VarName.fresh (Var.name x, pos) in
   let var_dict = Var.Map.add x v ctxt.var_dict in
   v, { ctxt with var_dict }
 
 let register_fresh_func ~pos ~poly ctxt x =
-  let f = A.FuncName.fresh (Bindlib.name_of x, pos) in
+  let f = A.FuncName.fresh (Var.name x, pos) in
   let func_dict = Var.Map.add x f ctxt.func_dict in
   let poly_funcs =
     if poly then Var.Set.add x ctxt.poly_funcs else ctxt.poly_funcs
@@ -385,7 +385,7 @@ and translate_assignment
       translate_assignment { ctxt with ren_ctx } assign_to body
     in
     local_decls ++ def_blocks ++ rest_of_block, ren_ctx
-  | EAbs { binder; pos = _; tys } ->
+  | EAbs { binder; tys } ->
     let vars, body, ctxt = unmbind ctxt binder in
     let binder_pos = Expr.pos block_expr in
     let vars_tau = List.combine (Array.to_list vars) tys in
@@ -442,7 +442,7 @@ and translate_assignment
       EnumConstructor.Map.fold
         (fun _ arg new_args ->
           match Mark.remove arg with
-          | EAbs { binder; pos = _; tys = typ :: _ } ->
+          | EAbs { binder; tys = typ :: _ } ->
             let vars, body, ctxt = unmbind ctxt binder in
             assert (Array.length vars = 1);
             let var = vars.(0) in
@@ -621,7 +621,7 @@ let translate_split_scope_body_expr
                 || Var.Map.mem var outer_ctx.var_dict
               then None
               else
-                Some (A.VarName.fresh (Bindlib.name_of var, Expr.mark_pos m), m))
+                Some (A.VarName.fresh (Var.name var, Expr.mark_pos m), m))
         in
         let call_expr =
           ( A.EApp
@@ -891,7 +891,7 @@ let translate_program ~(config : translation_config) (p : 'm L.program) :
         rev_items )
   in
   let (ctxt, rev_items), exports =
-    BoundList.fold_left ~init:(ctxt, []) ~f:translate_code_item p.code_items
+    Scope.CodeItemList.fold_left ~init:(ctxt, []) ~f:translate_code_item p.code_items
   in
   let _, rev_tdefs, rev_tests =
     List.fold_left
@@ -912,12 +912,12 @@ let translate_program ~(config : translation_config) (p : 'm L.program) :
                   },
                 m ) ->
               let pos = Expr.mark_pos m in
-              let vars, body = Bindlib.unmbind binder in
+              let vars, body = Expr.unbind_nosubst binder in
               let v = vars.(0) in
               let ctxt, rev_tdefs =
                 translate_code_item (ctxt, rev_tdefs)
                   (Topdef
-                     ( TopdefName.fresh [] (Bindlib.name_of v, pos),
+                     ( TopdefName.fresh [] (Var.name v, pos),
                        ty,
                        Private,
                        closure ))
