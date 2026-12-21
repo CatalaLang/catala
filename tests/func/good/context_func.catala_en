@@ -97,8 +97,8 @@ let scope B (B_in: B_in): B =
           f_in = λ (x: integer) → ⟨ ⟨b && x > 0 ⊢ ⟨x - 1⟩⟩ | false ⊢ ∅ ⟩;
         }
     in
-    let result1 : A = { A f = λ (param0: integer) → result.f param0; } in
-    result1
+    let result : A = { A f = λ (param0: integer) → result.f param0; } in
+    result
   in
   return {B}
 ```

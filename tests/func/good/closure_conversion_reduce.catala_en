@@ -64,10 +64,10 @@ let scope S (s_in: S_in): S =
       Present
         (match
            (let weighted : list of (integer, integer) =
-              map (let y__1 : (closure_env, integer) → (integer, integer) =
+              map (let y__2 : (closure_env, integer) → (integer, integer) =
                      closure_y
                    in
-                   (y__1, to_closure_env ()))
+                   (y__2, to_closure_env ()))
                 x
             in
             (let y__1 :

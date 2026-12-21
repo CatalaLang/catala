@@ -130,8 +130,8 @@ let scope assert (assert_in: Assert_in): Assert =
   return { Assert assert = assert__1; }
 
 let topval assert__1 : integer → integer =
-  λ (assert__1: integer) →
-  assert__1
+  λ (assert__2: integer) →
+  assert__2
 
 let topval closure_assert__1 : (Assert_in__1, Assert__1) =
   ({ Assert_in__1 assert = 99; }, { Assert__1 assert = 199; })
@@ -283,11 +283,11 @@ let assert__1 : Assert_in.t -> Assert.t = fun _ ->
   {Assert.assert__1 = assert__2}
 
 (* Toplevel def assert *)
-let _ : integer -> integer =
-  fun (assert__2: integer) -> assert__2
+let assert__2 : integer -> integer =
+  fun (assert__3: integer) -> assert__3
 
 (* Toplevel def closure_assert *)
-let _ : (Assert_in__1.t * Assert__1.t) =
+let closure_assert__1 : (Assert_in__1.t * Assert__1.t) =
   ({Assert_in__1.assert__1 = (integer_of_int 99)},
    {Assert__1.assert__1 = (integer_of_int 199)})
 ```
