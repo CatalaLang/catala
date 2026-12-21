@@ -929,8 +929,7 @@ and typecheck_expr_top_down : type a m.
     if Array.length xs <> List.length t_args then
       Message.error ~internal:true ~pos:(Expr.pos e)
         "@[<v>function has %d variables but was supplied %d types:@,%a@]"
-        (Array.length xs)
-        (List.length t_args) Expr.format e;
+        (Array.length xs) (List.length t_args) Expr.format e;
     let env =
       List.fold_left2
         (fun env x tau_arg -> Env.add_var x tau_arg env)
@@ -1055,7 +1054,9 @@ and typecheck_expr_top_down : type a m.
           List.map2 (typecheck_expr_top_down ctx env) t_args args)
     in
     (* All operator applications are monomorphised at this point *)
-    let tys = List.map2 (fun a ty -> get_ty env (Expr.unbox a) ty) args t_args in
+    let tys =
+      List.map2 (fun a ty -> get_ty env (Expr.unbox a) ty) args t_args
+    in
     Expr.eappop ~op ~args ~tys context_mark
   | EDefault { excepts; just; cons } ->
     let cons' = typecheck_expr_top_down ctx env tau cons in

@@ -52,8 +52,7 @@ module RuleExpressionsMap = Map.Make (struct
 
   let compare x y =
     let just = Expr.compare x.rule_just.e y.rule_just.e in
-    if just = 0 then Expr.compare x.rule_cons.e y.rule_cons.e
-    else just
+    if just = 0 then Expr.compare x.rule_cons.e y.rule_cons.e else just
 
   let format ppf r = RuleName.format ppf r.rule_id
 end)
@@ -282,7 +281,8 @@ let detect_unused_local_variables (p : program) : unit =
         | EVar v, _ -> Var.Set.singleton v
         | EApp { f = EAbs { binder; _ }, _; args; _ }, _ ->
           let free_vars_args =
-            List.fold_left (fun vars arg -> Var.Set.union vars (aux arg))
+            List.fold_left
+              (fun vars arg -> Var.Set.union vars (aux arg))
               Var.Set.empty args
           in
           let vars, body = Expr.unbind_nosubst binder in
@@ -296,22 +296,27 @@ let detect_unused_local_variables (p : program) : unit =
             | _ ->
               Array.iter
                 (fun v ->
-                   let occurs = Var.Set.mem v free_vars in
-                   if
-                     not occurs && (not (Pos.equal (Var.pos v) Pos.void))
-                     && (Var.name v).[0] <> '_'
-                   then
-                     Message.warning ~pos:(Var.pos v)
-                       "The local variable@ \"@{<cyan>%s@}\"@ is@ never@ used;@ \
-                        maybe it's unnecessary?"
-                       (Var.name v))
+                  let occurs = Var.Set.mem v free_vars in
+                  if
+                    (not occurs)
+                    && (not (Pos.equal (Var.pos v) Pos.void))
+                    && (Var.name v).[0] <> '_'
+                  then
+                    Message.warning ~pos:(Var.pos v)
+                      "The local variable@ \"@{<cyan>%s@}\"@ is@ never@ used;@ \
+                       maybe it's unnecessary?"
+                      (Var.name v))
                 vars
           in
           Var.Set.union free_vars_args
             (Array.fold_left (fun set v -> Var.Set.remove v set) free_vars vars)
-        | e -> Expr.shallow_fold (fun e acc -> Var.Set.union (aux e) acc) e Var.Set.empty
+        | e ->
+          Expr.shallow_fold
+            (fun e acc -> Var.Set.union (aux e) acc)
+            e Var.Set.empty
       in
-      let _free_vars = aux e in ())
+      let _free_vars = aux e in
+      ())
     ~init:() p
 
 module DependencyPath = Graph.Path.Check (Dependency.ScopeDependencies)

@@ -69,8 +69,10 @@ let process_program
     in
     let pos_table_name = TopdefName.fresh [] ("loc", Pos.void) in
     let pos_table_topdef =
-      { e =Topdef (pos_table_name, pos_table_ty, Public, pos_table_expr);
-        free_vars = Var.Set.empty }
+      {
+        e = Topdef (pos_table_name, pos_table_ty, Public, pos_table_expr);
+        free_vars = Var.Set.empty;
+      }
     in
     let pos_indexes =
       Seq.zip (Pos.Set.to_seq positions) (Seq.ints 0) |> Pos.Map.of_seq
@@ -85,10 +87,10 @@ let process_program
           ~tys:[pos_table_ty] m
       | e -> Expr.map ~f:rewrite_pos_expr ~op:Fun.id e
     in
+    let code_items = Scope.map_exprs program.code_items ~f:rewrite_pos_expr in
     let code_items =
-      Scope.map_exprs program.code_items ~f:rewrite_pos_expr
+      Scope.CodeItemList.cons pos_table_var pos_table_topdef code_items
     in
-    let code_items = Scope.CodeItemList.cons pos_table_var pos_table_topdef code_items in
     Expr.assert_closed code_items;
     {
       program with

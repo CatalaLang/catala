@@ -410,7 +410,9 @@ let rec rule_tree_to_expr
     | Some new_params, Some (old_params_with_types, _) ->
       let old_params, _ = List.split old_params_with_types in
       let new_params =
-        Array.map (fun v -> EVar v, Untyped { pos = Var.pos v} ) (Array.of_list new_params)
+        Array.map
+          (fun v -> EVar v, Untyped { pos = Var.pos v })
+          (Array.of_list new_params)
       in
       let old_params = Array.of_list (List.map Mark.remove old_params) in
       let binder = Expr.bind old_params e in
@@ -566,7 +568,7 @@ let translate_def
     | Some (ps, _) ->
       let labels, tys = List.split ps in
       Expr.make_abs
-        (List.map (fun (lbl,pos) -> Var.make lbl ~pos) labels)
+        (List.map (fun (lbl, pos) -> Var.make lbl ~pos) labels)
         empty tys (Expr.mark_pos m)
     | _ -> empty
   else

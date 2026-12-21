@@ -147,8 +147,7 @@ and translate_expr (e : 'm D.expr) : 'm A.expr boxed =
           (* | None x -> raise NoValueProvided *)
           ( ConstantNames.some_constr,
             let var = Var.make ~pos "arg" in
-            Expr.make_abs
-              [var]
+            Expr.make_abs [var]
               (Expr.make_tupleaccess (Expr.evar var m_pos_pair) 0 2 pos)
               [Expr.maybe_ty m_pos_pair]
               pos );

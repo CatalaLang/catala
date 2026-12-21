@@ -144,25 +144,24 @@ module Rule = struct
   let compare r1 r2 =
     match r1.rule_parameter, r2.rule_parameter with
     | None, None -> (
-      match Expr.compare r1.rule_just.e r2.rule_just.e
-      with
+      match Expr.compare r1.rule_just.e r2.rule_just.e with
       | 0 -> Expr.compare r1.rule_cons.e r2.rule_cons.e
       | n -> n)
     | Some (l1, _), Some (l2, _) ->
       ListLabels.compare l1 l2 ~cmp:(fun ((v1, _), t1) ((v2, _), t2) ->
           match Type.compare t1 t2 with
           | 0 -> (
-              let v1', v2' = Var.unify v1 v2 in
-              match
-                Expr.compare
-                  (Expr.stage_subst (Var.Subst.single v1 v1') r1.rule_just.e)
-                  (Expr.stage_subst (Var.Subst.single v2 v2') r2.rule_just.e)
-              with
-              | 0 ->
-                Expr.compare
-                  (Expr.stage_subst (Var.Subst.single v1 v1') r1.rule_cons.e)
-                  (Expr.stage_subst (Var.Subst.single v2 v2') r2.rule_cons.e)
-              | n -> n)
+            let v1', v2' = Var.unify v1 v2 in
+            match
+              Expr.compare
+                (Expr.stage_subst (Var.Subst.single v1 v1') r1.rule_just.e)
+                (Expr.stage_subst (Var.Subst.single v2 v2') r2.rule_just.e)
+            with
+            | 0 ->
+              Expr.compare
+                (Expr.stage_subst (Var.Subst.single v1 v1') r1.rule_cons.e)
+                (Expr.stage_subst (Var.Subst.single v2 v2') r2.rule_cons.e)
+            | n -> n)
           | n -> n)
     | None, Some _ -> -1
     | Some _, None -> 1

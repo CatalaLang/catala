@@ -18,35 +18,40 @@
 open Catala_utils
 open Definitions
 
-module ScopeLetList = BoundList.Make(struct
-    type 'e elt = 'e scope_let
-    type 'e last = 'e constraint 'e = (_ any, _) gexpr
-    let subst_elt subst (elt: 'e elt) =
-      { elt with scope_let_expr = Expr.stage_subst subst elt.scope_let_expr }
-    let subst_last subst e = Expr.stage_subst subst e
-  end)
+module ScopeLetList = BoundList.Make (struct
+  type 'e elt = 'e scope_let
+  type 'e last = 'e constraint 'e = (_ any, _) gexpr
 
-module CodeItemList = BoundList.Make(struct
-    type 'e elt = 'e code_item
-    type 'e last = 'e code_export list
-    let subst_elt subst (elt: 'e elt) =
-      match elt with
-      | ScopeDef (name, scope_body) ->
-        let scope_input_var, scope_lets, subst' =
-          BoundList.binder_elements scope_body.scope_body_expr
-        in
-        let scope_body_expr = Dirty {
-            vars = [|scope_input_var|];
+  let subst_elt subst (elt : 'e elt) =
+    { elt with scope_let_expr = Expr.stage_subst subst elt.scope_let_expr }
+
+  let subst_last subst e = Expr.stage_subst subst e
+end)
+
+module CodeItemList = BoundList.Make (struct
+  type 'e elt = 'e code_item
+  type 'e last = 'e code_export list
+
+  let subst_elt subst (elt : 'e elt) =
+    match elt with
+    | ScopeDef (name, scope_body) ->
+      let scope_input_var, scope_lets, subst' =
+        BoundList.binder_elements scope_body.scope_body_expr
+      in
+      let scope_body_expr =
+        Dirty
+          {
+            vars = [| scope_input_var |];
             body = scope_lets;
-            subst = Var.Subst.merge subst subst'
-          } in
-        ScopeDef (name, { scope_body with scope_body_expr })
-      | Topdef (name, ty, vis, e) ->
-        Topdef (name, ty, vis, Expr.stage_subst subst e)
+            subst = Var.Subst.merge subst subst';
+          }
+      in
+      ScopeDef (name, { scope_body with scope_body_expr })
+    | Topdef (name, ty, vis, e) ->
+      Topdef (name, ty, vis, Expr.stage_subst subst e)
 
-    let subst_last subst =
-      List.map (fun (k,e) -> k, Expr.stage_subst subst e)
-  end)
+  let subst_last subst = List.map (fun (k, e) -> k, Expr.stage_subst subst e)
+end)
 
 let map_exprs_in_lets :
     ?typ:(typ -> typ) ->
@@ -78,7 +83,9 @@ let map_exports ?(kind = fun k -> k) f exports =
 let map_exprs ?(typ = Fun.id) ~f scopes =
   let fcode v = function
     | ScopeDef (name, body) ->
-      let scope_input_var, scope_lets = ScopeLetList.unbind body.scope_body_expr in
+      let scope_input_var, scope_lets =
+        ScopeLetList.unbind body.scope_body_expr
+      in
       let new_body_expr = map_exprs_in_lets ~typ ~f scope_lets in
       let new_body_expr = BoundList.bind scope_input_var new_body_expr in
       ( v,
@@ -141,9 +148,7 @@ let to_expr (ctx : decl_ctx) (body : 'e scope_body) : 'e boxed =
   let var, body_expr = ScopeLetList.unbind body.scope_body_expr in
   let body_expr = unfold_body_expr ctx body_expr in
   let pos = Expr.pos body_expr.e in
-  Expr.make_abs [var] body_expr
-    [TStruct body.scope_body_input_struct, pos]
-    pos
+  Expr.make_abs [var] body_expr [TStruct body.scope_body_input_struct, pos] pos
 
 let unfold (ctx : decl_ctx) (s : 'e code_item_list) (main_scope : ScopeName.t) :
     'e boxed =
@@ -255,5 +260,6 @@ let get_mark_witness body =
   | Last e -> Some (Mark.get e)
   | bl -> (
     try
-      Some (ScopeLetList.find bl ~f:(fun sl -> Some (Mark.get sl.scope_let_expr)))
+      Some
+        (ScopeLetList.find bl ~f:(fun sl -> Some (Mark.get sl.scope_let_expr)))
     with Not_found -> None)

@@ -21,70 +21,63 @@ type ('elt, 'last) t = ('elt, 'last) bound_list =
   | Cons of 'elt * ('elt, 'last) t binder
 
 let binder_elements = function
-  | Bind { vars = [|v|]; body } -> v, body, Var.Subst.empty
-  | Dirty { vars = [|v|]; body; subst } -> v, body, subst
+  | Bind { vars = [| v |]; body } -> v, body, Var.Subst.empty
+  | Dirty { vars = [| v |]; body; subst } -> v, body, subst
   | _ -> invalid_arg "BoundList.binder_elements: binder with arity != 1 found"
 
 let box_apply f box = { e = f box.e; free_vars = box.free_vars }
 
-let box_apply2 f box1 box2 = { e = f box1.e box2.e; free_vars = Var.Set.union box1.free_vars box2.free_vars }
+let box_apply2 f box1 box2 =
+  {
+    e = f box1.e box2.e;
+    free_vars = Var.Set.union box1.free_vars box2.free_vars;
+  }
 
 let box_list bl =
-  List.fold_left (fun acc box -> { e = box.e :: acc.e; free_vars = Var.Set.union acc.free_vars box.free_vars }) { e = []; free_vars = Var.Set.empty } (List.rev bl)
+  List.fold_left
+    (fun acc box ->
+      {
+        e = box.e :: acc.e;
+        free_vars = Var.Set.union acc.free_vars box.free_vars;
+      })
+    { e = []; free_vars = Var.Set.empty }
+    (List.rev bl)
 
-let bind var box = {
-  e = Bind { vars = [|var|]; body = box.e };
-  free_vars = Var.Set.remove var box.free_vars;
-}
+let bind var box =
+  {
+    e = Bind { vars = [| var |]; body = box.e };
+    free_vars = Var.Set.remove var box.free_vars;
+  }
 
 module type Arg = sig
-  type 'e elt
-    constraint 'e = ('a any, _) gexpr
-  type 'e last
-    constraint 'e = ('a any, _) gexpr
-  val subst_elt: Var.Subst.t -> 'e elt -> 'e elt
-  val subst_last: Var.Subst.t -> 'e last -> 'e last
+  type 'e elt constraint 'e = ('a any, _) gexpr
+  type 'e last constraint 'e = ('a any, _) gexpr
+
+  val subst_elt : Var.Subst.t -> 'e elt -> 'e elt
+  val subst_last : Var.Subst.t -> 'e last -> 'e last
 end
 
 module type S = sig
-
-  type 'e elt
-    constraint 'e = ('a any, _) gexpr
-  type 'e last
-    constraint 'e = ('a any, _) gexpr
+  type 'e elt constraint 'e = ('a any, _) gexpr
+  type 'e last constraint 'e = ('a any, _) gexpr
   type 'e t = ('e elt, 'e last) bound_list
 
-  val cons :
-    var ->
-    'e elt box ->
-    'e t box ->
-    'e t box
-
-  val unbind: 'e t binder -> var * 'e t
+  val cons : var -> 'e elt box -> 'e t box -> 'e t box
+  val unbind : 'e t binder -> var * 'e t
 
   val to_seq : 'e t -> (var * 'e elt) Seq.t
   (** Note that the boundlist terminator is ignored in the resulting sequence *)
 
-  val of_list :
-    (var * 'e elt box) list ->
-    last:'e last box ->
-    'e t box
-
+  val of_list : (var * 'e elt box) list -> last:'e last box -> 'e t box
   val last : 'e t -> 'e last
   val iter : f:(var -> 'e elt -> unit) -> 'e t -> 'e last
   val find : f:('e elt -> 'a option) -> 'e t -> 'a
 
   val fold_left :
-    f:('acc -> 'e elt -> var -> 'acc) ->
-    init:'acc ->
-    'e t ->
-    'acc * 'e last
+    f:('acc -> 'e elt -> var -> 'acc) -> init:'acc -> 'e t -> 'acc * 'e last
 
   val fold_right :
-    f:('e elt -> var -> 'acc -> 'acc) ->
-    init:('e last -> 'acc) ->
-    'e t ->
-    'acc
+    f:('e elt -> var -> 'acc -> 'acc) -> init:('e last -> 'acc) -> 'e t -> 'acc
 
   val fold_lr :
     top:'dacc ->
@@ -93,9 +86,9 @@ module type S = sig
     up:(var -> 'e elt -> 'uacc -> 'uacc) ->
     'e t ->
     'uacc
-  (** Bi-directional fold: [down] accumulates downwards, starting from [top]; upon
-      reaching [last], [bottom] is called; then [up] accumulates on the way back
-      up *)
+  (** Bi-directional fold: [down] accumulates downwards, starting from [top];
+      upon reaching [last], [bottom] is called; then [up] accumulates on the way
+      back up *)
 
   val map :
     f:(var -> 'e1 elt -> var * 'e2 elt box) ->
@@ -135,11 +128,8 @@ module type S = sig
   val stage_subst : Var.Subst.t -> 'e t -> 'e t
 end
 
-module Make(X: Arg) :
-  S with type 'e elt = 'e X.elt
-     and type 'e last = 'e X.last
-= struct
-
+module Make (X : Arg) :
+  S with type 'e elt = 'e X.elt and type 'e last = 'e X.last = struct
   type 'e elt = 'e X.elt
   type 'e last = 'e X.last
   type 'e t = ('e elt, 'e last) bound_list
@@ -149,7 +139,10 @@ module Make(X: Arg) :
     | Cons (item, next_bind) ->
       let item = X.subst_elt subst item in
       let v, body, subst1 = binder_elements next_bind in
-      Cons (item, Dirty { vars = [|v|]; body; subst = Var.Subst.merge subst subst1 })
+      Cons
+        ( item,
+          Dirty { vars = [| v |]; body; subst = Var.Subst.merge subst subst1 }
+        )
 
   let unbind binder =
     let v, body, subst = binder_elements binder in
@@ -191,11 +184,11 @@ module Make(X: Arg) :
   let rec find ~f = function
     | Last _ -> raise Not_found
     | Cons (item, next_bind) -> (
-        match f item with
-        | Some r -> r
-        | None ->
-          let _, next = unbind next_bind in
-          find ~f next)
+      match f item with
+      | Some r -> r
+      | None ->
+        let _, next = unbind next_bind in
+        find ~f next)
 
   let rec fold_left ~f ~init = function
     | Last l -> init, l
@@ -256,15 +249,15 @@ module Make(X: Arg) :
     match a, b with
     | Last l1, Last l2 -> last l1 l2
     | Cons (item1, next_bind1), Cons (item2, next_bind2) -> (
-        match f item1 item2 with
-        | 0 ->
-          let v1, body1, subst1 = binder_elements next_bind1 in
-          let v2, body2, subst2 = binder_elements next_bind2 in
-          let v1', v2' = Var.unify v1 v2 in
-          compare ~f ~last
-            (stage_subst (Var.Subst.add subst1 v1 v1') body1)
-            (stage_subst (Var.Subst.add subst2 v2 v2') body2)
-        | n -> n)
+      match f item1 item2 with
+      | 0 ->
+        let v1, body1, subst1 = binder_elements next_bind1 in
+        let v2, body2, subst2 = binder_elements next_bind2 in
+        let v1', v2' = Var.unify v1 v2 in
+        compare ~f ~last
+          (stage_subst (Var.Subst.add subst1 v1 v1') body1)
+          (stage_subst (Var.Subst.add subst2 v2 v2') body2)
+      | n -> n)
     | Last _, Cons _ -> -1
     | Cons _, Last _ -> 1
 end

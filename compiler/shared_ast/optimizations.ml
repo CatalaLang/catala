@@ -20,8 +20,7 @@ open Definitions
 type ('a, 'b, 'c, 'm) optimizations_ctx = { decl_ctx : decl_ctx }
 
 let binder_vars_used_at_most_once
-    (binder :
-      ( (('a, 'b) dcalc_lcalc, 'm) gexpr ) binder) : bool =
+    (binder : (('a, 'b) dcalc_lcalc, 'm) gexpr binder) : bool =
   (* fast path: variables not used at all *)
   (* (not (Array.exists Fun.id (Bindlib.mbinder_occurs binder)))
    * || *)
@@ -255,7 +254,8 @@ let rec optimize_expr : type a b c.
         let v =
           Var.make
             (match f2 with
-            | EAbs { binder = Bind { vars; _ } | Dirty { vars; _ }; _ }, _ -> Var.name vars.(0)
+            | EAbs { binder = Bind { vars; _ } | Dirty { vars; _ }; _ }, _ ->
+              Var.name vars.(0)
             | _ -> "x")
         in
         let mty m =
@@ -375,10 +375,8 @@ let test_iota_reduction_1 () =
   let cases : ('a, 't) boxed_gexpr EnumConstructor.Map.t =
     EnumConstructor.Map.of_list
       [
-        ( consA,
-          Expr.eabs (Expr.bind [| x |] injC) [Type.any Pos.void] nomark );
-        ( consB,
-          Expr.eabs (Expr.bind [| x |] injD) [Type.any Pos.void] nomark );
+        consA, Expr.eabs (Expr.bind [| x |] injC) [Type.any Pos.void] nomark;
+        consB, Expr.eabs (Expr.bind [| x |] injD) [Type.any Pos.void] nomark;
       ]
   in
   let matchA = Expr.ematch ~e:injA ~name:enumT ~cases nomark in

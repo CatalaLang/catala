@@ -414,7 +414,6 @@ and map : type a b m1 m2.
 
 let rec map_top_down ~f e = map ~f:(map_top_down ~f) ~op:Fun.id (f e)
 let map_marks ~f e = map_top_down ~f:(Mark.map_mark f) e
-
 let map_unboxed ?typ ?op ~f e = unbox (map ?typ ?op ~f:(fun e -> box (f e)) e)
 
 let unbind_nosubst : type a. ((a, 'm) gexpr as 'e) binder -> var array * 'e =
@@ -584,7 +583,8 @@ let map_gather
         args (acc, ScopeVar.Map.empty)
     in
     acc, escopecall ~scope ~args m
-  | ECustom { obj; targs; tret } -> acc, ecustom obj (List.map typ targs) (typ tret) m
+  | ECustom { obj; targs; tret } ->
+    acc, ecustom obj (List.map typ targs) (typ tret) m
   | EBad -> acc, ebad m
 
 (* - *)
@@ -958,14 +958,12 @@ let subst_binder binder args =
   if Array.length args <> Array.length vars then
     Message.error ~internal:true
       ~pos:(Array.fold_left (fun p a -> Pos.join p (pos a)) Pos.void args)
-      "Bad function call, expected %d arguments, got %d"
-      (Array.length vars)
+      "Bad function call, expected %d arguments, got %d" (Array.length vars)
       (Array.length args);
   let vmap =
-    Seq.fold_left2 (fun acc v e -> Var.Map.add v (Mark.remove e) acc)
-      Var.Map.empty
-      (Array.to_seq vars)
-      (Array.to_seq args)
+    Seq.fold_left2
+      (fun acc v e -> Var.Map.add v (Mark.remove e) acc)
+      Var.Map.empty (Array.to_seq vars) (Array.to_seq args)
   in
   subst_vars vmap body
 
@@ -1180,11 +1178,7 @@ let etag_nobox
 
 let fun_id ?(var_name : string = "x") mark : ('a any, 'm) boxed_gexpr =
   let x = Var.make var_name ~pos:(mark_pos mark) in
-  make_abs
-    [x]
-    (evar x mark)
-    [Type.any (mark_pos mark)]
-    (mark_pos mark)
+  make_abs [x] (evar x mark) [Type.any (mark_pos mark)] (mark_pos mark)
 
 let rec is_pure : type a. (a, 'm) gexpr -> bool =
  fun e ->
@@ -1231,9 +1225,7 @@ let detuplify_application args tys mkapp =
         List.init size (fun index ->
             etupleaccess ~e ~size ~index (Mark.get arg.e))
       in
-      make_let_in v
-        (TTuple tys, pos arg.e)
-        arg (mkapp args) (pos arg.e))
+      make_let_in v (TTuple tys, pos arg.e) arg (mkapp args) (pos arg.e))
   | args, _ -> mkapp args
 
 let embed_option embed_value cons payload =

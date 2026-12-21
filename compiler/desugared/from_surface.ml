@@ -215,8 +215,7 @@ let translate_binop :
     let f =
       let x = Var.make ~pos:op_pos "x" in
       let y = Var.make ~pos:op_pos "y" in
-      Expr.make_abs
-        [x; y]
+      Expr.make_abs [x; y]
         (Expr.eifthenelse
            (Expr.eappop m ~op
               ~args:[Expr.evar x m; Expr.evar y m]
@@ -299,8 +298,7 @@ let translate_unop ((op, op_pos) : S.unop Mark.pos) pos arg : Ast.expr boxed =
       (* we're not allowed pass the operator directly as argument, it must
          appear inside an [EApp] *)
       let v1, v2 = Var.make ~pos "sum1", Var.make ~pos "sum2" in
-      Expr.make_abs
-        [v1; v2]
+      Expr.make_abs [v1; v2]
         (Expr.eappop m ~op:(Add, pos)
            ~args:[Expr.make_var v1 m; Expr.make_var v2 m]
            ~tys:[ty; ty])
@@ -339,15 +337,13 @@ let translate_ternop :
     let fct =
       Expr.Box.app1 arg1
         (function
-          | EAbs { binder = outer; tys = tys1}, _ -> (
+          | EAbs { binder = outer; tys = tys1 }, _ -> (
             match Expr.unbind_nosubst outer with
-            | [| v_acc |], (EAbs { binder = inner; tys = tys2 }, _)
-              -> (
+            | [| v_acc |], (EAbs { binder = inner; tys = tys2 }, _) -> (
               match Expr.unbind_nosubst inner with
               | [| v_elt |], body ->
                 let bnd =
-                  Expr.bind [| v_acc; v_elt |]
-                    (Expr.Box.lift (Expr.rebox body))
+                  Expr.bind [| v_acc; v_elt |] (Expr.Box.lift (Expr.rebox body))
                 in
                 Expr.eabs bnd (tys1 @ tys2) (Untyped { pos })
                 |> Expr.unbox
@@ -411,8 +407,7 @@ let translate_ternop :
       (* fun x1 x2 -> if cmp_op (x1.2) (x2.2) then x1 else x2 *)
       let v1, v2 = Var.make ~pos "x1", Var.make ~pos "x2" in
       let x1, x2 = Expr.make_var v1 m, Expr.make_var v2 m in
-      Expr.make_abs
-        [v1; v2]
+      Expr.make_abs [v1; v2]
         (Expr.eifthenelse
            (Expr.eappop ~op:cmp_op ~tys:[tweight; tweight]
               ~args:
@@ -450,8 +445,7 @@ let translate_ternop :
              ConstantNames.none_constr, Expr.thunk_term default;
              ( ConstantNames.some_constr,
                let x = Var.make "result" in
-               Expr.make_abs
-                 [x]
+               Expr.make_abs [x]
                  (Expr.etupleaccess ~e:(Expr.evar x m) ~index:0 ~size:2 m)
                  [tweighted] pos );
            ])
@@ -639,13 +633,19 @@ let nary_binder_to_tuple_function arg_ty pos binder argname pos_binder =
       [Expr.evar v m]
       arg_types
       (fun args ->
-         let free_vars = List.fold_left (fun set a -> Var.Set.union set a.free_vars) binder.free_vars args in
-         { e = Expr.subst_binder binder.e (Array.of_list (List.map Expr.unbox args));
-           free_vars })
+        let free_vars =
+          List.fold_left
+            (fun set a -> Var.Set.union set a.free_vars)
+            binder.free_vars args
+        in
+        {
+          e =
+            Expr.subst_binder binder.e
+              (Array.of_list (List.map Expr.unbox args));
+          free_vars;
+        })
   in
-  Expr.eabs
-    (Expr.bind [| v |] (Expr.Box.lift body))
-    [arg_ty] m
+  Expr.eabs (Expr.bind [| v |] (Expr.Box.lift body)) [arg_ty] m
 
 let check_or_pattern_bindings
     (ctxt : Name_resolution.context)
@@ -990,13 +990,10 @@ let rec translate_expr
     in
     Expr.escopecall ~scope:called_scope ~args:in_struct emark
   | LetIn (xs, e1, e2) ->
-    let m_xs : var list =
-      List.map (fun (x,pos) -> Var.make ~pos x) xs
-    in
+    let m_xs : var list = List.map (fun (x, pos) -> Var.make ~pos x) xs in
     let local_vars =
       List.fold_left2
-        (fun local_vars x v ->
-          Ident.Map.add (Mark.remove x) v local_vars)
+        (fun local_vars x v -> Ident.Map.add (Mark.remove x) v local_vars)
         local_vars xs m_xs
     in
     let tys = List.map (fun x -> Type.any (Mark.get x)) xs in
@@ -1214,8 +1211,10 @@ let rec translate_expr
             match names with
             | [] -> Var.make "zip" ~pos
             | names ->
-              ( Var.make (String.concat "_" (List.map Mark.remove names))
-                  ~pos:(List.fold_left Pos.join Pos.void (List.map Mark.get names)) )
+              Var.make
+                (String.concat "_" (List.map Mark.remove names))
+                ~pos:
+                  (List.fold_left Pos.join Pos.void (List.map Mark.get names))
           in
           Expr.make_abs [x1; x2]
             (Expr.make_tuple
@@ -1233,9 +1232,7 @@ let rec translate_expr
   | Lambda ([(arg, arg_pos)], body) ->
     let var = Var.make ~pos:arg_pos arg in
     let body = rec_helper ~local_vars:(Ident.Map.add arg var local_vars) body in
-    Expr.eabs (Expr.bind [| var |] body)
-      [Type.fresh_var arg_pos]
-      emark
+    Expr.eabs (Expr.bind [| var |] body) [Type.fresh_var arg_pos] emark
   | Lambda (ids, body) ->
     (* This lambda construction is intended for arguments of operators. There
        might be multiple arguments, but the expected result function always
@@ -1518,8 +1515,7 @@ let process_rule_parameters
     ctxt
     (def_key : Ast.ScopeDef.t Mark.pos)
     (def : S.definition) :
-    var Ident.Map.t
-    * (var Mark.pos * typ) list Mark.pos option =
+    var Ident.Map.t * (var Mark.pos * typ) list Mark.pos option =
   let decl_name, decl_pos = def_key in
   (* let decl_pos = translate_pos RuleParam decl_pos in *)
   let declared_params = Name_resolution.get_params ctxt decl_name in
@@ -2372,9 +2368,7 @@ let translate_program
                              (List.map (fun (s, pos) -> Var.make s ~pos) args))
                           (Expr.box impossible)
                       in
-                      Expr.eabs body targs
-                        (Untyped { pos })
-                      |> Expr.unbox
+                      Expr.eabs body targs (Untyped { pos }) |> Expr.unbox
                     | _ -> impossible
                   in
                   {

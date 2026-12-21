@@ -21,11 +21,13 @@
 open Catala_utils
 open Definitions
 
-module ScopeLetList: BoundList.S with type 'e elt = 'e scope_let
-                                  and type 'e last = 'e
+module ScopeLetList :
+  BoundList.S with type 'e elt = 'e scope_let and type 'e last = 'e
 
-module CodeItemList: BoundList.S with type 'e elt = 'e code_item
-                                  and type 'e last = 'e code_export list
+module CodeItemList :
+  BoundList.S
+    with type 'e elt = 'e code_item
+     and type 'e last = 'e code_export list
 
 (** {2 Traversal functions} *)
 

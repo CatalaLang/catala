@@ -138,14 +138,15 @@ let tvar ppf tv =
     else name
   in
   Format.fprintf ppf "@{<bold;yellow><%s%s>@}" name
-    (if Global.options.debug then "_" ^ string_of_int (Bindlib.uid_of tv) else "")
+    (if Global.options.debug then "_" ^ string_of_int (Bindlib.uid_of tv)
+     else "")
 
 let rec typ_gen :
-  colors:Ocolor_types.color4 list ->
-  Bindlib.ctxt ->
-  Format.formatter ->
-  typ ->
-  unit =
+    colors:Ocolor_types.color4 list ->
+    Bindlib.ctxt ->
+    Format.formatter ->
+    typ ->
+    unit =
  fun ~colors bctx fmt ty ->
   let typ_gen ?(colors = colors) ?(bctx = bctx) () = typ_gen ~colors bctx in
   let typ_with_parens ?(colors = colors) (fmt : Format.formatter) t =
@@ -203,7 +204,7 @@ let rec typ_gen :
       Format.fprintf fmt "∀ %a .@ "
         (Format.pp_print_seq ~pp_sep:Format.pp_print_space tvar)
         (Array.to_seq tvs);
-     typ_gen ~bctx () fmt ty
+    typ_gen ~bctx () fmt ty
   | TClosureEnv -> base_type fmt "closure_env"
   | TError -> base_type fmt "error"
 
@@ -411,9 +412,7 @@ let operator : type a. ?debug:bool -> Format.formatter -> a operator -> unit =
 let runtime_error ppf err =
   Format.fprintf ppf "@{<red>%s@}" (Catala_runtime.error_to_string err)
 
-let var_debug fmt v =
-  Format.fprintf fmt "%s_%d" (Var.name v) (Var.id v)
-
+let var_debug fmt v = Format.fprintf fmt "%s_%d" (Var.name v) (Var.id v)
 let var fmt v = Format.pp_print_string fmt (Var.name v)
 
 (* Define precedence levels for auto parentheses *)
@@ -1056,7 +1055,8 @@ let code_item_list ?(debug = false) fmt c =
       let name = Format.asprintf "%a" (if debug then var_debug else var) id in
       code_item ~debug name fmt item;
       Format.pp_print_cut fmt ())
-    fmt (Scope.CodeItemList.to_seq c);
+    fmt
+    (Scope.CodeItemList.to_seq c);
   Format.pp_close_box fmt ()
 
 let program ?(debug = false) fmt p =

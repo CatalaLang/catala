@@ -57,10 +57,7 @@ val earray : ('a, 'm) boxed_gexpr list -> 'm mark -> ('a any, 'm) boxed_gexpr
 val elit : lit -> 'm mark -> ('a any, 'm) boxed_gexpr
 
 val eabs :
-  ('a, 'm) gexpr binder box ->
-  typ list ->
-  'm mark ->
-  ('a any, 'm) boxed_gexpr
+  ('a, 'm) gexpr binder box -> typ list -> 'm mark -> ('a any, 'm) boxed_gexpr
 
 val eapp :
   f:('a, 'm) boxed_gexpr ->
@@ -496,7 +493,6 @@ val is_pure : ('a, 'm) gexpr -> bool
     (logging, possible failure, or debug print) *)
 
 val binder_arity : 'a binder -> int
-
 val binder_elements : 'a binder -> var array * 'a * Var.Subst.t
 
 val stage_subst : Var.Subst.t -> (('a, 'm) gexpr as 'e) -> 'e
@@ -526,8 +522,8 @@ val subst_binder : (('a, 'm) gexpr as 'e) binder -> 'e array -> 'e
     The retained marks are the ones of the variables (the marks in the arguments
     array are ignored).
 
-    Raises an internal error if the size of the array doesn't match
-    the arity of the binder *)
+    Raises an internal error if the size of the array doesn't match the arity of
+    the binder *)
 
 (** {2 Low-level handling of boxed expressions} *)
 module Box : sig
@@ -542,7 +538,8 @@ module Box : sig
       [lift]) to when the parent term gets built. *)
 
   val lift : ('a, 'm) boxed_gexpr -> ('a, 'm) gexpr boxed
-  (** Obsolete and present for temporary compat reasons ; this is the identity *)
+  (** Obsolete and present for temporary compat reasons ; this is the identity
+  *)
 
   val app0 : ('a, 'm) naked_gexpr -> 'm mark -> ('a, 'm) boxed_gexpr
   (** The [app*] functions allow building boxed expressions using

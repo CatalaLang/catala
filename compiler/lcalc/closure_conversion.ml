@@ -79,9 +79,7 @@ let build_closure : type m.
   let env_ty = TTuple free_vars_types, pos in
   (* let env = from_closure_env env in let arg0 = env.0 in ... *)
   let new_closure_body =
-    Expr.make_let_in
-      closure_env_var
-      env_ty
+    Expr.make_let_in closure_env_var env_ty
       (Expr.eappop
          ~op:(Operator.FromClosureEnv, pos)
          ~tys:[TClosureEnv, pos]
@@ -110,7 +108,7 @@ let build_closure : type m.
   let new_closure_ty = Expr.maybe_ty (Mark.get new_closure.e) in
   Expr.make_let_in code_var new_closure_ty new_closure
     (Expr.make_tuple
-       ((Expr.evar code_var (mark_ty new_closure_ty))
+       (Expr.evar code_var (mark_ty new_closure_ty)
        :: [
             Expr.eappop
               ~op:(Operator.ToClosureEnv, pos)
@@ -120,7 +118,7 @@ let build_closure : type m.
                   Expr.etuple
                     (List.map
                        (fun (extra_var, m) ->
-                          Expr.evar extra_var (Expr.with_pos pos m))
+                         Expr.evar extra_var (Expr.with_pos pos m))
                        free_vars)
                     (mark_ty (TTuple free_vars_types, pos));
                 ]
@@ -193,7 +191,11 @@ let rec transform_closures_expr : type m.
       let closure =
         let body =
           Expr.eapp
-            ~f:{ e = Mark.remove body.e, Expr.with_ty m fty; free_vars = body.free_vars}
+            ~f:
+              {
+                e = Mark.remove body.e, Expr.with_ty m fty;
+                free_vars = body.free_vars;
+              }
             ~args:arg_vars ~tys:targs (Expr.with_ty m tret)
         in
         build_closure ctx [] body args targs m
@@ -319,9 +321,7 @@ let rec transform_closures_expr : type m.
         (env_arg_ty :: tys) pos
     in
 
-    ( free_vars,
-      Expr.make_let_in code_env_var (Type.any pos) new_e1 call_expr
-        pos )
+    free_vars, Expr.make_let_in code_env_var (Type.any pos) new_e1 call_expr pos
   | _ -> .
 
 let transform_closures_scope_let ctx scope_body_expr =
@@ -551,7 +551,8 @@ let rec hoist_closures_expr : type m.
               (hoist_closures_expr flags name_context) arg
             in
             let new_arg =
-              Expr.make_abs (Array.to_list vars) new_arg tys (Expr.mark_pos m_arg)
+              Expr.make_abs (Array.to_list vars) new_arg tys
+                (Expr.mark_pos m_arg)
             in
             new_collected_closures @ collected_closures, new_arg :: new_args
           | _ ->
@@ -622,13 +623,13 @@ let hoist_closures_items closures items =
           Cons
             ( Topdef
                 ( TopdefName.fresh []
-                    ( Var.name hoisted_closure.name,
-                      Expr.mark_pos closure_mark ),
+                    (Var.name hoisted_closure.name, Expr.mark_pos closure_mark),
                   hoisted_closure.ty,
                   Private,
                   (closure, closure_mark) ),
               next_code_items ))
-        next_code_items { e = closure; free_vars = hoisted_closure.closure.free_vars })
+        next_code_items
+        { e = closure; free_vars = hoisted_closure.closure.free_vars })
     items closures
 
 let rec hoist_closures_code_item_list
@@ -656,9 +657,8 @@ let rec hoist_closures_code_item_list
             ( k,
               List.fold_left
                 (fun e cl ->
-                  Expr.make_let_in
-                    cl.name
-                    cl.ty cl.closure e (Expr.pos cl.closure.e))
+                  Expr.make_let_in cl.name cl.ty cl.closure e
+                    (Expr.pos cl.closure.e))
                 e new_closures ))
         exports
     in
@@ -666,10 +666,13 @@ let rec hoist_closures_code_item_list
       (fun ex -> Last ex)
       (BoundList.box_list
          (List.rev_map
-            (fun (k, e) -> BoundList.box_apply (fun e -> k, e) (Expr.Box.lift e))
+            (fun (k, e) ->
+              BoundList.box_apply (fun e -> k, e) (Expr.Box.lift e))
             rev_exports))
   | Cons (code_item, next_code_items) ->
-    let code_item_var, next_code_items = Scope.CodeItemList.unbind next_code_items in
+    let code_item_var, next_code_items =
+      Scope.CodeItemList.unbind next_code_items
+    in
     let hoisted_closures, new_code_item =
       match code_item with
       | ScopeDef (name, body) ->
@@ -729,7 +732,5 @@ let hoist_closures_program ~flags (p : 'm program) : 'm program box =
 
 let closure_conversion ~keep_special_ops (p : 'm program) : 'm program =
   let new_p = transform_closures_program ~flags:{ keep_special_ops } p in
-  let new_p =
-    hoist_closures_program ~flags:{ keep_special_ops } new_p.e
-  in
+  let new_p = hoist_closures_program ~flags:{ keep_special_ops } new_p.e in
   new_p.e

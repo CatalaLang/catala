@@ -360,8 +360,7 @@ let rec translate_expr (ctx : 'm ctx) (e : 'm S.expr) : 'm Ast.expr boxed =
     Expr.make_let_in result_var
       (TStruct sc_sig.scope_sig_output_struct, Expr.pos e)
       calling_expr
-      (Expr.make_let_in
-         result_eta_expanded_var
+      (Expr.make_let_in result_eta_expanded_var
          (TStruct sc_sig.scope_sig_output_struct, Expr.pos e)
          result_eta_expanded result (Expr.pos e))
       (Expr.pos e)
@@ -421,8 +420,7 @@ let translate_rule
     (ctx : 'm ctx)
     (rule : 'm S.rule)
     ((_sigma_name, _pos_sigma) : Uid.MarkedString.info) :
-    ('m Ast.expr scope_body_expr box ->
-    'm Ast.expr scope_body_expr box)
+    ('m Ast.expr scope_body_expr box -> 'm Ast.expr scope_body_expr box)
     * 'm ctx =
   match rule with
   | S.ScopeVarDefinition { var; typ; e; io } ->
@@ -500,8 +498,7 @@ let translate_rules
     (rules : 'm S.rule list)
     ((sigma_name, pos_sigma) : Uid.MarkedString.info)
     (mark : 'm mark)
-    (scope_sig : 'm scope_sig_ctx) :
-    'm Ast.expr scope_body_expr box * 'm ctx =
+    (scope_sig : 'm scope_sig_ctx) : 'm Ast.expr scope_body_expr box * 'm ctx =
   let scope_lets, new_ctx =
     List.fold_left
       (fun (scope_lets, ctx) rule ->
@@ -871,9 +868,7 @@ let translate_program (prgm : 'm S.program) : 'm Ast.program =
           [] exports
       in
       BoundList.box_list
-        (List.map
-           (fun (k, e) -> BoundList.box_apply (fun e -> k, e) e)
-           exports)
+        (List.map (fun (k, e) -> BoundList.box_apply (fun e -> k, e) e) exports)
       |> BoundList.box_apply (fun exports -> Last exports)
     | def0 :: next ->
       let dvar, export, def =
@@ -886,9 +881,7 @@ let translate_program (prgm : 'm S.program) : 'm Ast.program =
           let var = fst (TopdefName.Map.find gname ctx.toplevel_vars) in
           ( var,
             (KTopdef gname, vis, var, Mark.get expr.e),
-            BoundList.box_apply
-              (fun e -> Topdef (gname, ty, vis, e))
-              expr )
+            BoundList.box_apply (fun e -> Topdef (gname, ty, vis, e)) expr )
         | Scopelang.Dependency.Scope (scope_name, mname_opt) ->
           let scope =
             match ScopeName.path scope_name, mname_opt with

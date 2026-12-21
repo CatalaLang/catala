@@ -297,7 +297,9 @@ let rec generate_verification_conditions_scope_body_expr
   match scope_body_expr with
   | Last _ -> ctx, [], []
   | Cons (scope_let, scope_let_next) ->
-    let scope_let_var, scope_let_next = Scope.ScopeLetList.unbind scope_let_next in
+    let scope_let_var, scope_let_next =
+      Scope.ScopeLetList.unbind scope_let_next
+    in
     let new_ctx, vc_list, assert_list =
       match scope_let.scope_let_kind with
       | Assertion -> (

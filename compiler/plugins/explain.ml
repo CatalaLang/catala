@@ -521,8 +521,8 @@ let interpret_program (prg : ('dcalc, 'm) gexpr program) (scope : ScopeName.t) :
     ('t, 'm) gexpr * Env.t =
   let ctx = prg.decl_ctx in
   let (all_env, scopes), _ =
-    Scope.CodeItemList.fold_left prg.code_items ~init:(Env.empty, ScopeName.Map.empty)
-      ~f:(fun (env, scopes) item v ->
+    Scope.CodeItemList.fold_left prg.code_items
+      ~init:(Env.empty, ScopeName.Map.empty) ~f:(fun (env, scopes) item v ->
         match item with
         | ScopeDef (name, body) ->
           let e = Scope.to_expr ctx body in
@@ -699,8 +699,8 @@ let program_to_graph
       (Interpreter.addcustom e)
   in
   let (all_env, scopes), _ =
-    Scope.CodeItemList.fold_left prg.code_items ~init:(Env.empty, ScopeName.Map.empty)
-      ~f:(fun (env, scopes) item v ->
+    Scope.CodeItemList.fold_left prg.code_items
+      ~init:(Env.empty, ScopeName.Map.empty) ~f:(fun (env, scopes) item v ->
         match item with
         | ScopeDef (name, body) ->
           let e = Scope.to_expr ctx body in

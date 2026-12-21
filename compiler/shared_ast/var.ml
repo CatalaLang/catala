@@ -63,7 +63,7 @@ module Make (Arg : Arg) () = struct
   module Name = struct
     type t = string * int
 
-    let split: string -> t =
+    let split : string -> t =
       let re =
         Re.(
           compile
@@ -81,12 +81,13 @@ module Make (Arg : Arg) () = struct
           | None -> 0
           | Some nb -> int_of_string nb )
 
-    let join: t -> string = fun (base,i) ->
-      if i = 0 then base else base ^ "__" ^ string_of_int i
+    let join : t -> string =
+     fun (base, i) -> if i = 0 then base else base ^ "__" ^ string_of_int i
   end
 
   module Names = struct
-    module IntSet = Stdlib.Set.Make(Int)
+    module IntSet = Stdlib.Set.Make (Int)
+
     type t = IntSet.t String.Map.t
 
     let empty = String.Map.empty
@@ -98,8 +99,8 @@ module Make (Arg : Arg) () = struct
     let reserve t name =
       let base, i = Name.split name in
       String.Map.update base
-        (function None -> Some (IntSet.singleton i)
-                | Some s -> Some (IntSet.add i s))
+        (function
+          | None -> Some (IntSet.singleton i) | Some s -> Some (IntSet.add i s))
         t
 
     let refresh t name =
@@ -113,8 +114,7 @@ module Make (Arg : Arg) () = struct
       in
       String.Map.add base set t, Name.join (base, i)
 
-    let merge =
-      String.Map.union (fun _ i1 i2 -> Some (IntSet.union i1 i2))
+    let merge = String.Map.union (fun _ i1 i2 -> Some (IntSet.union i1 i2))
 
     (* Note: only works if removing the last added name first... *)
     let free t name =
@@ -124,13 +124,11 @@ module Make (Arg : Arg) () = struct
           | None -> None
           | Some s ->
             let s = IntSet.remove i s in
-            if IntSet.is_empty s then None
-            else Some s)
+            if IntSet.is_empty s then None else Some s)
         t
   end
 
   module Subst = struct
-
     type t = { subst : var Map.t; rev : var Map.t; names : Names.t }
 
     let empty = { subst = Map.empty; rev = Map.empty; names = String.Map.empty }
@@ -163,8 +161,8 @@ module Make (Arg : Arg) () = struct
         subst =
           Map.union
             (fun _ v1 v2 ->
-               if equal v1 v2 then Some v1 else
-                 Message.error ~internal:true "Variable substitution error")
+              if equal v1 v2 then Some v1
+              else Message.error ~internal:true "Variable substitution error")
             subst1.subst subst2.subst;
         rev = Map.union (fun _ x _ -> Some x) subst1.rev subst2.rev;
         names =
@@ -185,7 +183,6 @@ module Make (Arg : Arg) () = struct
       { t with names }, make ?pos name
 
     let reserved_names t = t.names
-
     let reserve_names t names = { t with names = Names.merge t.names names }
   end
 
@@ -196,5 +193,5 @@ module Make (Arg : Arg) () = struct
   let refresh_with_rename subst x =
     let names, name = Names.refresh subst.Subst.names (name x) in
     let y = { x with id = fresh_id (); name } in
-    Subst.add {subst with names} x y, y
+    Subst.add { subst with names } x y, y
 end

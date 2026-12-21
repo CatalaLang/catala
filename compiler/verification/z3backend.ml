@@ -64,16 +64,13 @@ type context = {
 
 (** [add_funcdecl] adds the mapping between the Catala variable [v] and the Z3
     function declaration [fd] to the context **)
-let add_funcdecl
-    (v : Var.t)
-    (fd : FuncDecl.func_decl)
-    (ctx : context) : context =
+let add_funcdecl (v : Var.t) (fd : FuncDecl.func_decl) (ctx : context) : context
+    =
   { ctx with ctx_funcdecl = Var.Map.add v fd ctx.ctx_funcdecl }
 
 (** [add_z3var] adds the mapping between [name] and the Catala variable [v] and
     its typ [ty] to the context **)
-let add_z3var (name : string) (v : Var.t) (ty : typ) (ctx : context)
-    : context =
+let add_z3var (name : string) (v : Var.t) (ty : typ) (ctx : context) : context =
   { ctx with ctx_z3vars = StringMap.add name (v, ty) ctx.ctx_z3vars }
 
 (** [add_z3enum] adds the mapping between the Catala enumeration [enum] and the
@@ -84,8 +81,7 @@ let add_z3enum (enum : EnumName.t) (sort : Sort.sort) (ctx : context) : context
 
 (** [add_z3matchsubst] adds the mapping between temporary variable [v] and the
     Z3 expression [e] representing an accessor application to the context **)
-let add_z3matchsubst (v : Var.t) (e : Expr.expr) (ctx : context) :
-    context =
+let add_z3matchsubst (v : Var.t) (e : Expr.expr) (ctx : context) : context =
   { ctx with ctx_z3matchsubsts = Var.Map.add v e ctx.ctx_z3matchsubsts }
 
 (** [add_z3struct] adds the mapping between the Catala struct [s] and the

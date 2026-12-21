@@ -729,7 +729,7 @@ type 'e boxed = ('a, 'm) boxed_gexpr constraint 'e = ('a, 'm) gexpr
     [x := let a = e1 in e2] is thus [Cons (e1, {a. Cons (e2, {x. Nil})})] *)
 type ('elt, 'last) bound_list =
   | Last of 'last
-  | Cons of 'elt * (('elt, 'last) bound_list) binder
+  | Cons of 'elt * ('elt, 'last) bound_list binder
 
 (** This kind annotation signals that the let-binding respects a structural
     invariant. These invariants concern the shape of the expression in the

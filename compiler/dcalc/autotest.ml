@@ -75,9 +75,13 @@ let test_scope_outs ctx lang acc env name scope =
           let v, body = Scope.ScopeLetList.unbind scope.scope_body_expr in
           let vmap =
             Var.Map.singleton v
-              (Mark.remove (Expr.unbox (Scope.empty_input_struct_dcalc ctx info.in_struct_name mark)))
+              (Mark.remove
+                 (Expr.unbox
+                    (Scope.empty_input_struct_dcalc ctx info.in_struct_name mark)))
           in
-          Scope.map_exprs_in_lets ~f:(fun e -> Expr.box (Expr.subst_vars vmap e)) body
+          Scope.map_exprs_in_lets
+            ~f:(fun e -> Expr.box (Expr.subst_vars vmap e))
+            body
         in
         let expr = Scope.unfold_body_expr ctx body_expr.e in
         Interpreter.evaluate_expr ctx lang (Expr.unbox_closed (env expr))
@@ -101,60 +105,56 @@ let test_scope_outs ctx lang acc env name scope =
   let body = Scope.map_exprs_in_lets ~f:Expr.rebox body in
   ( acc,
     BoundList.bind var body
-    |> BoundList.box_apply (fun scope_body_expr -> { scope with scope_body_expr })
-  )
+    |> BoundList.box_apply (fun scope_body_expr ->
+        { scope with scope_body_expr }) )
 
 let program prg =
   let ctx = prg.decl_ctx in
-  Program.map_scopes_env prg
-    ~f:(test_scope_outs prg.decl_ctx prg.lang)
-    ~init:ScopeName.Map.empty
-    ~last:(fun scope_asserts _env exports ->
-        let elts =
-          List.map
-            (function
-              | ((KTopdef _ | KScope _) as export), e ->
-                export, e
-              | KTest name, scope_apply ->
-                let pos = Mark.get (ScopeName.get_info name) in
-                let struc =
-                  (ScopeName.Map.find name ctx.ctx_scopes).out_struct_name
-                in
-                let ty = TStruct struc, pos in
-                let v_result = Var.make (ScopeName.to_string name) in
-                let asserts =
-                  match ScopeName.Map.find_opt name scope_asserts with
-                  | None ->
-                    let m = Mark.get scope_apply in
-                    [
-                      Expr.eassert
-                        (Expr.elit (LBool false) (Expr.with_ty m (TLit TBool, pos)))
-                        (Expr.with_ty m (TLit TUnit, pos));
-                    ]
-                  | Some expected_result ->
-                    List.rev
-                      (make_assertions ctx name []
-                         (Expr.make_var v_result (Mark.get expected_result))
-                         ty expected_result)
-                in
-                let asserts_expr =
-                  Expr.make_multiple_let_in
-                    (List.map
-                       (fun _ ->
-                          Var.make ("_test_" ^ ScopeName.to_string name) ~pos)
-                       asserts)
-                    (List.map (fun _ -> TLit TUnit, pos) asserts)
-                    asserts
-                    (Expr.make_var v_result (Mark.get scope_apply))
-                    pos
-                in
-                let e =
-                  Expr.make_let_in
-                    v_result
-                    (TStruct struc, pos) (Expr.box scope_apply) asserts_expr pos
-                in
-                KTest name, Expr.unbox e)
-            exports
-        in
-        { e = elts; free_vars = Var.Set.empty }
-      )
+  Program.map_scopes_env prg ~f:(test_scope_outs prg.decl_ctx prg.lang)
+    ~init:ScopeName.Map.empty ~last:(fun scope_asserts _env exports ->
+      let elts =
+        List.map
+          (function
+            | ((KTopdef _ | KScope _) as export), e -> export, e
+            | KTest name, scope_apply ->
+              let pos = Mark.get (ScopeName.get_info name) in
+              let struc =
+                (ScopeName.Map.find name ctx.ctx_scopes).out_struct_name
+              in
+              let ty = TStruct struc, pos in
+              let v_result = Var.make (ScopeName.to_string name) in
+              let asserts =
+                match ScopeName.Map.find_opt name scope_asserts with
+                | None ->
+                  let m = Mark.get scope_apply in
+                  [
+                    Expr.eassert
+                      (Expr.elit (LBool false)
+                         (Expr.with_ty m (TLit TBool, pos)))
+                      (Expr.with_ty m (TLit TUnit, pos));
+                  ]
+                | Some expected_result ->
+                  List.rev
+                    (make_assertions ctx name []
+                       (Expr.make_var v_result (Mark.get expected_result))
+                       ty expected_result)
+              in
+              let asserts_expr =
+                Expr.make_multiple_let_in
+                  (List.map
+                     (fun _ ->
+                       Var.make ("_test_" ^ ScopeName.to_string name) ~pos)
+                     asserts)
+                  (List.map (fun _ -> TLit TUnit, pos) asserts)
+                  asserts
+                  (Expr.make_var v_result (Mark.get scope_apply))
+                  pos
+              in
+              let e =
+                Expr.make_let_in v_result (TStruct struc, pos)
+                  (Expr.box scope_apply) asserts_expr pos
+              in
+              KTest name, Expr.unbox e)
+          exports
+      in
+      { e = elts; free_vars = Var.Set.empty })

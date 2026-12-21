@@ -50,6 +50,7 @@ module Make (Arg : Arg) () : sig
 
   module Names : sig
     type t
+
     val empty : t
     val single : string -> t
     val reserve : t -> string -> t

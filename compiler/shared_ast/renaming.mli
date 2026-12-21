@@ -39,9 +39,7 @@ val unbind_in_program :
    appended or modified *)
 
 val unmbind_in :
-  context ->
-  ('a, 'm) gexpr binder ->
-  var Array.t * ('a, 'm) gexpr * context
+  context -> ('a, 'm) gexpr binder -> var Array.t * ('a, 'm) gexpr * context
 
 val new_id : context -> string -> string * context
 val new_var_id : context -> string -> string * context

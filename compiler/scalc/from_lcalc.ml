@@ -620,8 +620,7 @@ let translate_split_scope_body_expr
                 Var.Map.mem var outer_ctx.func_dict
                 || Var.Map.mem var outer_ctx.var_dict
               then None
-              else
-                Some (A.VarName.fresh (Var.name var, Expr.mark_pos m), m))
+              else Some (A.VarName.fresh (Var.name var, Expr.mark_pos m), m))
         in
         let call_expr =
           ( A.EApp
@@ -891,7 +890,8 @@ let translate_program ~(config : translation_config) (p : 'm L.program) :
         rev_items )
   in
   let (ctxt, rev_items), exports =
-    Scope.CodeItemList.fold_left ~init:(ctxt, []) ~f:translate_code_item p.code_items
+    Scope.CodeItemList.fold_left ~init:(ctxt, []) ~f:translate_code_item
+      p.code_items
   in
   let _, rev_tdefs, rev_tests =
     List.fold_left

@@ -32,8 +32,7 @@ let unbox b = b.e
 let unbox_closed b =
   if not (Var.Set.is_empty b.free_vars) then
     Message.error ~internal:true
-      "Unbound variables remaining in the program:@ \
-       @[<hov>%a@]"
+      "Unbound variables remaining in the program:@ @[<hov>%a@]"
       (Format.pp_print_list ~pp_sep:Format.pp_print_space Var.format)
       (Var.Set.elements b.free_vars);
   b.e
@@ -42,14 +41,19 @@ let map_scopes ~f prg =
   let code_items =
     let f var = function
       | ScopeDef (name, body) ->
-        var, BoundList.box_apply (fun body -> ScopeDef (name, body)) (f name body)
+        ( var,
+          BoundList.box_apply (fun body -> ScopeDef (name, body)) (f name body)
+        )
       | Topdef (name, ty, vis, expr) ->
         ( var,
           BoundList.box_apply
             (fun e -> Topdef (name, ty, vis, e))
             (Expr.box expr) )
     in
-    unbox (Scope.CodeItemList.map ~f ~last:(Scope.map_exports Expr.rebox) prg.code_items)
+    unbox
+      (Scope.CodeItemList.map ~f
+         ~last:(Scope.map_exports Expr.rebox)
+         prg.code_items)
   in
   { prg with code_items }
 
@@ -73,13 +77,14 @@ let map_scopes_env
                (Scope.to_expr prg.decl_ctx body)
                child pos
         in
-        let def = BoundList.box_apply (fun body -> ScopeDef (name, body)) body1 in
+        let def =
+          BoundList.box_apply (fun body -> ScopeDef (name, body)) body1
+        in
         (acc, env), var, def
       | Topdef (name, ty, vis, expr) ->
         let pos = Mark.get (TopdefName.get_info name) in
         let env child =
-          env
-          @@ Expr.make_let_in var ty (Expr.rebox expr) child pos
+          env @@ Expr.make_let_in var ty (Expr.rebox expr) child pos
         in
         let def =
           BoundList.box_apply
@@ -111,7 +116,8 @@ let map_exprs ?typ ~f { code_items; decl_ctx; lang; module_name } =
   unbox_closed boxed_prg
 
 let fold_left ~f ~init { code_items; _ } =
-  fst @@ Scope.CodeItemList.fold_left ~f:(fun acc e _ -> f acc e) ~init code_items
+  fst
+  @@ Scope.CodeItemList.fold_left ~f:(fun acc e _ -> f acc e) ~init code_items
 
 let fold_exprs_full ~f ~init prg = Scope.fold_exprs_full ~f ~init prg.code_items
 let fold_exprs ~f ~init prg = Scope.fold_exprs ~f ~init prg.code_items
