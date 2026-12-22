@@ -816,22 +816,24 @@ let rec evaluate_expr : type d r.
       evaluate_expr ctx lang (Expr.subst_binder binder (Array.of_list args))
     | ECustom { obj; targs; tret } ->
       (* Applies the arguments one by one to the curried form *)
+      let fobj : Obj.t -> Obj.t =
+        if Obj.tag obj = Obj.first_non_constant_constructor_tag then
+          (* Function is not a closure, but a pair, we assume closure
+             conversion has been done *)
+          let (f, x0) : ('a -> Obj.t -> Obj.t) * 'a = Obj.obj obj in
+          f x0
+        else Obj.obj obj
+      in
       let o =
         List.fold_left2
           (fun fobj targ arg ->
+            assert (Obj.tag fobj = Obj.closure_tag);
+            let f : Obj.t -> Obj.t = Obj.obj fobj in
             let arg =
               val_to_runtime (fun ctx -> evaluate_expr ctx lang) ctx targ arg
             in
-            let f : Obj.t -> Obj.t =
-              if Obj.tag fobj = Obj.first_non_constant_constructor_tag then
-                (* Function is not a closure, but a pair, we assume closure
-                   conversion has been done *)
-                let (f, x0) : ('a -> Obj.t -> Obj.t) * 'a = Obj.obj fobj in
-                f x0
-              else Obj.obj fobj
-            in
             f arg)
-          obj targs args
+          (Obj.repr fobj) targs args
       in
       runtime_to_val ctx m tret o
     | _ ->

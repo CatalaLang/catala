@@ -45,8 +45,8 @@ steps:
       - clerk test tests/ --backend=all
       - clerk test tests/ --test-flags=-O
       - clerk test tests/ --test-flags=--lcalc
-      - clerk test tests/ --test-flags=--lcalc,--closure-conversion,-O
       - clerk test tests/ --test-flags=--whole-program
+      - clerk test tests/ --test-flags=--lcalc,--closure-conversion,-O,--whole-program
       - make unit-tests
       - clerk test tests-extra/ doc/
 
