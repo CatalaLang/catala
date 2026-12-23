@@ -785,10 +785,12 @@ module Commands = struct
       true
     with
     | Message.CompilerError content ->
+      let bt = Printexc.get_raw_backtrace () in
       Message.Content.emit content Error;
       if quiet then
         Format.fprintf (Message.std_ppf ()) "%a: @{<red>failed@}@."
-          ScopeName.format scope_uid;
+          ScopeName.format scope_uid
+      else if Global.options.debug then Printexc.print_raw_backtrace stderr bt;
       false
     | Message.CompilerErrors contents ->
       Message.Content.emit_n contents Error;

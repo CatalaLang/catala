@@ -747,15 +747,16 @@ and partially_evaluate_expr_for_assertion_failure_message : type d r.
 
 let rec evaluate_expr : type d r.
     ?on_expr:(((d, r, yes) interpr_kind, 'm) gexpr -> unit) ->
+    ?env:(((d, r, yes) interpr_kind, 't) naked_gexpr Var.Map.t) ->
     decl_ctx ->
     Global.backend_lang ->
-    ((d, r, yes) interpr_kind, 't) gexpr ->
-    ((d, r, yes) interpr_kind, 't) gexpr =
- fun ?on_expr ctx lang e ->
+    (((d, r, yes) interpr_kind, 't) gexpr as 'e) ->
+    'e =
+ fun ?on_expr ?(env = Var.Map.empty) ctx lang e ->
   let debug_print, e =
     Expr.take_attr e (function DebugPrint { label } -> Some label | _ -> None)
   in
-  let evaluate_expr = evaluate_expr ?on_expr in
+  let evaluate_expr ?(env = env) = evaluate_expr ?on_expr ~env in
   Option.iter (fun f -> f e) on_expr;
   let m = Mark.get e in
   let pos = Expr.mark_pos m in
@@ -771,9 +772,13 @@ let rec evaluate_expr : type d r.
         r)
   @@
   match Mark.remove e with
-  | EVar _ ->
-    Message.error ~internal:true ~pos "%a" Format.pp_print_text
-      "free variable found at evaluation"
+  | EVar v ->
+    (match Var.Map.find_opt v env with
+     | Some e -> e, m
+     | None ->
+       Message.error ~internal:true ~pos
+         "Undefined variable@ '%a'@ (id %d)@ found@ during@ evaluation."
+         Var.format v (Var.id v))
   | EExternal { name } ->
     let path =
       match Mark.remove name with
@@ -806,14 +811,23 @@ let rec evaluate_expr : type d r.
     in
     let o = Runtime.lookup_value runtime_modname in
     runtime_to_val ctx m ty o
+  | EAbs _ ->
+    let e = Expr.subst_vars env e in
+    e
   | EApp { f = e1; args; _ } -> (
     let e1 = evaluate_expr ctx lang e1 in
     let args = List.map (evaluate_expr ctx lang) args in
     match Mark.remove e1 with
     | EAbs { binder; _ } ->
-      (* !FIXME! this makes the evaluation quadratic, since `subst_binder` is
-         now linear. Passing down an env is needed *)
-      evaluate_expr ctx lang (Expr.subst_binder binder (Array.of_list args))
+      (* 'let vars = args in body' *)
+      let vars, body = Expr.unbind_nosubst binder in
+      let env =
+        Seq.fold_left2 (fun env v a ->
+            Var.Map.add v (Mark.remove a) env
+          )
+          env (Array.to_seq vars) (List.to_seq args)
+      in
+      evaluate_expr ~env ctx lang body
     | ECustom { obj; targs; tret } ->
       (* Applies the arguments one by one to the curried form *)
       let fobj : Obj.t -> Obj.t =
@@ -851,7 +865,7 @@ let rec evaluate_expr : type d r.
   | EAppOp { op; args; _ } ->
     let args = List.map (evaluate_expr ctx lang) args in
     evaluate_operator ctx (evaluate_expr ctx lang) op m args
-  | EAbs _ | ELit _ | EPos _ | ECustom _ | EEmpty -> e (* these are values *)
+  (* | EAbs _ *) | ELit _ | EPos _ | ECustom _ | EEmpty -> e (* these are values *)
   | EStruct { fields = es; name } ->
     let fields, es = List.split (StructField.Map.bindings es) in
     let es = List.map (evaluate_expr ctx lang) es in
