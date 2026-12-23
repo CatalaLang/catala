@@ -625,8 +625,10 @@ let translate_def
          dealing with a context variable which is reentrant (either in the
          caller or callee). In this case the ErrorOnEmpty will be added later in
          the scopelang->dcalc translation. *)
-      Expr.make_ghost_abs
-        (new_params |> List.map (fun x -> Var.Map.find x ctx.var_mapping))
+      Expr.make_abs
+        (List.map2
+           (fun x ((_, pos), _) -> Var.Map.find x ctx.var_mapping, pos)
+           new_params ls)
         default tys def_pos
     | _ -> assert false
 
