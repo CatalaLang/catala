@@ -40,7 +40,7 @@ val format_to_module_name :
 (* * val format_lit : Format.formatter -> lit Mark.pos -> unit * val
    format_uid_list : Format.formatter -> Uid.MarkedString.info list -> unit *)
 
-val format_var : Format.formatter -> 'm Var.t -> unit
+val format_var : Format.formatter -> var -> unit
 
 val format_program :
   File.t option ->

@@ -39,7 +39,7 @@ type 'm expr = ((yes, no, yes) interpr_kind, 'm) gexpr
 (* dcalc with Custom nodes *)
 
 module Env = struct
-  type 'm t = Env of ('m expr, ('m expr * 'm t) ref) Var.Map.t
+  type 'm t = Env of ('m expr * 'm t) ref Var.Map.t
 
   let find v (Env t) = Var.Map.find v t
   let add v e e_env (Env t) = Env (Var.Map.add v (ref (e, e_env)) t)
@@ -121,7 +121,7 @@ let rec lazy_eval :
     else
       match eval_to_value env f with
       | (EAbs { binder; _ }, _), env ->
-        let vars, body = Bindlib.unmbind binder in
+        let vars, body = Expr.unbind_subst binder in
         log "@[<v 2>@[<hov 4>{";
         let env =
           Seq.fold_left2
@@ -226,9 +226,8 @@ let interpret_program (prg : (dcalc, 'm) gexpr program) (scope : ScopeName.t) :
     ('t, 'm) gexpr * 'm Env.t =
   let ctx = prg.decl_ctx in
   let (all_env, scopes), _ =
-    BoundList.fold_left prg.code_items ~init:(Env.empty, ScopeName.Map.empty)
-      ~f:(fun (env, scopes) item v ->
-        let v = Var.translate v in
+    Scope.CodeItemList.fold_left prg.code_items
+      ~init:(Env.empty, ScopeName.Map.empty) ~f:(fun (env, scopes) item v ->
         match item with
         | ScopeDef (name, body) ->
           let e = Interpreter.addcustom (Expr.unbox (Scope.to_expr ctx body)) in
@@ -250,9 +249,9 @@ let interpret_program (prg : (dcalc, 'm) gexpr program) (scope : ScopeName.t) :
         (StructField.Map.map
            (function
              | TArrow (ty_in, ty_out), _ ->
-               Expr.make_ghost_abs
+               Expr.make_abs
                  [Var.make "_"]
-                 (Bindlib.box EEmpty, Expr.with_ty m ty_out)
+                 (Expr.box (EEmpty, Expr.with_ty m ty_out))
                  ty_in (Expr.mark_pos m)
              | ty -> Expr.evar (Var.make "undefined_input") (Expr.with_ty m ty))
            (StructName.Map.find scope_arg_struct ctx.ctx_structs))

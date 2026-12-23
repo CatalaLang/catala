@@ -29,8 +29,8 @@ type vc_return = typed expr
 type ctx = {
   current_scope_name : ScopeName.t;
   decl : decl_ctx;
-  input_vars : typed expr Var.t list;
-  scope_variables_typs : (typed expr, typ) Var.Map.t;
+  input_vars : Var.t list;
+  scope_variables_typs : typ Var.Map.t;
 }
 
 let rec conjunction_exprs (exprs : typed expr list) (mark : typed mark) :
@@ -112,13 +112,13 @@ let match_and_ignore_outer_reentrant_default (ctx : ctx) (e : typed expr) :
     when List.exists (fun x' -> Var.equal x x') ctx.input_vars ->
     (* scope variables*)
     cons
-  | EAbs { binder; pos = _; tys = [(TLit TUnit, _)] } ->
+  | EAbs { binder; tys = [(TLit TUnit, _)] } ->
     (* context sub-scope variables *)
-    let _, body = Bindlib.unmbind binder in
+    let _, body = Expr.unbind_subst binder in
     body
   | EAbs { binder; _ } -> (
     (* context scope variables *)
-    let _, body = Bindlib.unmbind binder in
+    let _, body = Expr.unbind_subst binder in
     match Mark.remove body with
     | EErrorOnEmpty e -> e
     | _ ->
@@ -145,7 +145,7 @@ let rec generate_vc_must_not_return_empty (ctx : ctx) (e : typed expr) :
        has to do so whatever its input. So we universally quantify over the
        variable of the function when inspecting the body, resulting in simply
        traversing through in the code here. *)
-    let _vars, body = Bindlib.unmbind binder in
+    let _vars, body = Expr.unbind_subst binder in
     (generate_vc_must_not_return_empty ctx) body
   | EDefault { excepts; just; cons } ->
     (* <e1 ... en | ejust :- econs > never returns empty if and only if: - first
@@ -199,7 +199,7 @@ let rec generate_vc_must_not_return_empty (ctx : ctx) (e : typed expr) :
                   List.map
                     (fun field ->
                       match Mark.remove field with
-                      | EAbs { binder; pos = _; tys = [(TLit TUnit, _)] } -> (
+                      | EAbs { binder; tys = [(TLit TUnit, _)] } -> (
                         (* Invariant: when calling a function with a thunked
                            emptyerror, this means we're in a direct scope call
                            with a context argument. In that case, we don't apply
@@ -207,7 +207,7 @@ let rec generate_vc_must_not_return_empty (ctx : ctx) (e : typed expr) :
                            with the [EApp] invariant, that the subscope will
                            never return empty error so the thunked emptyerror
                            can be ignored *)
-                        let _vars, body = Bindlib.unmbind binder in
+                        let _vars, body = Expr.unbind_subst binder in
                         match Mark.remove body with
                         | EEmpty -> Mark.copy field (ELit (LBool true))
                         | _ ->
@@ -237,7 +237,7 @@ let rec generate_vc_must_not_return_conflict (ctx : ctx) (e : typed expr) :
      invariants on which this function relies on. *)
   match Mark.remove e with
   | EAbs { binder; _ } ->
-    let _vars, body = Bindlib.unmbind binder in
+    let _vars, body = Expr.unbind_subst binder in
     (generate_vc_must_not_return_conflict ctx) body
   | EVar _ | ELit _ -> Mark.copy e (ELit (LBool true))
   | EDefault { excepts; just; cons } ->
@@ -285,7 +285,7 @@ type verification_condition = {
      assertion *)
   vc_asserts : typed expr;
   vc_scope : ScopeName.t;
-  vc_variable : typed expr Var.t Mark.pos;
+  vc_variable : Var.t Mark.pos;
 }
 
 let trivial_assert e = Mark.copy e (ELit (LBool true))
@@ -297,7 +297,9 @@ let rec generate_verification_conditions_scope_body_expr
   match scope_body_expr with
   | Last _ -> ctx, [], []
   | Cons (scope_let, scope_let_next) ->
-    let scope_let_var, scope_let_next = Bindlib.unbind scope_let_next in
+    let scope_let_var, scope_let_next =
+      Scope.ScopeLetList.unbind scope_let_next
+    in
     let new_ctx, vc_list, assert_list =
       match scope_let.scope_let_kind with
       | Assertion -> (
@@ -379,7 +381,7 @@ let generate_verification_conditions_code_items
     (code_items : 'm expr code_item_list)
     (s : ScopeName.t option) : verification_condition list =
   let conditions, _ =
-    BoundList.fold_left
+    Scope.CodeItemList.fold_left
       ~f:(fun vcs item _ ->
         match item with
         | Topdef _ -> []
@@ -393,7 +395,7 @@ let generate_verification_conditions_code_items
           let new_vcs =
             if is_selected_scope then
               let _scope_input_var, scope_body_expr =
-                Bindlib.unbind body.scope_body_expr
+                Scope.ScopeLetList.unbind body.scope_body_expr
               in
               let ctx =
                 {
@@ -404,7 +406,7 @@ let generate_verification_conditions_code_items
                     Var.Map.empty
                     (* We don't need to add the typ of the scope input var here
                        because it will never appear in an expression for which
-                       we generate a verification conditions (the big struct is
+                       we generate BoundListverification conditions (the big struct is
                        destructured with a series of let bindings just
                        after.) *);
                 }
@@ -437,7 +439,7 @@ let generate_verification_conditions (p : 'm program) (s : ScopeName.t option) :
       let to_str vc =
         Format.asprintf "%s.%s"
           (Format.asprintf "%a" ScopeName.format vc.vc_scope)
-          (Bindlib.name_of (Mark.remove vc.vc_variable))
+          (Var.name (Mark.remove vc.vc_variable))
       in
       String.compare (to_str vc1) (to_str vc2))
     vcs

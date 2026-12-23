@@ -811,32 +811,29 @@ let rec evaluate_expr : type d r.
     let args = List.map (evaluate_expr ctx lang) args in
     match Mark.remove e1 with
     | EAbs { binder; _ } ->
-      if Bindlib.mbinder_arity binder = List.length args then
-        evaluate_expr ctx lang
-          (Bindlib.msubst binder (Array.of_list (List.map Mark.remove args)))
-      else
-        Message.error ~internal:true ~pos
-          "Bad function call, expected %d arguments, got %d"
-          (Bindlib.mbinder_arity binder)
-          (List.length args)
+      (* !FIXME! this makes the evaluation quadratic, since `subst_binder` is
+         now linear. Passing down an env is needed *)
+      evaluate_expr ctx lang (Expr.subst_binder binder (Array.of_list args))
     | ECustom { obj; targs; tret } ->
       (* Applies the arguments one by one to the curried form *)
+      let fobj : Obj.t -> Obj.t =
+        if Obj.tag obj = Obj.first_non_constant_constructor_tag then
+          (* Function is not a closure, but a pair, we assume closure
+             conversion has been done *)
+          let (f, x0) : ('a -> Obj.t -> Obj.t) * 'a = Obj.obj obj in
+          f x0
+        else Obj.obj obj
+      in
       let o =
         List.fold_left2
           (fun fobj targ arg ->
+            assert (Obj.tag fobj = Obj.closure_tag);
+            let f : Obj.t -> Obj.t = Obj.obj fobj in
             let arg =
               val_to_runtime (fun ctx -> evaluate_expr ctx lang) ctx targ arg
             in
-            let f : Obj.t -> Obj.t =
-              if Obj.tag fobj = Obj.first_non_constant_constructor_tag then
-                (* Function is not a closure, but a pair, we assume closure
-                   conversion has been done *)
-                let (f, x0) : ('a -> Obj.t -> Obj.t) * 'a = Obj.obj fobj in
-                f x0
-              else Obj.obj fobj
-            in
             f arg)
-          obj targs args
+          (Obj.repr fobj) targs args
       in
       runtime_to_val ctx m tret o
     | _ ->

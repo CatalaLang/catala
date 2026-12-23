@@ -128,7 +128,7 @@ let scope TestSubDefault
             error_empty ⟨ ⟨true ⊢ ⟨quarter x⟩⟩ | false ⊢ ∅ ⟩;
         }
     in
-    let result1 : S =
+    let result : S =
       { S
         ci = result.ci;
         cm = result.cm;
@@ -136,7 +136,7 @@ let scope TestSubDefault
         cfun2 = λ (param0: integer) → result.cfun2 param0;
       }
     in
-    result1
+    result
   in
   let set ci : integer = error_empty ⟨ ⟨true ⊢ ⟨sub.ci⟩⟩ | false ⊢ ∅ ⟩ in
   let set cm : money = error_empty ⟨ ⟨true ⊢ ⟨sub.cm⟩⟩ | false ⊢ ∅ ⟩ in

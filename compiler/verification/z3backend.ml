@@ -28,17 +28,17 @@ type context = {
   ctx_decl : decl_ctx;
   (* The declaration context from the Catala program, containing information to
      precisely pretty print Catala expressions *)
-  ctx_funcdecl : (typed expr, FuncDecl.func_decl) Var.Map.t;
+  ctx_funcdecl : FuncDecl.func_decl Var.Map.t;
   (* A map from Catala function names (represented as variables) to Z3 function
      declarations, used to only define once functions in Z3 queries *)
-  ctx_z3vars : (typed expr Var.t * typ) StringMap.t;
+  ctx_z3vars : (Var.t * typ) StringMap.t;
   (* A map from strings, corresponding to Z3 symbol names, to the Catala
      variable they represent. Used when to pretty-print Z3 models when a
      counterexample is generated *)
   ctx_z3datatypes : Sort.sort EnumName.Map.t;
   (* A map from Catala enumeration names to the corresponding Z3 sort, from
      which we can retrieve constructors and accessors *)
-  ctx_z3matchsubsts : (typed expr, Expr.expr) Var.Map.t;
+  ctx_z3matchsubsts : Expr.expr Var.Map.t;
   (* A map from Catala temporary variables, generated when translating a match,
      to the corresponding enum accessor call as a Z3 expression *)
   ctx_z3structs : Sort.sort StructName.Map.t;
@@ -64,16 +64,13 @@ type context = {
 
 (** [add_funcdecl] adds the mapping between the Catala variable [v] and the Z3
     function declaration [fd] to the context **)
-let add_funcdecl
-    (v : typed expr Var.t)
-    (fd : FuncDecl.func_decl)
-    (ctx : context) : context =
+let add_funcdecl (v : Var.t) (fd : FuncDecl.func_decl) (ctx : context) : context
+    =
   { ctx with ctx_funcdecl = Var.Map.add v fd ctx.ctx_funcdecl }
 
 (** [add_z3var] adds the mapping between [name] and the Catala variable [v] and
     its typ [ty] to the context **)
-let add_z3var (name : string) (v : typed expr Var.t) (ty : typ) (ctx : context)
-    : context =
+let add_z3var (name : string) (v : Var.t) (ty : typ) (ctx : context) : context =
   { ctx with ctx_z3vars = StringMap.add name (v, ty) ctx.ctx_z3vars }
 
 (** [add_z3enum] adds the mapping between the Catala enumeration [enum] and the
@@ -84,8 +81,7 @@ let add_z3enum (enum : EnumName.t) (sort : Sort.sort) (ctx : context) : context
 
 (** [add_z3matchsubst] adds the mapping between temporary variable [v] and the
     Z3 expression [e] representing an accessor application to the context **)
-let add_z3matchsubst (v : typed expr Var.t) (e : Expr.expr) (ctx : context) :
-    context =
+let add_z3matchsubst (v : Var.t) (e : Expr.expr) (ctx : context) : context =
   { ctx with ctx_z3matchsubsts = Var.Map.add v e ctx.ctx_z3matchsubsts }
 
 (** [add_z3struct] adds the mapping between the Catala struct [s] and the
@@ -103,8 +99,8 @@ let base_day = Runtime.date_of_numbers 1900 1 1
 
 (** [unique_name] returns the full, unique name corresponding to variable [v],
     as given by Bindlib **)
-let unique_name (v : 'e Var.t) : string =
-  Format.asprintf "%s_%d" (Bindlib.name_of v) (Bindlib.uid_of v)
+let unique_name (v : Var.t) : string =
+  Format.asprintf "%s_%d" (Var.name v) (Var.id v)
 
 (** [date_to_int] translates [date] to an integer corresponding to the number of
     days since Jan 1, 1900 **)
@@ -250,7 +246,7 @@ let print_model (ctx : context) (model : Model.model) : string =
              | None -> ()
              | Some (v, ty) ->
                Format.fprintf fmt "@{<blue>-->@} @{<yellow>%s@} : %s\n"
-                 (Bindlib.name_of v)
+                 (Var.name v)
                  (print_z3model_expr ctx ty e))
          else
            (* Declaration d is a function *)
@@ -264,7 +260,7 @@ let print_model (ctx : context) (model : Model.model) : string =
              let symbol_name = Symbol.to_string (FuncDecl.get_name d) in
              let v, _ = StringMap.find symbol_name ctx.ctx_z3vars in
              Format.fprintf fmt "@{<blue>-->@} @{<yellow>%s@} : %s\n"
-               (Bindlib.name_of v)
+               (Var.name v)
                (* TODO: Model of a Z3 function should be pretty-printed *)
                (Model.FuncInterp.to_string f)))
     decls
@@ -418,7 +414,7 @@ let translate_lit (ctx : context) (l : lit) : Expr.expr =
     corresponding to the variable [v] and its type [ty]. If no such function
     declaration exists yet, we construct it and add it to the context, thus
     requiring to return a new context *)
-let find_or_create_funcdecl (ctx : context) (v : typed expr Var.t) (ty : typ) :
+let find_or_create_funcdecl (ctx : context) (v : Var.t) (ty : typ) :
     context * FuncDecl.func_decl =
   match Var.Map.find_opt v ctx.ctx_funcdecl with
   | Some fd -> ctx, fd
@@ -573,7 +569,6 @@ and translate_expr (ctx : context) (vc : typed expr) : context * Expr.expr =
     | EAbs { binder; _ } ->
       (* Create a fresh Catala variable to substitue and obtain the body *)
       let fresh_v = Var.make "arm!tmp" in
-      let fresh_e = EVar fresh_v in
 
       (* Invariant: Catala enums always have exactly one argument *)
       let accessor = List.hd accessors in
@@ -582,7 +577,10 @@ and translate_expr (ctx : context) (vc : typed expr) : context * Expr.expr =
          in the body, we add this to the context *)
       let ctx = add_z3matchsubst fresh_v proj ctx in
 
-      let body = Bindlib.msubst binder [| fresh_e |] in
+      let body =
+        let v0, body, subst = Shared_ast.Expr.binder_elements binder in
+        Shared_ast.Expr.stage_subst (Var.Subst.add subst v0.(0) fresh_v) body
+      in
       translate_expr ctx body
     (* Invariant: Catala match arms are always lambda*)
     | _ ->
@@ -719,13 +717,13 @@ and translate_expr (ctx : context) (vc : typed expr) : context * Expr.expr =
       in
       ctx, Expr.mk_app ctx.ctx_z3 fd z3_args
     | EAbs { binder; _ } ->
-      let vars, _ = Bindlib.unmbind binder in
+      let vars, _ = Shared_ast.Expr.unbind_subst binder in
       if Array.length vars != 1 || List.length args != 1 then
         Io.unsupported ~pos:(Shared_ast.Expr.pos vc)
           "[Z3 encoding] EAbs not supported beyond let_in"
       else
         let arg = List.hd args in
-        let expr = Bindlib.msubst binder [| Mark.remove arg |] in
+        let expr = Shared_ast.Expr.subst_binder binder [| arg |] in
         translate_expr ctx expr
     | _ ->
       Io.unsupported ~pos:(Shared_ast.Expr.pos vc)

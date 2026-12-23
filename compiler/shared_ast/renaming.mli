@@ -14,7 +14,6 @@
    License for the specific language governing permissions and limitations under
    the License. *)
 
-open Catala_utils
 open Definitions
 
 type config = {
@@ -29,17 +28,18 @@ type context
 val default_config : config
 val get_ctx : config -> context
 
-val unbind_in :
-  context -> ('e, 'b) Bindlib.binder -> ('e, _) Mark.ed Var.t * 'b * context
+val unbind_in_scope :
+  context -> 'e scope_body_expr binder -> var * 'e scope_body_expr * context
+
+val unbind_in_program :
+  context -> 'e code_item_list binder -> var * 'e code_item_list * context
 (* [fname] applies the transformation registered with [sanitize_varname] in the
    context to the variable name (typically something like
    [String.to_snake_case]). The result is advisory and a numerical suffix may be
    appended or modified *)
 
 val unmbind_in :
-  context ->
-  ('e, 'b) Bindlib.mbinder ->
-  ('e, _) Mark.ed Var.t Array.t * 'b * context
+  context -> ('a, 'm) gexpr binder -> var Array.t * ('a, 'm) gexpr * context
 
 val new_id : context -> string -> string * context
 val new_var_id : context -> string -> string * context
@@ -58,9 +58,10 @@ val set_rewriters :
 
 val typ : context -> typ -> typ
 
-val expr : context -> ('a any, 'm) gexpr -> ('a, 'm) boxed_gexpr
+val expr : context -> ('a any, 'm) gexpr -> Var.Names.t * ('a, 'm) boxed_gexpr
 (** Disambiguates all variable names in [e], and renames structs, fields, enums
-    and constrs according to the given context configuration *)
+    and constrs according to the given context configuration. The var names used
+    within the expr are returned as [Var.Names.t] to avoid later conflicts. *)
 
 val scope_name : context -> ScopeName.t -> ScopeName.t
 val topdef_name : context -> TopdefName.t -> TopdefName.t

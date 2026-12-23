@@ -230,112 +230,112 @@ def s(s_in:SIn) -> S:
 
 def f(x:Integer) -> E:
     if (x == Integer(1)):
-        f__1 = (E(E.Code.AAAAAAAA, Unit()))
+        f = (E(E.Code.AAAAAAAA, Unit()))
     elif (x == Integer(2)):
-        f__1 = (E(E.Code.BBBBBBB, Unit()))
+        f = (E(E.Code.BBBBBBB, Unit()))
     elif (x == Integer(3)):
-        f__1 = (E(E.Code.CCCCCCC, Unit()))
+        f = (E(E.Code.CCCCCCC, Unit()))
     elif (x == Integer(4)):
-        f__1 = (E(E.Code.DDDDDDD, Unit()))
+        f = (E(E.Code.DDDDDDD, Unit()))
     elif (x == Integer(5)):
-        f__1 = (E(E.Code.EEEEEEE, Unit()))
+        f = (E(E.Code.EEEEEEE, Unit()))
     elif (x == Integer(6)):
-        f__1 = (E(E.Code.FFFFFFF, Unit()))
+        f = (E(E.Code.FFFFFFF, Unit()))
     elif (x == Integer(7)):
-        f__1 = (E(E.Code.GGGGGGG, Unit()))
+        f = (E(E.Code.GGGGGGG, Unit()))
     elif (x == Integer(8)):
-        f__1 = (E(E.Code.HHHHHHH, Unit()))
+        f = (E(E.Code.HHHHHHH, Unit()))
     elif (x == Integer(9)):
-        f__1 = (E(E.Code.IIIIIII, Unit()))
+        f = (E(E.Code.IIIIIII, Unit()))
     elif (x == Integer(10)):
-        f__1 = (E(E.Code.JJJJJJJ, Unit()))
+        f = (E(E.Code.JJJJJJJ, Unit()))
     elif (x == Integer(11)):
-        f__1 = (E(E.Code.KKKKKKK, Unit()))
+        f = (E(E.Code.KKKKKKK, Unit()))
     elif (x == Integer(12)):
-        f__1 = (E(E.Code.LLLLLLL, Unit()))
+        f = (E(E.Code.LLLLLLL, Unit()))
     elif (x == Integer(13)):
-        f__1 = (E(E.Code.MMMMMMM, Unit()))
+        f = (E(E.Code.MMMMMMM, Unit()))
     elif (x == Integer(14)):
-        f__1 = (E(E.Code.NNNNNNN, Unit()))
+        f = (E(E.Code.NNNNNNN, Unit()))
     elif (x == Integer(15)):
-        f__1 = (E(E.Code.OOOOOOO, Unit()))
+        f = (E(E.Code.OOOOOOO, Unit()))
     elif (x == Integer(16)):
-        f__1 = (E(E.Code.PPPPPPP, Unit()))
+        f = (E(E.Code.PPPPPPP, Unit()))
     elif (x == Integer(17)):
-        f__1 = (E(E.Code.QQQQQQQ, Unit()))
+        f = (E(E.Code.QQQQQQQ, Unit()))
     elif (x == Integer(18)):
-        f__1 = (E(E.Code.RRRRRRR, Unit()))
+        f = (E(E.Code.RRRRRRR, Unit()))
     elif (x == Integer(19)):
-        f__1 = (E(E.Code.SSSSSSS, Unit()))
+        f = (E(E.Code.SSSSSSS, Unit()))
     elif (x == Integer(20)):
-        f__1 = (E(E.Code.TTTTTTT, Unit()))
+        f = (E(E.Code.TTTTTTT, Unit()))
     elif (x == Integer(21)):
-        f__1 = (E(E.Code.UUUUUUU, Unit()))
+        f = (E(E.Code.UUUUUUU, Unit()))
     elif (x == Integer(22)):
-        f__1 = (E(E.Code.VVVVVVV, Unit()))
+        f = (E(E.Code.VVVVVVV, Unit()))
     elif (x == Integer(23)):
-        f__1 = (E(E.Code.WWWWWWW, Unit()))
+        f = (E(E.Code.WWWWWWW, Unit()))
     elif (x == Integer(24)):
-        f__1 = (E(E.Code.XXXXXXX, Unit()))
+        f = (E(E.Code.XXXXXXX, Unit()))
     elif (x == Integer(25)):
-        f__1 = (E(E.Code.YYYYYYY, Unit()))
+        f = (E(E.Code.YYYYYYY, Unit()))
     elif (x == Integer(26)):
-        f__1 = (E(E.Code.ZZZZZZZ, Unit()))
+        f = (E(E.Code.ZZZZZZZ, Unit()))
     elif (x == Integer(27)):
-        f__1 = (E(E.Code.AAAAAAAA, Unit()))
+        f = (E(E.Code.AAAAAAAA, Unit()))
     elif (x == Integer(28)):
-        f__1 = (E(E.Code.BBBBBBBB, Unit()))
+        f = (E(E.Code.BBBBBBBB, Unit()))
     elif (x == Integer(29)):
-        f__1 = (E(E.Code.CCCCCCCC, Unit()))
+        f = (E(E.Code.CCCCCCCC, Unit()))
     elif (x == Integer(30)):
-        f__1 = (E(E.Code.DDDDDDDD, Unit()))
+        f = (E(E.Code.DDDDDDDD, Unit()))
     elif (x == Integer(31)):
-        f__1 = (E(E.Code.EEEEEEEE, Unit()))
+        f = (E(E.Code.EEEEEEEE, Unit()))
     elif (x == Integer(32)):
-        f__1 = (E(E.Code.FFFFFFFF, Unit()))
+        f = (E(E.Code.FFFFFFFF, Unit()))
     elif (x == Integer(33)):
-        f__1 = (E(E.Code.GGGGGGGG, Unit()))
+        f = (E(E.Code.GGGGGGGG, Unit()))
     elif (x == Integer(34)):
-        f__1 = (E(E.Code.HHHHHHHH, Unit()))
+        f = (E(E.Code.HHHHHHHH, Unit()))
     elif (x == Integer(35)):
-        f__1 = (E(E.Code.IIIIIIII, Unit()))
+        f = (E(E.Code.IIIIIIII, Unit()))
     elif (x == Integer(36)):
-        f__1 = (E(E.Code.JJJJJJJJ, Unit()))
+        f = (E(E.Code.JJJJJJJJ, Unit()))
     elif (x == Integer(37)):
-        f__1 = (E(E.Code.KKKKKKKK, Unit()))
+        f = (E(E.Code.KKKKKKKK, Unit()))
     elif (x == Integer(38)):
-        f__1 = (E(E.Code.LLLLLLLL, Unit()))
+        f = (E(E.Code.LLLLLLLL, Unit()))
     elif (x == Integer(39)):
-        f__1 = (E(E.Code.MMMMMMMM, Unit()))
+        f = (E(E.Code.MMMMMMMM, Unit()))
     elif (x == Integer(40)):
-        f__1 = (E(E.Code.NNNNNNNN, Unit()))
+        f = (E(E.Code.NNNNNNNN, Unit()))
     elif (x == Integer(41)):
-        f__1 = (E(E.Code.OOOOOOOO, Unit()))
+        f = (E(E.Code.OOOOOOOO, Unit()))
     elif (x == Integer(42)):
-        f__1 = (E(E.Code.PPPPPPPP, Unit()))
+        f = (E(E.Code.PPPPPPPP, Unit()))
     elif (x == Integer(43)):
-        f__1 = (E(E.Code.QQQQQQQQ, Unit()))
+        f = (E(E.Code.QQQQQQQQ, Unit()))
     elif (x == Integer(44)):
-        f__1 = (E(E.Code.RRRRRRRR, Unit()))
+        f = (E(E.Code.RRRRRRRR, Unit()))
     elif (x == Integer(45)):
-        f__1 = (E(E.Code.SSSSSSSS, Unit()))
+        f = (E(E.Code.SSSSSSSS, Unit()))
     elif (x == Integer(46)):
-        f__1 = (E(E.Code.TTTTTTTT, Unit()))
+        f = (E(E.Code.TTTTTTTT, Unit()))
     elif (x == Integer(47)):
-        f__1 = (E(E.Code.UUUUUUUU, Unit()))
+        f = (E(E.Code.UUUUUUUU, Unit()))
     elif (x == Integer(48)):
-        f__1 = (E(E.Code.VVVVVVVV, Unit()))
+        f = (E(E.Code.VVVVVVVV, Unit()))
     elif (x == Integer(49)):
-        f__1 = (E(E.Code.WWWWWWWW, Unit()))
+        f = (E(E.Code.WWWWWWWW, Unit()))
     elif (x == Integer(50)):
-        f__1 = (E(E.Code.XXXXXXXX, Unit()))
+        f = (E(E.Code.XXXXXXXX, Unit()))
     elif (x == Integer(51)):
-        f__1 = (E(E.Code.YYYYYYYY, Unit()))
+        f = (E(E.Code.YYYYYYYY, Unit()))
     elif (x == Integer(52)):
-        f__1 = (E(E.Code.ZZZZZZZZ, Unit()))
+        f = (E(E.Code.ZZZZZZZZ, Unit()))
     else:
         raise Impossible(loc[0])
-    return f__1
+    return f
 
 # Automatic Catala tests
 if __name__ == "__main__":

@@ -74,14 +74,14 @@ $ catala interpret -s RentComputation --debug
 │ f1 = λ (x: integer) →
 │   error_empty
 │     ⟨ ⟨true
-│        ⊢ ⟨let x1 : integer = x + 1 in
-│           error_empty ⟨ ⟨true ⊢ ⟨x1 + 1⟩⟩ | false ⊢ ∅ ⟩⟩⟩
+│        ⊢ ⟨let x : integer = x + 1 in
+│           error_empty ⟨ ⟨true ⊢ ⟨x + 1⟩⟩ | false ⊢ ∅ ⟩⟩⟩
 │     | false ⊢ ∅ ⟩
 │ f2 = λ (x: integer) →
 │   error_empty
 │     ⟨ ⟨true
-│        ⊢ ⟨let x1 : integer = x + 1 in
-│           error_empty ⟨ ⟨true ⊢ ⟨x1 + 1⟩⟩ | false ⊢ ∅ ⟩⟩⟩
+│        ⊢ ⟨let x : integer = x + 1 in
+│           error_empty ⟨ ⟨true ⊢ ⟨x + 1⟩⟩ | false ⊢ ∅ ⟩⟩⟩
 │     | false ⊢ ∅ ⟩
 └─
 ```
@@ -126,9 +126,9 @@ $ catala Interpret --lcalc -s RentComputation --optimize --debug
 [DEBUG] Starting interpretation...
 [DEBUG] End of interpretation
 ┌─[RESULT]─ RentComputation ─
-│ f1 = λ (x: integer) → let x1 : integer = x + 1 in
-│                       ((x1 + 1))
-│ f2 = λ (x: integer) → let x1 : integer = x + 1 in
-│                       ((x1 + 1))
+│ f1 = λ (x: integer) → let x : integer = x + 1 in
+│                       ((x + 1))
+│ f2 = λ (x: integer) → let x : integer = x + 1 in
+│                       ((x + 1))
 └─
 ```
