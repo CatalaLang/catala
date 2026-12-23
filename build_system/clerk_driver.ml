@@ -137,7 +137,9 @@ let backend_from_arg config ~enabled_backends t =
           ext t)
   in
   let aux ext =
-    let backends = String.Map.find ext (extensions_backend ()) in
+    let backends =
+      Option.value ~default:[]
+        (String.Map.find_opt ext (extensions_backend ())) in
     match List.filter (fun bk -> List.mem bk enabled_backends) backends with
     | [bk] -> bk
     | [] -> (
