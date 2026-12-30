@@ -1,0 +1,41 @@
+```catala
+declaration structure S:
+  data x content integer
+  data y content integer
+  data z content integer
+
+#[test]
+declaration scope Test:
+  internal a content integer
+  internal s content S
+  output first content ((integer, integer), integer, integer)
+  output middle content (integer, (integer, integer), integer)
+  output last content (integer, integer, (integer, integer))
+  output updated content (integer, S, integer)
+
+scope Test:
+  definition a equals 1
+  definition s equals S { -- x: 1 -- y: 2 -- z: 3 }
+
+  # The variables are used twice so that `-O` doesn't inline them
+  definition first equals ((let b equals a + 1 in (b, b)), 10, 20)
+  definition middle equals (10, (let b equals a + 1 in (b, b)), 20)
+  definition last equals (10, 20, (let b equals a + 1 in (b, b)))
+
+  # `but replace` is also turned into a let-in
+  definition updated equals (10, s but replace { -- x: 5 }, 20)
+```
+
+```catala-test-cli
+$ catala test-scope Test
+┌─[RESULT]─ Test ─
+│ first = ((2, 2), 10, 20)
+│ middle = (10, (2, 2), 20)
+│ last = (10, 20, (2, 2))
+│ updated = (10, S {
+│              -- x: 5
+│              -- y: 2
+│              -- z: 3
+│            }, 20)
+└─
+```
